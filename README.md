@@ -1,3 +1,11 @@
+> **Community fork:** [dmonteirosouza/kiln-os](https://github.com/dmonteirosouza/kiln-os),
+> maintained by Danilo Gomes Monteiro de Souza. Forked from
+> **[djvalic/kiln-os](https://github.com/djvalic/kiln-os)**.
+> Kiln OS and the original implementation are credited to the upstream
+> project and its contributors. This fork contains experimental AD5X Wi-Fi
+> fixes tested on one printer; see [fork changes and validation](docs/fork.md).
+> The original project documentation follows below.
+
 ![Kiln OS](docs/brand/logo/kiln-lockup-single-dark.svg)
 
 # Kiln OS

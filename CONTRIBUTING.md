@@ -130,6 +130,11 @@ When you change something a test covers, run that test. When you add
 behaviour, add a case to the matching test, or a new `tools/test_*`
 script, and list it in `tools/autobuild.sh` so the builder runs it.
 
+`python3 tools/test_wifi_recovery.py` tests the RTL8821CU recovery guards
+offline, including normal AP loss, radio-off/unknown status, stale reports,
+brief disconnects, cooldown, attempt limit and USB identity. It needs only
+Python's standard library. The private builder must run this test too.
+
 ## Rules for a change
 
 ### CHANGELOG.md

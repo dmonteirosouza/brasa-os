@@ -1,0 +1,17 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+umask 022
+PID=/run/ad5x-wifi-recovery.pid
+SCRIPT=${AD5X_WIFI_RECOVERY_SCRIPT:-/usr/lib/ad5x/wifi_recovery.py}
+case "$1" in
+start)
+    [ -n "$AD5X_USB" ] && exit 0
+    [ "$(cat /run/ad5x-network/mode 2>/dev/null)" = nm ] || exit 0
+    [ -f /data/ad5x/wifi-recovery.disable ] && exit 0
+    start-stop-daemon -S -b -m -p "$PID" -x /usr/bin/python3 -- "$SCRIPT"
+    ;;
+stop)
+    start-stop-daemon -K -p "$PID" -x /usr/bin/python3
+    ;;
+*) echo "usage: $0 start|stop"; exit 2 ;;
+esac

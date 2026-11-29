@@ -1,0 +1,165 @@
+Subject: [PATCH] wifi: rtw88: usb: reuse RX transfer buffers on 6.6
+
+A full scan on an associated AD5X exhausts all four RX URBs when
+alloc_skb(32768, GFP_ATOMIC) fails in their completion callbacks. No URB
+is submitted again, so RX and firmware TX reports stop permanently.
+
+Allocate each URB's transfer buffer once with GFP_KERNEL and retain it
+until the URB is killed and freed. Copy received bytes into a packet-sized
+skb before queuing them to the existing RX worker. A failed packet skb
+allocation drops that packet but still resubmits the URB. Check packet
+bounds before parsing and delivering the now smaller skb.
+
+This addresses the allocation-lifetime problem described by Bitterblue
+Smith in the upstream receive-buffer pool change linked below.
+This is a 6.6-specific adaptation, not a cherry-pick: it retains the
+non-aggregating RX path and its existing workqueue instead of importing
+newer RX aggregation and WQ_BH changes.
+
+The four persistent buffers consume 128 KiB, with no high-order atomic
+allocation for their resubmission. Probe failure and disconnect free the
+buffers only after killing their URBs.
+
+Link: https://github.com/torvalds/linux/commit/3e3aa566dd1803f1697530de6c8489a8350765b3
+---
+--- a/drivers/net/wireless/realtek/rtw88/usb.c
++++ b/drivers/net/wireless/realtek/rtw88/usb.c
+@@ -556,14 +556,28 @@
+ 		if (!skb)
+ 			break;
+ 
++		if (skb->len < pkt_desc_sz)
++			goto drop_packet;
++
+ 		rx_desc = skb->data;
++		pkt_offset = pkt_desc_sz +
++			     GET_RX_DESC_DRV_INFO_SIZE(rx_desc) * 8 +
++			     GET_RX_DESC_SHIFT(rx_desc);
++		if (pkt_offset > skb->len ||
++		    GET_RX_DESC_PKT_LEN(rx_desc) > skb->len - pkt_offset)
++			goto drop_packet;
++
+ 		chip->ops->query_rx_desc(rtwdev, rx_desc, &pkt_stat,
+ 					 &rx_status);
+ 		pkt_offset = pkt_desc_sz + pkt_stat.drv_info_sz +
+ 			     pkt_stat.shift;
+ 
++		if (pkt_offset > skb->len ||
++		    pkt_stat.pkt_len > skb->len - pkt_offset)
++			goto drop_packet;
++
+ 		if (pkt_stat.is_c2h) {
+-			skb_put(skb, pkt_stat.pkt_len + pkt_offset);
++			skb_trim(skb, pkt_stat.pkt_len + pkt_offset);
+ 			rtw_fw_c2h_cmd_rx_irqsafe(rtwdev, pkt_offset, skb);
+ 			continue;
+ 		}
+@@ -574,10 +588,14 @@
+ 			continue;
+ 		}
+ 
+-		skb_put(skb, pkt_stat.pkt_len);
+-		skb_reserve(skb, pkt_offset);
++		skb_pull(skb, pkt_offset);
++		skb_trim(skb, pkt_stat.pkt_len);
+ 		memcpy(skb->cb, &rx_status, sizeof(rx_status));
+ 		ieee80211_rx_irqsafe(rtwdev->hw, skb);
++		continue;
++
++drop_packet:
++		dev_kfree_skb_any(skb);
+ 	}
+ }
+ 
+@@ -588,18 +606,13 @@
+ 	struct rtw_dev *rtwdev = rtwusb->rtwdev;
+ 	int error;
+ 
+-	rxcb->rx_skb = alloc_skb(RTW_USB_MAX_RECVBUF_SZ, GFP_ATOMIC);
+-	if (!rxcb->rx_skb)
+-		return;
+-
+ 	usb_fill_bulk_urb(rxcb->rx_urb, rtwusb->udev,
+ 			  usb_rcvbulkpipe(rtwusb->udev, rtwusb->pipe_in),
+-			  rxcb->rx_skb->data, RTW_USB_MAX_RECVBUF_SZ,
++			  rxcb->rx_buf, RTW_USB_MAX_RECVBUF_SZ,
+ 			  rtw_usb_read_port_complete, rxcb);
+ 
+ 	error = usb_submit_urb(rxcb->rx_urb, GFP_ATOMIC);
+ 	if (error) {
+-		kfree_skb(rxcb->rx_skb);
+ 		if (error != -ENODEV)
+ 			rtw_err(rtwdev, "Err sending rx data urb %d\n",
+ 				error);
+@@ -611,18 +624,26 @@
+ 	struct rx_usb_ctrl_block *rxcb = urb->context;
+ 	struct rtw_dev *rtwdev = rxcb->rtwdev;
+ 	struct rtw_usb *rtwusb = rtw_get_usb_priv(rtwdev);
+-	struct sk_buff *skb = rxcb->rx_skb;
++	struct sk_buff *skb;
+ 
+ 	if (urb->status == 0) {
+ 		if (urb->actual_length >= RTW_USB_MAX_RECVBUF_SZ ||
+ 		    urb->actual_length < 24) {
+ 			rtw_err(rtwdev, "failed to get urb length:%d\n",
+ 				urb->actual_length);
+-			if (skb)
+-				dev_kfree_skb_any(skb);
+ 		} else {
+-			skb_queue_tail(&rtwusb->rx_queue, skb);
+-			queue_work(rtwusb->rxwq, &rtwusb->rx_work);
++			/* Keep the URB's large buffer for its entire lifetime. A
++			 * small packet allocation may fail, but must not stop RX.
++			 */
++			skb = alloc_skb(urb->actual_length, GFP_ATOMIC);
++			if (skb) {
++				skb_put_data(skb, rxcb->rx_buf, urb->actual_length);
++				skb_queue_tail(&rtwusb->rx_queue, skb);
++				queue_work(rtwusb->rxwq, &rtwusb->rx_work);
++			} else {
++				dev_dbg_ratelimited(rtwdev->dev,
++						    "dropping RX packet: no skb\n");
++			}
+ 		}
+ 		rtw_usb_rx_resubmit(rtwusb, rxcb);
+ 	} else {
+@@ -643,8 +664,6 @@
+ 			rtw_err(rtwdev, "status %d\n", urb->status);
+ 			break;
+ 		}
+-		if (skb)
+-			dev_kfree_skb_any(skb);
+ 	}
+ }
+ 
+@@ -668,6 +687,7 @@
+ 		rxcb = &rtwusb->rx_cb[i];
+ 		usb_kill_urb(rxcb->rx_urb);
+ 		usb_free_urb(rxcb->rx_urb);
++		kfree(rxcb->rx_buf);
+ 	}
+ }
+ 
+@@ -681,6 +701,11 @@
+ 		rxcb->rtwdev = rtwusb->rtwdev;
+ 		rxcb->rx_urb = usb_alloc_urb(0, GFP_KERNEL);
+ 		if (!rxcb->rx_urb)
++			goto err;
++
++		/* Allocate with reclaim allowed, not on every RX completion. */
++		rxcb->rx_buf = kmalloc(RTW_USB_MAX_RECVBUF_SZ, GFP_KERNEL);
++		if (!rxcb->rx_buf)
+ 			goto err;
+ 	}
+ 
+--- a/drivers/net/wireless/realtek/rtw88/usb.h
++++ b/drivers/net/wireless/realtek/rtw88/usb.h
+@@ -53,7 +53,7 @@
+ struct rx_usb_ctrl_block {
+ 	struct rtw_dev *rtwdev;
+ 	struct urb *rx_urb;
+-	struct sk_buff *rx_skb;
++	u8 *rx_buf;
+ };
+ 
+ struct rtw_usb_tx_data {

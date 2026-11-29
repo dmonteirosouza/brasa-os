@@ -43,6 +43,8 @@ define AD5X_SYSTEM_INSTALL_TARGET_CMDS
 		$(TARGET_DIR)/usr/lib/ad5x/ad5x_network.py
 	$(INSTALL) -D -m 0755 $(@D)/lib/network-event \
 		$(TARGET_DIR)/usr/lib/ad5x/network-event
+	$(INSTALL) -D -m 0755 $(@D)/lib/wifi_recovery.py \
+		$(TARGET_DIR)/usr/lib/ad5x/wifi_recovery.py
 	$(INSTALL) -D -m 0644 $(@D)/lib/slot.sh \
 		$(TARGET_DIR)/usr/lib/ad5x/slot.sh
 	$(INSTALL) -D -m 0644 $(@D)/lib/kernel.sh \

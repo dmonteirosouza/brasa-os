@@ -35,6 +35,8 @@ boot or the next start of the service.
 
 | File | Effect | Default | Read by | Written by |
 |---|---|---|---|---|
+| `wifi-recovery.disable` | Stops automatic RTL8821CU TX-report-stall recovery and skips it at boot; remove and start `S47ad5x-wifi-recovery` to re-enable. | absent | `S47ad5x-wifi-recovery`, `wifi_recovery.py` | you |
+| `printer_data/logs/wifi-recovery.log` | RTL8821CU recovery events without SSIDs or keys; trimmed to 64 KiB at boot. | absent until enabled | owners, Fluidd | `wifi_recovery.py` |
 | `klipper.enable` | Klipper starts at boot. Created once the boards run Kiln's Klipper firmware. | created by the first start | `S61klipper` | `ad5x-mcu boot` (`S60ad5x-eboard`) |
 | `ifs-klipper.enable` | The IFS runs Klipper firmware: `ad5x-mcu` flashes it and keeps it current, `S61klipper` adds its `[mcu ifs]` config. Without it the IFS keeps Flashforge's firmware and `ifs.py` talks to that. | absent | `S61klipper`, `ad5x-mcu`, `ad5x_plugins.py` | you; the IFS firmware switch (`S68ad5x-update-agent`) creates it for a switch to Klipper; `ad5x-mcu flash-ifs` with Flashforge's `ifs.hex` (or `stock`) removes it |
 | `ifs-switch.enable` | The owner allows the IFS firmware switch (Settings > Devices > IFS firmware, `POST /machine/kiln_os/ifs_firmware`): without it (and without `ifs-klipper.enable`, which counts too) a switch to Klipper is refused and the screen hides the row. The way back to stock needs none. `docs/mcu-flashing.md`, "IFS firmware switch". | absent | `S68ad5x-update-agent`, Moonraker `kiln_os` | you, as root (or a plugin's root script you allowed); the switch keeps it when it puts stock back on an IFS that had `ifs-klipper.enable` |

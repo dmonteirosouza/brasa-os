@@ -135,6 +135,58 @@ Moonraker stays off the D-Bus system bus that NetworkManager needs
 (`S62moonraker` sets `DBUS_SYSTEM_BUS_ADDRESS` to no socket). Nothing Moonraker
 does here uses the bus, and dbus_fast stays out of its memory (patch 0009).
 
+## RTL8821CU stalled after a scan
+
+On an AD5X with v1.0.1-rc6, a full scan while associated on 5 GHz took
+about 11 seconds, followed by beacon loss and repeated
+`rtw_8821cu ... failed to get tx report from firmware`. Subsequent
+authentication attempts timed out, even with power saving off and a
+previous signal of about -50 dBm. Rebinding only the USB Wi-Fi interface
+restored association in 12 seconds in the initial hardware test.
+
+An instrumented 6.6 kernel identified four failed 32768-byte atomic skb
+allocations during a scan, one for each receive URB. Each failure returned
+without resubmitting that URB, so the adapter permanently stopped receiving
+frames and firmware reports. This was not a failure to restore the radio
+channel: its register returned to the associated channel after the scan.
+
+`kernel-ingenic66/patches/0019` allocates four persistent 32 KiB transfer
+buffers with reclaim allowed at probe and reuses them for the URBs' entire
+lifetimes. Completion copies each received packet into a packet-sized skb;
+if that allocation fails, the packet is dropped and the URB is still
+resubmitted. Packet bounds are checked before parsing and delivery, and
+buffers are freed after their URBs have been killed. This adapts the idea
+of upstream's receive-buffer pool fix to the older, non-aggregating 6.6
+receive path without requiring newer RX aggregation or BH workqueues.
+
+Hardware validation on one AD5X (5 GHz, rc6 userspace, instrumented 6.6
+kernel): five consecutive full scans returned 24-29 visible networks;
+all 110 one-second link samples stayed associated and the recovery log
+was unchanged. A 32 MiB unthrottled upload completed with the expected
+SHA-256, and a deliberate driver unbind/bind reconnected successfully.
+This does not remove all scan latency: one of 107 HTTP probes exceeded
+two seconds, and 18 queue-flush timeout warnings remained during scans,
+without TX-report stalls or disassociation. This is single-device testing,
+not full release qualification or a printing endurance test.
+
+`S47ad5x-wifi-recovery` starts a small background watcher on NetworkManager.
+It requires a previously connected link, an enabled radio, at least 15
+seconds disconnected and three new TX-report failures for that exact USB
+interface. It checks the Realtek driver and USB ID `0bda:c811` before
+unbinding and rebinding that interface. It does not reset the USB hub.
+Unknown diagnostic results fail closed. There are at most three attempts
+per service start, at least 120 seconds apart, measured with monotonic
+time. Repeated ordinary connection failures alone cannot trigger it.
+
+The watcher is a fallback for a stalled adapter, separate from patch 0019's
+fix for the confirmed receive-allocation failure. On an unpatched kernel
+a scan can still interrupt remote access until recovery. Saved networks
+are kept. Events go to
+`printer_data/logs/wifi-recovery.log`, without SSIDs or keys. Create
+`/data/ad5x/wifi-recovery.disable` to stop the watcher and skip it at later
+starts; remove that file and start `S47ad5x-wifi-recovery` to enable it.
+Offline guard tests: `python3 tools/test_wifi_recovery.py`.
+
 ## The touch screen
 
 HelixScreen picks its Wi-Fi backend by itself at start. When

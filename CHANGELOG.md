@@ -11,6 +11,17 @@ the issue: it is closed by hand after the release.
 
 ## Unreleased
 
+- **Wi-Fi receive buffers survive scans under memory pressure.** Keep the
+  RTL8821CU's four USB receive buffers allocated instead of making a large
+  atomic allocation after every received packet. A failed packet allocation
+  can drop that packet but no longer permanently disables a receive channel.
+
+- **Wi-Fi can recover from a stalled Realtek adapter.** After a previously
+  connected RTL8821CU loses its link and repeatedly fails to report TX
+  completion, reload only its Wi-Fi driver instead of requiring a printer
+  restart. Ordinary signal loss and the owner's Wi-Fi-off switch do not
+  trigger this recovery. Attempts are limited and can be disabled.
+
 ## v1.0.1-rc6 (2026-11-28)
 
 - **The setup wizard can no longer print the Z offset test patch into the

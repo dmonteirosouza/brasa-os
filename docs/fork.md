@@ -50,6 +50,31 @@ qualification have not been performed. The test system repacked official
 rc6 userspace with the custom kernel, rather than rebuilding all of
 Buildroot.
 
+## Adaptive part cooling (experimental)
+
+The opt-in `thermal-fan` plugin limits only `fan_generic fanM106` when
+heater power is saturated and nozzle temperature falls below target.
+It holds the limit with hysteresis and restores the slicer's request
+slowly when temperature and power headroom recover. Hotend/PCB fans,
+heater PID, maximum heater power and `verify_heater` are unchanged.
+See [plugin documentation](../klipper/plugins/thermal-fan/README.md).
+
+Bench validation on one AD5X with a compatible 40 W hotend on
+2026-11-29, without motion or extrusion: for a 255 C target and a 90.2%
+fan request, applied cooling fell to 45.0% and recovered to 48.0%.
+The transient temperature minimum was 252.87 C; the last ten samples
+were 254.83–255.26 C. M107 turned cooling off and the test ended with
+heater targets zero and bench mode disabled. Twelve controller tests
+and the plugin-manager harness pass. A startup conflict with Klipper's
+reserved `stats` callback was found and fixed before bench heating;
+a regression test instantiates the plugin and checks that name.
+
+This is single-printer bench validation. Printing under extrusion load,
+bridge/overhang quality, longer runs and real IFS changes still need
+validation. Lowering cooling cannot compensate for insufficient heating
+capacity even at zero part fan. No upstream PR or production release
+is implied by this experiment.
+
 ## Updates and contributions
 
 These are experimental local changes. Full OS updates from upstream can

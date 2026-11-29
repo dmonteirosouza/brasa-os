@@ -1,0 +1,1 @@
+{"name":"thermal-fan","description":"Limits part cooling when the hotend loses thermal headroom, and slowly restores the slicer's requested speed","version":"0.1.0","author":"Danilo Monteiro","requires_os":"1.12","requires":[],"conflicts":[]}

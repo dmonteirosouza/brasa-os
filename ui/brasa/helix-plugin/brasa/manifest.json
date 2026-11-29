@@ -1,0 +1,36 @@
+{
+  "id": "brasa",
+  "name": "Brasa OS",
+  "version": "0.1.0",
+  "author": "Danilo Monteiro e colaboradores",
+  "description": "Interface Brasa OS para AD5X 2, sobre Kiln OS e HelixScreen.",
+  "permissions": [
+    "gcode",
+    "moonraker_write"
+  ],
+  "memory_mb": 4,
+  "icons": {
+    "brasa__flame": {
+      "src": "icons/flame.png",
+      "fallback": "fire"
+    }
+  },
+  "widgets": [
+    {
+      "id": "brasa__tile",
+      "name": "Brasa OS",
+      "icon": "brasa__flame",
+      "component": "brasa__tile",
+      "colspan": 2,
+      "rowspan": 2
+    }
+  ],
+  "settings": [
+    {
+      "key": "open",
+      "type": "action",
+      "label": "Abrir Brasa OS",
+      "callback": "brasa__open"
+    }
+  ]
+}

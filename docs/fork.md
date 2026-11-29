@@ -11,6 +11,10 @@ third-party notices are retained; see [LICENSE](../LICENSE).
 
 ## Changes in this fork
 
+- **Brasa OS UI 0.1.0** provides native Inicial, IFS and Ventoinhas screens
+  on AD5X 2 using the existing HelixScreen XML/Lua plugin API. The original
+  menus, executable, OS and credits remain available. Installation and
+  tested rollback are documented in [ui/brasa](../ui/brasa/README.md).
 - Kernel 6.6 patch `0019-rtw88-usb-reuse-rx-transfer-buffers.patch`
   keeps four USB receive buffers allocated for their URBs' lifetimes.
   This prevents permanent loss of reception after large atomic skb

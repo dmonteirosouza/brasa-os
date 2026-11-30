@@ -151,9 +151,28 @@ if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
  fi
  sha256sum -c "$DETAILS_UI/interface-0.11.sha256"
 fi
+WIFI_UI=$D/backups/brasa-before-0.13
+if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.12.0")' \
+    "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ mkdir -p "$WIFI_UI"
+ chmod 700 "$WIFI_UI"
+ if [ ! -s "$WIFI_UI/interface-0.12.tar" ]; then
+  (umask 077; tar -cf "$WIFI_UI/interface-0.12.tar.new" -C "$D" \
+     helixscreen/config printer_data/config/helixscreen/plugins/brasa \
+     helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui plugins/brasa-wifi)
+  mv "$WIFI_UI/interface-0.12.tar.new" "$WIFI_UI/interface-0.12.tar"
+  sha256sum "$WIFI_UI/interface-0.12.tar" > "$WIFI_UI/interface-0.12.sha256"
+ fi
+ sha256sum -c "$WIFI_UI/interface-0.12.sha256"
+fi
 /etc/init.d/S70helixscreen stop
-# On an installation error, return to the saved settings and restart only UI.
+# On an installation error, restore the previous interface and its companion.
 failed() {
+ if [ -s "$WIFI_UI/interface-0.12.tar" ]; then
+  sh "$HERE/restore-0.12.sh" --already-stopped
+  return
+ fi
  if [ -s "$DETAILS_UI/interface-0.11.tar" ]; then
   sh "$HERE/restore-0.11.sh" --already-stopped
   return
@@ -236,4 +255,4 @@ sh "$HERE/wifi_component.sh" install
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Previous version: sh $HERE/restore-0.11.sh"
+echo "Brasa installed. Previous version: sh $HERE/restore-0.12.sh"

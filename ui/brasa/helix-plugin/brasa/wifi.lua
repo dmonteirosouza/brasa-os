@@ -7,12 +7,17 @@ return function(T)
  local view,timer
  local canvas=helix.canvas('wifi')
  local networks,page,operation,message={},1,'idle',''
+ local target,phase,misses=nil,nil,0
  local syncing,submitting=false,false
+ local phases={link='wifi_joining',auth='wifi_auth',address='wifi_address',finishing='wifi_finishing'}
  local outcomes={
   scanned='wifi_scanned',connected='wifi_joined',busy='wifi_busy',
   scan_failed='wifi_scan_failed',join_failed='wifi_join_failed',
   invalid='wifi_invalid',unavailable='wifi_unavailable',
  }
+ local function targeted(entry)
+  return target and entry.ssid==target.ssid and entry.security==target.security
+ end
  local function text(x,y,value,font,color)
   canvas:text(x,y,value,{font=font or 'small',color=color or 'text'})
  end
@@ -31,8 +36,10 @@ return function(T)
  local function draw()
   if not view then return end
   canvas:clear()
+  local joining=operation=='join' or submitting
   local hint=(operation=='scan' or operation=='cached') and 'wifi_scanning'
-      or (operation=='join' or submitting) and 'wifi_joining'
+      or joining and (phases[phase] or 'wifi_joining')
+      or message=='join_failed' and target and target.saved and 'wifi_saved_failed'
       or outcomes[message] or 'wifi_select_hint'
   card(0,0,362,43,false)
   text(42,11,model.title_lines(T(hint),309,1,'small'),'small',hint=='wifi_joined' and 'success' or 'text')
@@ -42,10 +49,11 @@ return function(T)
    local entry=networks[(page-1)*page_size+i]
    if entry then
     local y=54+(i-1)*53
-    card(0,y,676,46,entry.active)
+    local pending=joining and targeted(entry)
+    card(0,y,676,46,entry.active or pending)
     local strength=math.max(0,math.min(100,tonumber(entry.signal) or 0))
     local bars=math.ceil(strength/25)
-    local signal_color=entry.active and 'success' or 'secondary'
+    local signal_color=entry.active and 'success' or pending and 'warning' or 'secondary'
     canvas:rect(11,y+7,38,32,{fill=signal_color,opa=38,radius=8})
     for bar=1,4 do
      local height=4+bar*3
@@ -54,12 +62,13 @@ return function(T)
     end
     text(61,y+11,model.title_lines(entry.ssid,343,1,'body'),'body')
     local security=entry.security=='open' and 'wifi_open' or entry.security=='unsupported' and 'wifi_unsupported' or 'wifi_secure'
-    local tag=T(entry.active and 'connected' or security)
+    local tag=T(pending and 'wifi_joining' or entry.active and 'connected' or entry.saved and 'wifi_saved' or security)
     local tag_width=helix.ui.text_width(tag,'xs')
-    local tag_color=entry.active and 'success' or security=='wifi_unsupported' and 'warning' or 'text_muted'
+    local tag_color=entry.active and 'success' or (pending or security=='wifi_unsupported') and 'warning'
+                     or entry.saved and 'secondary' or 'text_muted'
     canvas:rect(578-tag_width-20,y+10,tag_width+20,26,{fill=tag_color,opa=36,radius=8})
     text(568-tag_width,y+14,tag,'xs',tag_color)
-    local signal_text=('%d%%'):format(strength)
+    local signal_text=entry.seen==false and '—' or ('%d%%'):format(strength)
     text(629-helix.ui.text_width(signal_text,'small'),y+11,signal_text,'small','text_muted')
     canvas:line(647,y+18,652,y+23,{color='secondary',width=2})
     canvas:line(652,y+23,647,y+28,{color='secondary',width=2})
@@ -88,13 +97,16 @@ return function(T)
   syncing=false
   if view~=original then return end
   if type(data)=='table' and type(data.networks)=='table' then
+   misses=0
    networks=data.networks
    page=math.min(page,pages())
    operation=data.operation or 'idle'
    message=data.result or ''
+   target=type(data.target)=='table' and data.target or nil
+   phase=data.phase
   else
-   operation='idle'
-   message='unavailable'
+   misses=misses+1
+   if operation~='join' or misses>=6 then operation='idle';message='unavailable' end
   end
   draw()
  end
@@ -112,6 +124,8 @@ return function(T)
  end
  local function connect(entry,password)
   if not view or submitting or operation~='idle' then return end
+  target={ssid=entry.ssid,security=entry.security,saved=password==nil}
+  phase,misses='link',0
   submitting=true
   draw()
   local data=rpc('join',{ssid=entry.ssid,security=entry.security,password=password})
@@ -121,15 +135,16 @@ return function(T)
   else message=data and data.result or 'unavailable' end
   draw()
  end
+ local enter_password=require('wifi_password')(T,connect)
  helix.ui.on('wifi',function()
   if view or syncing or submitting then return end
-  networks,page,operation,message={},1,'idle',''
+  networks,page,operation,message,target,phase,misses={},1,'idle','',nil,nil,0
   view=helix.ui.overlay('brasa__wifi',{title=T('wifi_title'),on_close=function()
    if timer then timer:cancel();timer=nil end
    view=nil
   end})
   if not view then return end
-  timer=helix.timer.every(1600,update)
+  timer=helix.timer.every(850,update)
   list(false)
  end)
  helix.ui.on('wifi_scan',function()list(true)end)
@@ -146,22 +161,13 @@ return function(T)
   if not entry then return end
   if entry.active then helix.ui.toast(T('wifi_already_connected'),'info');return end
   if entry.security=='unsupported' then helix.ui.toast(T('wifi_unsupported'),'warning');return end
+  if entry.saved and not (message=='join_failed' and targeted(entry)) then connect(entry);return end
   if entry.security=='open' then
    helix.ui.confirm(T('wifi_connect'),T('wifi_switch',entry.ssid),{
     confirm_text=T('wifi_connect'),on_confirm=function()connect(entry,'')end,
    })
    return
   end
-  helix.ui.edit_text({
-   title=T('wifi_password_for',entry.ssid),placeholder=T('wifi_password'),password=true,max_length=64,
-   validate=function(value)
-    if entry.security=='sae' and #value>=1 and #value<=63
-      or entry.security=='wpa-psk' and (#value>=8 and #value<=63 or #value==64 and value:match('^%x+$')) then
-     return true
-    end
-    return false,T('wifi_invalid_password')
-   end,
-   on_accept=function(value)connect(entry,value)end,
-  })
+  enter_password(entry)
  end)
 end

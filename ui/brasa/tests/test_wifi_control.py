@@ -48,11 +48,53 @@ class WifiTests(unittest.TestCase):
             self.assertEqual(nmcli.call_args.args[0][-2:], ['--rescan', 'yes'])
             self.assertEqual(nmcli.call_args.kwargs['timeout'], 35)
 
+    def test_saved_networks_remain_selectable_with_an_empty_scan_cache(self):
+        with mock.patch.object(wifi_control, 'scan', return_value=[]), \
+             mock.patch.object(wifi_control, 'read_saved_profiles', new=mock.AsyncMock(
+                 return_value={('Saved', 'wpa-psk'): '/profile'})):
+            entries = wifi_control.scan_with_profiles(False)
+        self.assertEqual(entries, [{'ssid': 'Saved', 'security': 'wpa-psk', 'signal': 0,
+                                    'active': False, 'saved': True, 'seen': False}])
+
     def test_no_join_during_print(self):
         manager = wifi_control.Wifi()
         with mock.patch.object(wifi_control, 'idle', return_value=False):
             manager._join('example', 'wpa-psk', 'test-only')
         self.assertEqual(manager.status()['result'], 'busy')
+
+    def test_reconnect_uses_only_a_persisted_matching_profile(self):
+        calls = []
+        phases = []
+        v = lambda value: types.SimpleNamespace(value=value)
+        states = iter([1, 1, 2])
+        device_states = iter([60, 70])
+
+        async def call(path, interface, method, _signature='', body=()):
+            calls.append((method, path, body))
+            if method == 'ListConnections':
+                return [['/old', '/saved', '/hotspot', '/unsaved']]
+            if method == 'GetSettings':
+                return [{
+                    'connection': {'timestamp': v({'/old': 1, '/saved': 3, '/unsaved': 5}.get(path, 4))},
+                    '802-11-wireless': {'ssid': v(b'Saved'),
+                                        'mode': v('ap' if path == '/hotspot' else 'infrastructure')},
+                    '802-11-wireless-security': {'key-mgmt': v('wpa-psk')},
+                }]
+            if method == 'Get' and body[-1] == 'Unsaved':
+                return [v(path == '/unsaved')]
+            if method == 'Get' and path == '/device':
+                return [v(next(device_states))]
+            if method == 'Get' and path == '/active':
+                return [v(next(states))]
+            return {'GetDeviceByIpIface': ['/device'], 'CheckpointCreate': ['/checkpoint'],
+                    'ActivateConnection': ['/active'], 'CheckpointDestroy': []}[method]
+
+        with mock.patch.object(wifi_control.asyncio, 'sleep', new=mock.AsyncMock()):
+            asyncio.run(wifi_control.activate(call, None, 'Saved', 'wpa-psk', None, phases.append))
+        self.assertIn(('ActivateConnection', wifi_control.NM_PATH, ['/saved', '/device', '/']), calls)
+        self.assertNotIn('GetSecrets', [method for method, *_ in calls])
+        self.assertNotIn('Save', [method for method, *_ in calls])
+        self.assertEqual(phases, ['auth', 'address', 'finishing'])
 
     def test_checkpoint_rolls_back_candidate_and_commits_success(self):
         for passes in (False, True):

@@ -64,9 +64,11 @@ class BrasaWifi:
         ssid, security, password = (fields.get(key) for key in ('ssid', 'security', 'password'))
         if not local_touchscreen(request):
             raise self.server.error('Brasa Wi-Fi is only available on the printer touchscreen', 403)
-        if not all(isinstance(value, str) for value in (ssid, security, password)):
+        if not isinstance(ssid, str) or not isinstance(security, str):
             return {'result': 'invalid'}
-        if not 1 <= len(ssid.encode()) <= 32 or len(security) > 12 or len(password.encode()) > 64:
+        if not 1 <= len(ssid.encode()) <= 32 or len(security) > 12:
+            return {'result': 'invalid'}
+        if 'password' in fields and (not isinstance(password, str) or len(password.encode()) > 64):
             return {'result': 'invalid'}
         return await self.forward(request, {'action': 'join', 'ssid': ssid, 'security': security, 'password': password})
 

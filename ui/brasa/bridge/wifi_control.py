@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Explicit, local Wi-Fi scans and transactional NetworkManager joins."""
 import asyncio
+from contextlib import asynccontextmanager
 import grp
 import json
 import os
@@ -16,6 +17,9 @@ API = 'http://127.0.0.1:7125'
 NM = 'org.freedesktop.NetworkManager'
 NM_PATH = '/org/freedesktop/NetworkManager'
 IFACE = 'wlan0'
+PROPERTIES = 'org.freedesktop.DBus.Properties'
+SETTINGS = NM + '.Settings'
+PROFILE = SETTINGS + '.Connection'
 
 
 def idle():
@@ -90,12 +94,12 @@ def valid_secret(security, secret):
     return security == 'wpa-psk' and (8 <= length <= 63 or bool(re.fullmatch('[0-9a-fA-F]{64}', secret)))
 
 
-async def join(ssid, security, secret):
-    # D-Bus keeps the passphrase out of process arguments, files and logs.
-    from dbus_fast import BusType, Message, MessageType, Variant
+@asynccontextmanager
+async def network_manager():
+    from dbus_fast import BusType, Message, MessageType
     from dbus_fast.aio import MessageBus
 
-    bus = await MessageBus(bus_type=BusType.SYSTEM).connect()
+    bus = await asyncio.wait_for(MessageBus(bus_type=BusType.SYSTEM).connect(), 5)
 
     async def call(path, interface, member, signature='', body=()):
         reply = await asyncio.wait_for(bus.call(Message(
@@ -105,43 +109,134 @@ async def join(ssid, security, secret):
             raise RuntimeError('NetworkManager rejected the request')
         return reply.body
 
+    try:
+        yield call
+    finally:
+        bus.disconnect()
+
+
+async def saved_profiles(call):
+    [paths] = await call(NM_PATH + '/Settings', SETTINGS, 'ListConnections')
+    profiles = {}
+    for path in paths:
+        try:
+            [settings] = await call(path, PROFILE, 'GetSettings')
+            config = settings['connection']
+            wireless = settings['802-11-wireless']
+            interface = config.get('interface-name')
+            mode = wireless.get('mode')
+            if (interface and interface.value != IFACE) or (mode and mode.value != 'infrastructure'):
+                continue
+            ssid = bytes(wireless['ssid'].value).decode()
+            if not 1 <= len(ssid.encode()) <= 32 or not ssid.isprintable():
+                continue
+            wireless_security = settings.get('802-11-wireless-security', {})
+            method = wireless_security.get('key-mgmt')
+            security = method.value if method else 'open'
+            if security not in ('open', 'sae', 'wpa-psk'):
+                continue
+            [unsaved] = await call(path, PROPERTIES, 'Get', 'ss', [PROFILE, 'Unsaved'])
+        except (KeyError, UnicodeError, RuntimeError):
+            # A profile may have disappeared while the list was being read.
+            continue
+        if not unsaved.value:
+            timestamp = config.get('timestamp')
+            rank = timestamp.value if timestamp else 0
+            key = (ssid, security)
+            if key not in profiles or rank >= profiles[key][0]:
+                profiles[key] = (rank, path)
+    return {key: value[1] for key, value in profiles.items()}
+
+
+async def read_saved_profiles():
+    async with network_manager() as call:
+        return await asyncio.wait_for(saved_profiles(call), 6)
+
+
+def scan_with_profiles(rescan):
+    networks = scan(rescan)
+    try:
+        saved = asyncio.run(read_saved_profiles())
+    except Exception:
+        saved = {}
+    visible = {(entry['ssid'], entry['security']): entry for entry in networks}
+    entries = [dict(entry, saved=key in saved) for key, entry in visible.items()]
+    entries.extend(
+        {'ssid': ssid, 'security': security, 'signal': 0, 'active': False, 'saved': True, 'seen': False}
+        for ssid, security in saved.keys() - visible.keys()
+    )
+    return sort_networks(entries)
+
+
+def sort_networks(networks):
+    return sorted(networks, key=lambda entry: (
+        not entry['active'], not entry.get('saved'), -entry['signal'], entry['ssid']))[:40]
+
+
+def join_phase(state):
+    if state >= 70:
+        return 'address'
+    if state == 60:
+        return 'auth'
+    return 'link'
+
+
+async def join(ssid, security, secret, progress=lambda phase: None):
+    # D-Bus keeps passphrases out of process arguments and app logs.
+    from dbus_fast import Variant
+
+    async with network_manager() as call:
+        await activate(call, Variant, ssid, security, secret, progress)
+
+
+async def activate(call, Variant, ssid, security, secret, progress):
     checkpoint = None
     committed = False
+    fresh = secret is not None
     try:
         [device] = await call(NM_PATH, NM, 'GetDeviceByIpIface', 's', [IFACE])
-        # Roll back this interface and remove the candidate if activaton fails.
+        if not fresh:
+            saved = await asyncio.wait_for(saved_profiles(call), 6)
+            profile = saved.get((ssid, security))
+            if not profile:
+                raise RuntimeError('Saved Wi-Fi profile is unavailable')
+        # Roll back this interface and remove the candidate if activation fails.
         [checkpoint] = await call(NM_PATH, NM, 'CheckpointCreate', 'aouu', [[device], 55, 2])
-        settings = {
-            'connection': {'id': Variant('s', ssid), 'type': Variant('s', '802-11-wireless'),
-                           'interface-name': Variant('s', IFACE)},
-            '802-11-wireless': {'ssid': Variant('ay', ssid.encode()), 'mode': Variant('s', 'infrastructure')},
-            'ipv4': {'method': Variant('s', 'auto')},
-            'ipv6': {'method': Variant('s', 'auto')},
-        }
-        if security != 'open':
-            settings['802-11-wireless-security'] = {'key-mgmt': Variant('s', security),
-                                                   'psk': Variant('s', secret)}
-        profile, active, _ = await call(NM_PATH, NM, 'AddAndActivateConnection2', 'a{sa{sv}}ooa{sv}',
-                                       [settings, device, '/', {'persist': Variant('s', 'memory')}])
+        if fresh:
+            settings = {
+                'connection': {'id': Variant('s', ssid), 'type': Variant('s', '802-11-wireless'),
+                               'interface-name': Variant('s', IFACE)},
+                '802-11-wireless': {'ssid': Variant('ay', ssid.encode()), 'mode': Variant('s', 'infrastructure')},
+                'ipv4': {'method': Variant('s', 'auto')},
+                'ipv6': {'method': Variant('s', 'auto')},
+            }
+            if security != 'open':
+                settings['802-11-wireless-security'] = {'key-mgmt': Variant('s', security),
+                                                       'psk': Variant('s', secret)}
+            profile, active, _ = await call(NM_PATH, NM, 'AddAndActivateConnection2', 'a{sa{sv}}ooa{sv}',
+                                           [settings, device, '/', {'persist': Variant('s', 'memory')}])
+        else:
+            [active] = await call(NM_PATH, NM, 'ActivateConnection', 'ooo', [profile, device, '/'])
         for _ in range(30):
-            [state] = await call(active, 'org.freedesktop.DBus.Properties', 'Get', 'ss',
+            [state] = await call(active, PROPERTIES, 'Get', 'ss',
                                  [NM + '.Connection.Active', 'State'])
             if state.value == 2:
                 break
             if state.value == 4:
                 raise RuntimeError('Activation failed')
+            [device_state] = await call(device, PROPERTIES, 'Get', 'ss', [NM + '.Device', 'State'])
+            progress(join_phase(device_state.value))
             await asyncio.sleep(1)
         else:
             raise RuntimeError('Activation timed out')
-        await call(profile, NM + '.Settings.Connection', 'Save')
+        progress('finishing')
+        if fresh:
+            await call(profile, PROFILE, 'Save')
         await call(NM_PATH, NM, 'CheckpointDestroy', 'o', [checkpoint])
         committed = True
     finally:
-        try:
-            if checkpoint and not committed:
-                await call(NM_PATH, NM, 'CheckpointRollback', 'o', [checkpoint])
-        finally:
-            bus.disconnect()
+        if checkpoint and not committed:
+            await call(NM_PATH, NM, 'CheckpointRollback', 'o', [checkpoint])
 
 
 class Wifi:
@@ -150,10 +245,13 @@ class Wifi:
         self.networks = []
         self.operation = 'idle'
         self.result = ''
+        self.target = None
+        self.phase = None
 
     def status(self):
         with self.lock:
-            return {'networks': self.networks, 'operation': self.operation, 'result': self.result}
+            return {'networks': self.networks, 'operation': self.operation, 'result': self.result,
+                    'target': self.target, 'phase': self.phase}
 
     def dispatch(self, request):
         operation = request.get('action')
@@ -165,15 +263,18 @@ class Wifi:
             if operation in ('scan', 'cached'):
                 args = (operation == 'scan',)
                 worker = self._scan
+                self.target = None
             elif operation == 'join':
                 ssid, security, secret = (request.get(k) for k in ('ssid', 'security', 'password'))
                 item = next((n for n in self.networks if (n['ssid'], n['security']) == (ssid, security)), None)
-                if not item or not valid_secret(security, secret):
+                if not item or not (item.get('saved') if secret is None else valid_secret(security, secret)):
                     return {'result': 'invalid'}
                 if item['active']:
                     return {'result': 'connected'}
                 args = (ssid, security, secret)
                 worker = self._join
+                self.target = {'ssid': ssid, 'security': security, 'saved': secret is None}
+                self.phase = 'link'
             else:
                 return {'result': 'invalid'}
             self.result = ''
@@ -187,13 +288,18 @@ class Wifi:
                 self.networks = networks
             self.operation = 'idle'
             self.result = result
+            self.phase = None
+
+    def _progress(self, phase):
+        with self.lock:
+            self.phase = phase
 
     def _scan(self, rescan):
         try:
             if rescan and not idle():
                 self._done('busy')
                 return
-            self._done('scanned', scan(rescan))
+            self._done('scanned', scan_with_profiles(rescan))
         except Exception:
             self._done('scan_failed')
 
@@ -202,15 +308,16 @@ class Wifi:
             if not idle():
                 self._done('busy')
                 return
-            asyncio.run(join(ssid, security, secret))
+            asyncio.run(join(ssid, security, secret, self._progress))
         except Exception:
             self._done('join_failed')
             return
-        try:
-            networks = scan(False)
-        except (OSError, subprocess.SubprocessError):
-            networks = None
-        self._done('connected', networks)
+        networks = [
+            dict(entry, active=True, saved=True) if (entry['ssid'], entry['security']) == (ssid, security)
+            else dict(entry, active=False)
+            for entry in self.networks
+        ]
+        self._done('connected', sort_networks(networks))
 
 
 class Handler(socketserver.StreamRequestHandler):

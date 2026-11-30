@@ -144,7 +144,8 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Guardar e verificar a cópia da interface 0.10.
 - [x] Referenciar X, Y e Z na AD5X 2 e confirmar, pela telemetria do Klipper, um movimento de 1 mm em cada sentido de cada eixo com retorno à coordenada inicial.
 - [x] Executar o nivelamento aquecido pelo menu Calibração na AD5X 2. A rotina concluiu a malha de 5 × 5 pontos e desligou os aquecedores. O resultado ficou disponível para salvar.
-- [ ] Conectar fisicamente a uma segunda rede pelo Brasa, obter um IPv4 e confirmar a reconexão após reiniciar.
+- [x] Conectar a uma segunda rede pelo painel e voltar à rede principal na AD5X 2. O teste de troca foi confirmado pelo usuário. O acesso remoto voltou com o IPv4 original.
+- [ ] Confirmar que uma rede salva continua disponível depois de reiniciar a AD5X 2.
 
 ## Revisão 0.12.0
 
@@ -154,3 +155,12 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir Movimento, Calibração, Malha da mesa, Redes Wi-Fi e Detalhes da conexão na AD5X 2.
 - [x] Ampliar o tempo de espera da busca manual e confirmar que o Brasa lista as redes encontradas sem interromper a conexão atual.
 - [x] Guardar e conferir o backup da interface 0.11 na AD5X 2 e na cópia local privada.
+
+## Revisão 0.13.0
+
+- [x] Adicionar um olho para mostrar ou ocultar a senha digitada, com máscara inicial e retorno automático à máscara.
+- [x] Usar os perfis existentes de Wi-Fi para reconectar e indicar as redes salvas no seletor.
+- [x] Mostrar a rede de destino e o estado da conexão enquanto o NetworkManager trabalha.
+- [x] Conferir no painel da AD5X 2 o editor com texto de teste, a revelação e a máscara automática.
+- [x] Reconectar a partir do seletor a Monteiro (Convidado), conferir os estados de conexão e de obtenção de IP, e voltar a Monteiro usando os dois perfis salvos. O IPv4 permaneceu igual nas duas redes.
+- [x] Guardar e conferir o backup da interface 0.12 e dos componentes Wi-Fi na AD5X 2 e na cópia local privada.

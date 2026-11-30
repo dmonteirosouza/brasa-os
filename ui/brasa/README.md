@@ -1,4 +1,4 @@
-# Brasa OS UI 0.12.0 — AD5X 2
+# Brasa OS UI 0.13.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -89,8 +89,10 @@ align the header, status cards and controls. The filename is fixed on Home and w
   bed cleanup. Apply and restart saves results that Kiln marks as pending.
 - **Redes Wi-Fi / Wi-Fi networks:** show the current connection and detected
   networks with signal bars and security labels. Refresh on request and join
-  open or personal WPA networks. The
-  masked keyboard sends credentials to a local-only Moonraker component.
+  open or personal WPA networks. Tap a saved network to reuse its NetworkManager
+  profile. The editor masks new passwords and its eye button reveals the draft
+  for up to 12 seconds. The panel labels the target and displays the connection phase.
+  The editor sends credentials to a local-only Moonraker component on confirmation.
   The root companion uses NetworkManager D-Bus to try the connection under
   a checkpoint, save it once it has connected, and roll back on failure.
 - **Malha da mesa / Bed mesh:** inspect the active mesh and saved profiles,
@@ -135,11 +137,12 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.11 plugin, cache, settings
-and companion, installs the plugin and offline cache, enables its existing
+The installer validates printer state, backs up the 0.12 plugin, cache, settings
+and Wi-Fi companions, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
-light/dark preference. The installer registers the Brasa Wi-Fi component and restarts Moonraker while
-the printer is idle. The 0.10 restore removes that registration. The companion
+light/dark preference. The installer registers the Brasa Wi-Fi component
+and restarts Moonraker when that component changes. The 0.10 restore removes
+the registration. The companion
 uses Kiln's existing root-plugin boot-hook
 mechanism (`S48brasa-ui`). It publishes `brasa-ui/network` in Moonraker's database
 and applies pending theme choices to the local HelixScreen settings. It reads
@@ -147,6 +150,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.12 snapshot, including its Wi-Fi components.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.12.sh
+```
 
 Return to the Brasa 0.11 snapshot, including its Wi-Fi controls.
 
@@ -248,6 +257,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.11/interface-0.10.tar`
 
 - `/data/ad5x/backups/brasa-before-0.12/interface-0.11.tar`
+
+- `/data/ad5x/backups/brasa-before-0.13/interface-0.12.tar`
 
 Do not publish those archives or printer settings.
 

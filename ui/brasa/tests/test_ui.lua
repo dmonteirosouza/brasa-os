@@ -25,7 +25,12 @@ helix.settings.get=function(k)return settings[k]end
 helix.settings.set=function(k,v)settings[k]=v;if change_handlers[k] then change_handlers[k](v)end end
 helix.settings.on_change=function(k,f)change_handlers[k]=f end
 helix.moonraker.query=function()return {result={status=snapshot}}end
-helix.moonraker.subscribe=function(_,f)deliver=f end
+helix.moonraker.subscribe=function(objects,f)
+ local count=0
+ for _ in pairs(objects) do count=count+1 end
+ assert(count<=16,'Native printer object subscription quota exceeded')
+ deliver=f
+end
 local heartbeat=100
 helix.moonraker.call=function(m,p)
  rpcs[#rpcs+1]={m,p}

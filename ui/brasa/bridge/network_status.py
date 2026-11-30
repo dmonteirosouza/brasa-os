@@ -13,6 +13,7 @@ import urllib.request
 
 from appearance import apply_pending
 from file_tools import scan
+from wifi_control import start as start_wifi
 
 API = 'http://127.0.0.1:7125'
 
@@ -71,6 +72,10 @@ def file_requests(pool):
 
 def main():
     log = logging.getLogger(__name__)
+    try:
+        start_wifi()
+    except OSError:
+        log.warning("Brasa Wi-Fi control unavailable")
     next_network = 0
     last_mode = None
     pool = ThreadPoolExecutor(max_workers=1)

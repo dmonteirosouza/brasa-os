@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<component>
+  <api><prop name="title" type="string" default=""/></api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <plugin_canvas name="brasa__motion" width="676" height="374" clickable="false"/>
+        <lv_obj x="15" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:X-"/>
+        </lv_obj>
+        <lv_obj x="113" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:X+"/>
+        </lv_obj>
+        <lv_obj x="244" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:Y-"/>
+        </lv_obj>
+        <lv_obj x="342" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:Y+"/>
+        </lv_obj>
+        <lv_obj x="473" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:Z-"/>
+        </lv_obj>
+        <lv_obj x="571" y="156" width="90" height="47" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:Z+"/>
+        </lv_obj>
+        <lv_obj x="177" y="229" width="96" height="43" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:1"/>
+        </lv_obj>
+        <lv_obj x="282" y="229" width="96" height="43" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:2"/>
+        </lv_obj>
+        <lv_obj x="387" y="229" width="96" height="43" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:3"/>
+        </lv_obj>
+        <lv_obj x="0" y="285" width="220" height="52" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_home"/>
+        </lv_obj>
+        <lv_obj x="456" y="285" width="220" height="52" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_disable"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

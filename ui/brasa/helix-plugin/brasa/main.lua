@@ -48,7 +48,7 @@ local layer_start_duration,layer_start_progress
 local thumb_file,thumb_request='',0
 local preview_available=false
 local network_state={};local network_heartbeat,network_stale=nil,0
-local render,refresh,network,request_thumbnail,print_view
+local render,refresh,network,request_thumbnail,print_view,refresh_maintenance
 local function round(x)return math.floor((tonumber(x) or 0)+0.5)end
 local function pct(x)return tostring(round((tonumber(x) or 0)*100))..'%'end
 local function ready()return helix.printer.get('connected')==true and helix.printer.get('klippy_state')=='ready'end
@@ -211,6 +211,7 @@ render=function()
  if not ok then S.stage:set(T('disconnected')) end
  if ok and file~=thumb_file then request_thumbnail(file) end
  if print_view then print_view.update() end
+ if refresh_maintenance then refresh_maintenance() end
 end
 local objects={
  print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,
@@ -218,9 +219,10 @@ local objects={
  extruder={'temperature','target','pressure_advance'},
  heater_bed={'temperature','target'},
  virtual_sdcard={'progress','is_active'},
- gcode_move={'speed_factor','extrude_factor','homing_origin'},
+ gcode_move={'speed_factor','extrude_factor','homing_origin','gcode_position','absolute_coordinates'},
  motion_report={'live_velocity','live_extruder_velocity'},
- toolhead={'homed_axes'},pause_resume={'is_paused'},
+ toolhead={'homed_axes','position','axis_minimum','axis_maximum'},pause_resume={'is_paused'},
+ ad5x_setup={'step','state','message','progress','pending_save','prompt','action'},
  ['led chamber_led']={'color_data'},
  ['fan_generic fanM106']={'speed'},
  ['heater_fan heat_fan']={'speed'},
@@ -268,7 +270,9 @@ helix.ui.on('more',function()
  if more_surface then return end
  more_surface=helix.ui.overlay('brasa__more',{
   title=T('more'),mesh=T('mesh_title'),mesh_detail=T('more_mesh_detail'),
-  connection=T('network_title'),connection_detail=T('more_network_detail'),
+  move=T('motion_title'),move_detail=T('more_motion_detail'),
+  cal=T('cal_title'),cal_detail=T('more_cal_detail'),
+  wifi=T('wifi_title'),wifi_detail=T('more_wifi_detail'),
   preferences=T('preferences'),preferences_detail=T('more_preferences_detail'),
   native=T('more_native'),native_detail=T('more_native_detail'),
   on_close=function()more_surface=nil end,
@@ -279,6 +283,8 @@ helix.ui.on('close',function()
  if surface then surface:close() end
 end)
 require('bed_mesh')(T)
+refresh_maintenance=require('maintenance')(T,ready,guard,function()return status end,command)
+require('wifi')(T)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
@@ -486,7 +492,11 @@ helix.ui.on('adaptive',function()
  local enabled=t.enabled
  helix.ui.confirm(T(enabled and 'adaptive_disable' or 'adaptive_enable'),T('adaptive_info'),{confirm_text=T('confirm'),on_confirm=function()if guard(false)then command('THERMAL_FAN ENABLE='..(enabled and '0' or '1'))end end})
 end)
-helix.moonraker.subscribe(objects,function(delta,snapshot)
+local subscriptions={}
+for name,fields in pairs(objects) do
+ if name~='pause_resume' then subscriptions[name]=fields end
+end
+helix.moonraker.subscribe(subscriptions,function(delta,snapshot)
  if type(delta)~='table' then return end
  if snapshot then status={} end
  for object,fields in pairs(delta)do

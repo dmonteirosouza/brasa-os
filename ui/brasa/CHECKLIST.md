@@ -129,3 +129,18 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir no painel da AD5X 2 a malha adaptativa de 3 × 3, o perfil salvo de 5 × 5 e a atualização dos dados.
 - [x] Conferir o acesso aos menus nativos e o retorno ao Brasa pelo atalho.
 - [x] Guardar e conferir o backup da interface 0.9.
+
+
+## Revisão 0.11.0
+
+- [x] Adicionar Movimento, Calibração e Redes Wi-Fi ao menu Mais do Brasa.
+- [x] Mostrar posições dos eixos, passos manuais e ações de referenciamento e soltura.
+- [x] Reaproveitar a API de calibração do Kiln para mesa, PID, vibração, altura Z e aplicação dos resultados.
+- [x] Conferir no painel as telas de Movimento e Calibração e a confirmação que antecede cada operação.
+- [x] Validar em testes os limites de deslocamento, o bloqueio durante impressão e os comandos de calibração e ajuste Z.
+- [x] Conferir uma busca real de redes, o indicador de conexão e a máscara do teclado de senha no painel.
+- [x] Conferir que a API de Wi-Fi recusa chamadas de outro endereço na LAN.
+- [x] Validar com um serviço D-Bus isolado na AD5X 2 a ativação, a persistência após sucesso e a reversão da tentativa recusada.
+- [x] Guardar e verificar a cópia da interface 0.10.
+- [ ] Executar movimentos manuais e uma calibração real com a mesa livre.
+- [ ] Conectar fisicamente a uma segunda rede e confirmar a reconexão após reiniciar.

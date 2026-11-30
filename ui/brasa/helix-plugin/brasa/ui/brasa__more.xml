@@ -2,10 +2,14 @@
 <component>
   <api>
     <prop name="title" type="string" default=""/>
+    <prop name="move" type="string" default=""/>
+    <prop name="move_detail" type="string" default=""/>
+    <prop name="cal" type="string" default=""/>
+    <prop name="cal_detail" type="string" default=""/>
+    <prop name="wifi" type="string" default=""/>
+    <prop name="wifi_detail" type="string" default=""/>
     <prop name="mesh" type="string" default=""/>
     <prop name="mesh_detail" type="string" default=""/>
-    <prop name="connection" type="string" default=""/>
-    <prop name="connection_detail" type="string" default=""/>
     <prop name="preferences" type="string" default=""/>
     <prop name="preferences_detail" type="string" default=""/>
     <prop name="native" type="string" default=""/>
@@ -14,59 +18,87 @@
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
-        <lv_obj x="0" y="0" width="332" height="146" style_pad_all="0" style_radius="14"
+        <lv_obj x="0" y="0" width="332" height="100" style_pad_all="0" style_radius="14"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
                 scrollable="false" clickable="true">
-          <lv_obj x="15" y="14" width="46" height="46" style_pad_all="0" style_radius="11"
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <icon src="layers" size="md" align="center" variant="secondary" clickable="false"/>
+            <icon src="move" size="sm" align="center" variant="secondary" clickable="false"/>
           </lv_obj>
-          <icon src="chevron_right" size="sm" align="right_mid" x="-16" variant="secondary" clickable="false"/>
-          <lv_label x="16" y="73" width="278" height="27" text="$mesh" style_text_font="#font_body"
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$move" style_text_font="#font_body"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="16" y="103" width="298" height="37" text="$mesh_detail" style_text_font="#font_small"
+          <lv_label x="70" y="48" width="219" height="36" text="$move_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion"/>
+        </lv_obj>
+        <lv_obj x="344" y="0" width="332" height="100" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
+            <icon src="tune" size="sm" align="center" variant="secondary" clickable="false"/>
+          </lv_obj>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$cal" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="70" y="48" width="219" height="36" text="$cal_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__calibration"/>
+        </lv_obj>
+        <lv_obj x="0" y="112" width="332" height="100" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
+            <icon src="wifi" size="sm" align="center" variant="secondary" clickable="false"/>
+          </lv_obj>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$wifi" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="70" y="48" width="219" height="36" text="$wifi_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi"/>
+        </lv_obj>
+        <lv_obj x="344" y="112" width="332" height="100" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
+            <icon src="layers" size="sm" align="center" variant="secondary" clickable="false"/>
+          </lv_obj>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$mesh" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="70" y="48" width="219" height="36" text="$mesh_detail" style_text_font="#font_xs"
                     style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh"/>
         </lv_obj>
-        <lv_obj x="344" y="0" width="332" height="146" style_pad_all="0" style_radius="14"
+        <lv_obj x="0" y="224" width="332" height="100" style_pad_all="0" style_radius="14"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
                 scrollable="false" clickable="true">
-          <lv_obj x="15" y="14" width="46" height="46" style_pad_all="0" style_radius="11"
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <icon src="wifi" size="md" align="center" variant="secondary" clickable="false"/>
+            <icon src="cog_outline" size="sm" align="center" variant="secondary" clickable="false"/>
           </lv_obj>
-          <icon src="chevron_right" size="sm" align="right_mid" x="-16" variant="secondary" clickable="false"/>
-          <lv_label x="16" y="73" width="278" height="27" text="$connection" style_text_font="#font_body"
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$preferences" style_text_font="#font_body"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="16" y="103" width="298" height="37" text="$connection_detail" style_text_font="#font_small"
-                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network"/>
-        </lv_obj>
-        <lv_obj x="0" y="160" width="332" height="146" style_pad_all="0" style_radius="14"
-                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
-                scrollable="false" clickable="true">
-          <lv_obj x="15" y="14" width="46" height="46" style_pad_all="0" style_radius="11"
-                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <icon src="cog_outline" size="md" align="center" variant="secondary" clickable="false"/>
-          </lv_obj>
-          <icon src="chevron_right" size="sm" align="right_mid" x="-16" variant="secondary" clickable="false"/>
-          <lv_label x="16" y="73" width="278" height="27" text="$preferences" style_text_font="#font_body"
-                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="16" y="103" width="298" height="37" text="$preferences_detail" style_text_font="#font_small"
+          <lv_label x="70" y="48" width="219" height="36" text="$preferences_detail" style_text_font="#font_xs"
                     style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__preferences"/>
         </lv_obj>
-        <lv_obj x="344" y="160" width="332" height="146" style_pad_all="0" style_radius="14"
+        <lv_obj x="344" y="224" width="332" height="100" style_pad_all="0" style_radius="14"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
                 scrollable="false" clickable="true">
-          <lv_obj x="15" y="14" width="46" height="46" style_pad_all="0" style_radius="11"
+          <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <icon src="tune" size="md" align="center" variant="secondary" clickable="false"/>
+            <icon src="menu" size="sm" align="center" variant="secondary" clickable="false"/>
           </lv_obj>
-          <icon src="chevron_right" size="sm" align="right_mid" x="-16" variant="secondary" clickable="false"/>
-          <lv_label x="16" y="73" width="278" height="27" text="$native" style_text_font="#font_body"
+          <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
+          <lv_label x="70" y="19" width="221" height="25" text="$native" style_text_font="#font_body"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="16" y="103" width="298" height="37" text="$native_detail" style_text_font="#font_small"
+          <lv_label x="70" y="48" width="219" height="36" text="$native_detail" style_text_font="#font_xs"
                     style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__close"/>
         </lv_obj>

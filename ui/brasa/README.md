@@ -1,4 +1,4 @@
-# Brasa OS UI 0.10.0 — AD5X 2
+# Brasa OS UI 0.11.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -64,8 +64,9 @@ align the header, status cards and controls. The filename is fixed on Home and w
   an applied-speed ring, a requested-speed slider that sends on release, and
   read-only protected hotend/electronics fans. Existing thermal safeguards remain.
 - **Network:** actual connected SSID plus IPv4 details. A separate small Python
-  companion reads only connection state, active UUID and SSID with `nmcli`; it
-  never scans, enumerates saved profiles, reads passwords or changes networking.
+  status poll reads the connection state, active UUID and SSID with `nmcli`.
+  Automatic status updates use cached network data; the Wi-Fi menu starts a scan
+  when requested.
   It publishes one Moonraker database key every 10s. The UI rejects a stale
   heartbeat rather than presenting an old SSID as current. Local connectivity
   does not mean Internet availability; no signal strength is claimed.
@@ -74,8 +75,21 @@ align the header, status cards and controls. The filename is fixed on Home and w
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
   service reloads briefly when the printer and IFS are idle. Choose
   **Português / English** to switch Brasa screens and dialogs immediately.
-- **Mais / More:** shortcuts to the bed mesh, connection, preferences and native
-  printer menus. The Brasa home tile returns to the Brasa interface.
+- **Mais / More:** shortcuts to Motion, Calibration, Wi-Fi networks, Bed mesh,
+  preferences and native printer menus. The Brasa home tile returns to Brasa.
+- **Movimento / Motion:** display X/Y/Z positions and move a referenced axis
+  by 0.1, 1 or 10 mm. Homing and disabling the motors require confirmation.
+  Brasa checks the current job, calibration, IFS activity and the machine
+  limits before sending a manual movement.
+- **Calibração / Calibration:** use Kiln's bed leveling, thermal PID, vibration
+  and Z-offset workflows. The panel displays progress and supports stopping
+  a running calibration, adjusting the Z-offset test patch and confirming
+  bed cleanup. Apply and restart saves results that Kiln marks as pending.
+- **Redes Wi-Fi / Wi-Fi networks:** show the current connection and detected
+  networks, refresh on request and join open or personal WPA networks. The
+  masked keyboard sends credentials to a local-only Moonraker component.
+  The root companion uses NetworkManager D-Bus to try the connection under
+  a checkpoint, save it once it has connected, and roll back on failure.
 - **Malha da mesa / Bed mesh:** inspect the active mesh and saved profiles,
   including the measured area, grid size and total height variation. Each cell
   shows the height above the lowest measured point. The chart uses the probe's
@@ -118,16 +132,24 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.9 plugin, cache, settings
+The installer validates printer state, backs up the 0.10 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
-light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
+light/dark preference. The installer registers the Brasa Wi-Fi component and restarts Moonraker while
+the printer is idle. The 0.10 restore removes that registration. The companion
+uses Kiln's existing root-plugin boot-hook
 mechanism (`S48brasa-ui`). It publishes `brasa-ui/network` in Moonraker's database
 and applies pending theme choices to the local HelixScreen settings. It reads
 requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.10 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.10.sh
+```
 
 Return to the Brasa 0.9 snapshot.
 
@@ -189,7 +211,7 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2 through 0.9 restorations recover their corresponding network companion.
+The 0.2 through 0.10 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
 snapshot. To return the IFS to its settings before 0.8, restore
 `prefeed_speed` and `load_speed` under `[ifs]` using
@@ -214,6 +236,8 @@ to the Mac):
 
 - `/data/ad5x/backups/brasa-before-0.10/interface-0.9.tar`
 
+- `/data/ad5x/backups/brasa-before-0.11/interface-0.10.tar`
+
 Do not publish those archives or printer settings.
 
 ## Validation
@@ -230,6 +254,9 @@ BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_history.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_bed_mesh.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_maintenance.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_wifi_ui.lua
+python3 ui/brasa/tests/test_wifi_control.py
 ```
 
 Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker

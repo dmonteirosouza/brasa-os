@@ -1,0 +1,8 @@
+{
+  "name": "brasa-wifi",
+  "version": "0.11.0",
+  "title": "Brasa Wi-Fi",
+  "description": "Local touchscreen Wi-Fi control for Brasa OS.",
+  "author": "Brasa OS contributors",
+  "requires_os": "1.3"
+}

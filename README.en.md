@@ -2,7 +2,7 @@
 
 [Português](README.md)
 
-Brasa OS is an operating system for the **Flashforge Adventurer 5X**. From the printer's touchscreen, you can track prints, choose filaments, adjust the printer, and set up Wi-Fi, language, theme, and sounds.
+Brasa OS is an operating system for the **Flashforge Adventurer 5X**. From the printer's touchscreen, you can track prints, choose filaments, view alerts and guidance, adjust the printer, and set up Wi-Fi, language, theme, and sounds.
 
 ## How to install
 

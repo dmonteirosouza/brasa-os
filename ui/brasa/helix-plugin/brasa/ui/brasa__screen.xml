@@ -50,12 +50,16 @@
       <lv_obj x="128" y="29" width="8" height="8" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="false" style_bg_color="#primary">
         <bind_style_prop prop="bg_color" subject="brasa__state_color" />
       </lv_obj>
-      <lv_label x="144" y="23" width="206" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="dots" />
-      <lv_obj x="366" y="9" width="222" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+      <lv_label x="144" y="23" width="186" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="dots" />
+      <lv_obj x="344" y="9" width="190" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network" />
         <icon src="wifi" x="12" y="0" size="sm" variant="success" clickable="false" align="left_mid" />
-        <lv_label x="46" y="5" width="162" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__network" height="21" long_mode="dots" />
-        <lv_label x="46" y="25" width="162" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__network_detail" height="16" />
+        <lv_label x="46" y="5" width="132" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__network" height="21" long_mode="dots" />
+        <lv_label x="46" y="25" width="132" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__network_detail" height="16" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="544" y="9" width="46" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <icon src="bell" size="sm" variant="secondary" align="center" clickable="false"/>
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__alerts"/>
       </lv_obj>
       <lv_obj x="600" y="9" width="112" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <icon src="cog_outline" size="xs" align="left_mid" x="8" variant="secondary" clickable="false" />

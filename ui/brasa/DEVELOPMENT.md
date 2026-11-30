@@ -90,6 +90,11 @@ align the header, status cards and controls. The filename is fixed on Home and w
   does not mean Internet availability. The Wi-Fi picker shows signal strength
   from NetworkManager for each listed network.
   Tap the connection in the header to see the network, IPv4 and printer state.
+- **Avisos / Alerts:** the bell opens current faults and the most recent 48 entries
+  from the printer's existing event journal. Brasa displays localized guidance,
+  time and the source, with read markers in its Moonraker database namespace.
+  Reading an entry does not clear a fault. Diagnostics reads connection and
+  Klipper state, IFS, the toolhead sensor, heater temperatures and reported fans.
 - **Preferences:** the Home header opens theme, language and printer sound settings. Choose
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
   service reloads briefly when the printer and IFS are idle. Choose
@@ -180,6 +185,15 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return from 0.17 to the Brasa 0.16.2 snapshot while the printer is idle.
+On AD5X 2, run the following command using the verified snapshot on the printer.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.17/restore-0.16.2.sh
+```
+
+The repository also includes the restore script at `ui/brasa/restore-0.16.2.sh`.
 
 Return to the Brasa 0.15 snapshot.
 

@@ -1,25 +1,29 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.16.2**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.17.0**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
 item próprio. A cada versão, registrar o que foi entregue, a evidência dos
 testes, o resultado na AD5X 2 e o que ficou para a versão seguinte.
 
-## Próxima etapa · 0.17.0 · Avisos e diagnóstico
+## Revisão · 0.17.0 · Avisos e diagnóstico
 
-Hoje o Brasa abre sobre a interface original e ainda oferece
-**Mais → Menus da impressora**. O primeiro trabalho é trazer os avisos da
-impressora para o Brasa. Assim podemos fechar a navegação principal depois
-que as operações que dependem das telas antigas tiverem um caminho próprio.
+O sino na tela Inicial abre os avisos ativos e os 48 registros mais recentes
+disponíveis no histórico. Cada aviso tem orientação em português e inglês.
+Diagnóstico mostra as leituras atuais em cartões e só consulta o estado da
+impressora.
 
 - [x] Conferir a versão instalada e inventariar as telas da base acessíveis na AD5X 2. O Brasa já cobre Inicial, IFS, arquivos G-code comuns, histórico, andamento, ajustes, movimento, calibração, malha, rede e preferências. As próximas seções listam a cobertura que ainda falta.
-- [ ] Adicionar **Avisos** ao cabeçalho e um caminho para abrir o histórico de eventos. Identificar causa, hora, estado e ação disponível em cada aviso.
-- [ ] Mostrar estados de erro, pausa e reconexão no Brasa, incluindo falta de filamento, problema no IFS e indisponibilidade do Klipper. Distinguir aviso lido de falha resolvida.
-- [ ] Oferecer acesso a um diagnóstico de rede, sensores e componentes que o firmware já informa. Exibir a origem e a disponibilidade dos dados.
-- [ ] Validar o fluxo em português e inglês, nos dois temas, com texto longo, sem registros e com o dispositivo offline.
-- [ ] Instalar a revisão na AD5X 2 com backup. Conferir os caminhos de aviso e retorno à impressão com eventos existentes ou simulados.
+- [x] Adicionar **Avisos** ao cabeçalho e mostrar o histórico da impressora, com hora, categoria, indicação de leitura e ação recomendada.
+- [x] Validar em simulação os estados de erro, pausa, reconexão, falta de filamento, problema no IFS e indisponibilidade do Klipper. Conferir que ler um aviso não altera a falha ao vivo.
+- [x] Validar em simulação o diagnóstico de rede, Klipper, IFS, sensor do cabeçote, temperaturas e ventoinhas, incluindo leituras ausentes.
+- [x] Conferir em testes os catálogos PT e EN, o histórico vazio ou indisponível, a navegação, a paginação e o estado offline.
+- [x] Instalar a revisão na AD5X 2 e verificar o SHA-256 do backup da 0.16.2 na impressora e no Mac.
+- [x] Conferir Avisos e Diagnóstico no painel físico em PT e EN, nos temas claro e escuro. Abrir a orientação de uma falha real de temperatura do bico nos dois idiomas.
+- [x] Conferir o histórico real de conexão interrompida, reconexão e impressão pausada. Testar paginação, atualização, retorno à tela Inicial e persistência do estado de leitura após recarregar a interface.
+- [x] Conferir a leitura ao vivo de rede, Klipper, quatro slots do IFS, sensor do cabeçote, temperaturas e ventoinhas com a impressora parada.
+- [ ] Conferir a integração dos avisos com pausa e retomada durante uma impressão real no [teste do fluxo de impressão](#planejamento--0180--arquivos-e-fluxo-de-impressão).
 
 ## Planejamento · 0.18.0 · Arquivos e fluxo de impressão
 

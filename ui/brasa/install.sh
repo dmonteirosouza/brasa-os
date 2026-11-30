@@ -241,22 +241,23 @@ if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
  fi
  sha256sum -c "$DIALOG_UI/interface-0.15.sha256"
 fi
-SOUND_PREVIOUS=$(python3 - "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json" <<'PY_VERSION'
+INSTALLED_VERSION=$(python3 - "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json" <<'PY_VERSION'
 import json, sys
 from pathlib import Path
 path = Path(sys.argv[1])
 print(json.loads(path.read_text())["version"] if path.is_file() else "")
 PY_VERSION
 )
-case "$SOUND_PREVIOUS" in
- 0.15.1) SOUND_VERSION=0.15.1; SOUND_UI=$D/backups/brasa-before-0.16 ;;
- 0.16.0) SOUND_VERSION=0.16.0; SOUND_UI=$D/backups/brasa-before-0.16.1 ;;
- *) SOUND_VERSION=0.16.1; SOUND_UI=$D/backups/brasa-before-0.16.2 ;;
+case "$INSTALLED_VERSION" in
+ 0.15.1) RECENT_VERSION=0.15.1; RECENT_UI=$D/backups/brasa-before-0.16 ;;
+ 0.16.0) RECENT_VERSION=0.16.0; RECENT_UI=$D/backups/brasa-before-0.16.1 ;;
+ 0.16.1) RECENT_VERSION=0.16.1; RECENT_UI=$D/backups/brasa-before-0.16.2 ;;
+ *) RECENT_VERSION=0.16.2; RECENT_UI=$D/backups/brasa-before-0.17 ;;
 esac
-if [ "$SOUND_PREVIOUS" = "$SOUND_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
- mkdir -p "$SOUND_UI"
- chmod 700 "$SOUND_UI"
- archive="$SOUND_UI/interface-$SOUND_VERSION"
+if [ "$INSTALLED_VERSION" = "$RECENT_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
+ mkdir -p "$RECENT_UI"
+ chmod 700 "$RECENT_UI"
+ archive="$RECENT_UI/interface-$RECENT_VERSION"
  if [ ! -s "$archive.tar" ]; then
   (umask 077; tar -cf "$archive.tar.new" -C "$D" \
      helixscreen/config printer_data/config/helixscreen/plugins/brasa \
@@ -269,8 +270,8 @@ fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, restore the previous interface and its companion.
 failed() {
- if [ -s "$SOUND_UI/interface-$SOUND_VERSION.tar" ]; then
-  sh "$HERE/restore-$SOUND_VERSION.sh" --already-stopped
+ if [ -s "$RECENT_UI/interface-$RECENT_VERSION.tar" ]; then
+  sh "$HERE/restore-$RECENT_VERSION.sh" --already-stopped
   return
  fi
  if [ -s "$DIALOG_UI/interface-0.15.tar" ]; then
@@ -368,7 +369,7 @@ mkdir -p "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d"
 if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
  sh "$D/plugins-root/init.d/S48brasa-ui" stop
 fi
-cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$HERE/bridge/file_tools.py" "$HERE/bridge/wifi_control.py" "$D/plugins-root/brasa-ui/"
+cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$HERE/bridge/file_tools.py" "$HERE/bridge/wifi_control.py" "$HERE/bridge/alerts.py" "$D/plugins-root/brasa-ui/"
 cp "$HERE/bridge/S48brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
 chown -R root:root "$D/plugins-root/brasa-ui"
 chown root:root "$D/plugins-root/init.d/S48brasa-ui"
@@ -379,4 +380,4 @@ sh "$HERE/wifi_component.sh" install
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Sound preferences rollback: sh $HERE/restore-$SOUND_VERSION.sh"
+echo "Brasa installed. Interface rollback: sh $HERE/restore-$RECENT_VERSION.sh"

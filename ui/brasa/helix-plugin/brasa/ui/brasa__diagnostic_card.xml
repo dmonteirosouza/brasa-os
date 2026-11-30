@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="icon" type="string" default=""/>
+    <prop name="label" type="string" default=""/>
+    <prop name="value" type="string" default=""/>
+  </api>
+  <view extends="ui_card" flex_grow="1" height="100%" style_pad_all="12" style_radius="14" style_border_color="#border"
+        flex_flow="row" style_pad_gap="10" style_flex_cross_place="center" scrollable="false">
+    <icon src="$icon" size="sm" variant="secondary" clickable="false"/>
+    <lv_obj flex_grow="1" height="content" flex_flow="column" style_pad_all="0" style_pad_gap="7"
+            style_bg_opa="0" style_border_width="0" scrollable="false">
+      <text_small width="100%" text="$label" long_mode="wrap"/>
+      <lv_label width="100%" text="$value" style_text_font="#font_body" style_text_color="#text" long_mode="wrap"/>
+    </lv_obj>
+  </view>
+</component>

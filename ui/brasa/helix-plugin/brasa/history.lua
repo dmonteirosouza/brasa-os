@@ -16,26 +16,6 @@ local states={
 local function filename(job)
  return (job.filename or ''):gsub('[%c]',''):match('[^/]+$') or '—'
 end
-local function utc_date(value,T)
- local stamp=tonumber(value)
- if not stamp or stamp<0 or stamp>=4102444800 then return '—' end
- -- The plugin runtime has no os.date; display the timestamp explicitly in UTC.
- local days=math.floor(stamp/86400)
- local year=1970
- while true do
-  local year_days=year%4==0 and (year%100~=0 or year%400==0) and 366 or 365
-  if days<year_days then break end
-  days=days-year_days
-  year=year+1
- end
- local month_days={31,year%4==0 and (year%100~=0 or year%400==0) and 29 or 28,31,30,31,30,31,31,30,31,30,31}
- local month=1
- while days>=month_days[month] do
-  days=days-month_days[month]
-  month=month+1
- end
- return T('history_date',days+1,month,year,math.floor(stamp/3600)%24,math.floor(stamp/60)%60)
-end
 local function metadata(job)
  return type(job.metadata)=='table' and job.metadata or {}
 end
@@ -59,7 +39,7 @@ return function(T,preview_thumb)
    list:rect(0,y,676,64,{fill='card_bg',border='border',border_width=1,radius=12})
    list:circle(21,y+23,4,{fill=status[2]})
    list:text(35,y+9,model.title_lines(filename(job),419,1,'small'),{font='small'})
-   local subtitle=utc_date(job.start_time,T)..'  ·  '..model.duration(job.total_duration or job.print_duration,T)
+   local subtitle=model.utc_date(job.start_time,T)..'  ·  '..model.duration(job.total_duration or job.print_duration,T)
    list:text(35,y+37,subtitle,{font='xs',color='text_muted'})
    list:text(470,y+9,T(status[1]),{font='small',color=status[2]})
    list:text(470,y+37,job_weight(job),{font='xs',color='text_muted'})
@@ -122,7 +102,7 @@ return function(T,preview_thumb)
   local estimate=tonumber(meta.estimated_time)
   helix.ui.overlay('brasa__history_detail',{
    title=T('history_details'),filename=model.title_lines(filename(job),409,2,'heading'),
-   start=utc_date(job.start_time,T),status=T(status[1]),
+   start=model.utc_date(job.start_time,T),status=T(status[1]),
    time_label=T('report_elapsed'),elapsed=model.duration(job.total_duration or job.print_duration,T),
    material_label=T('report_material'),material=job_weight(job),
    estimate_label=T('file_estimate'),estimate=model.duration(estimate and estimate>0 and estimate or nil,T),

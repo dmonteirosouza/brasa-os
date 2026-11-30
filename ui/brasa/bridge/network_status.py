@@ -12,6 +12,7 @@ import time
 import urllib.request
 
 from appearance import apply_pending
+from alerts import read_journal
 from file_tools import scan
 from wifi_control import start as start_wifi
 
@@ -78,6 +79,7 @@ def main():
         log.warning("Brasa Wi-Fi control unavailable")
     next_network = 0
     last_mode = None
+    last_journal = None
     pool = ThreadPoolExecutor(max_workers=1)
     requests = file_requests(pool)
     while True:
@@ -91,6 +93,10 @@ def main():
                 publish(network)
                 next_network = now + 10
                 last_mode = mode
+                journal = read_journal()
+                if journal != last_journal:
+                    publish(journal, key='alerts')
+                    last_journal = journal
         except OSError:
             pass  # UI rejects stale heartbeats and never controls networking.
         except (ValueError, KeyError, subprocess.SubprocessError) as error:

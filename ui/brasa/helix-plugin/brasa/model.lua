@@ -106,4 +106,24 @@ function M.duration(seconds,T)
  if minutes>=60 then return M.minutes(minutes) end
  return T('report_duration',minutes,math.floor(seconds%60))
 end
+function M.utc_date(value,T)
+ local stamp=tonumber(value)
+ if not stamp or stamp~=stamp or stamp<0 or stamp>=4102444800 then return '—' end
+ -- The plugin runtime has no os.date; display the timestamp explicitly in UTC.
+ local days=math.floor(stamp/86400)
+ local year=1970
+ while true do
+  local year_days=year%4==0 and (year%100~=0 or year%400==0) and 366 or 365
+  if days<year_days then break end
+  days=days-year_days
+  year=year+1
+ end
+ local month_days={31,year%4==0 and (year%100~=0 or year%400==0) and 29 or 28,31,30,31,30,31,31,30,31,30,31}
+ local month=1
+ while days>=month_days[month] do
+  days=days-month_days[month]
+  month=month+1
+ end
+ return T('history_date',days+1,month,year,math.floor(stamp/3600)%24,math.floor(stamp/60)%60)
+end
 return M

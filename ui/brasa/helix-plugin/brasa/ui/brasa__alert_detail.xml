@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="event" type="string" default=""/>
+    <prop name="context" type="string" default=""/>
+    <prop name="state" type="string" default=""/>
+    <prop name="guide_label" type="string" default=""/>
+    <prop name="guide" type="string" default=""/>
+    <prop name="diagnosis" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
+            style_bg_opa="0" style_border_width="0" scrollable="false">
+      <ui_card width="100%" height="104" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_pad_gap="14" style_flex_cross_place="center" scrollable="false">
+        <icon src="bell" size="lg" variant="secondary" clickable="false"/>
+        <lv_obj flex_grow="1" height="content" flex_flow="column" style_pad_all="0" style_pad_gap="6"
+                style_bg_opa="0" style_border_width="0" scrollable="false">
+          <text_heading width="100%" text="$event" long_mode="wrap"/>
+          <text_small width="100%" text="$context" long_mode="wrap"/>
+        </lv_obj>
+        <text_small text="$state"/>
+      </ui_card>
+      <ui_card width="100%" height="154" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="column" style_pad_gap="10" scrollable="false">
+        <text_body width="100%" text="$guide_label"/>
+        <lv_label width="100%" text="$guide" style_text_font="#font_body" style_text_color="#text"
+                  long_mode="wrap" style_text_line_space="5"/>
+      </ui_card>
+      <lv_obj width="224" height="48" style_pad_all="0" style_radius="11" style_bg_color="#card_bg" style_bg_opa="255"
+              style_border_color="#border" style_border_width="1" clickable="true" scrollable="false">
+        <icon src="pulse" size="sm" variant="secondary" align="left_mid" x="12" clickable="false"/>
+        <lv_label x="45" align="left_mid" text="$diagnosis" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__alerts_diagnostics"/>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

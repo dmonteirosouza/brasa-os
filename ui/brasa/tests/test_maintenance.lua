@@ -10,9 +10,11 @@ local s={
 }
 local open
 local ready=true
+local surfaces,timers={},{}
 local drawn,progress_width={}
 local canvas={
- rect=function(_,_,y,w)if y==94 then progress_width=w end end,
+ rect=function(_,_,y,w)if y==79 then progress_width=w end end,
+ circle=function()end,line=function()end,
  text=function(_,_,_,value)drawn[value]=true end,
  clear=function()drawn={};progress_width=nil end,
  commit=function()end,
@@ -20,8 +22,14 @@ local canvas={
 helix={
  canvas=function()return canvas end,
  ui={on=function(name,fn) events[name]=fn end,text_width=function(text)return #text*8 end,
-     overlay=function(name)open=name;return {}end,toast=function()end,
+     overlay=function(name,args)open=name;surfaces[name]=args;return {}end,toast=function()end,
      confirm=function(_,_,opts)confirmation=opts.on_confirm end},
+ timer={after=function(_,callback)
+  local timer={fire=callback}
+  function timer:cancel()self.cancelled=true end
+  timers[#timers+1]=timer
+  return timer
+ end},
  moonraker={call=function(method,parameters)
   assert(method=='printer.ad5x_setup.control')
   requests[#requests+1]=parameters
@@ -53,7 +61,7 @@ events.calibration()
 events.cal_start('mesh')
 assert(#requests==0)
 confirmation()
-assert(requests[1].step=='mesh' and requests[1].action=='start')
+assert(open=='brasa__cal_run' and requests[1].step=='mesh' and requests[1].action=='start')
 s.ad5x_setup={state='running',step='mesh',action='heating',progress=.25,
               message='Heating: bed 52/60 C, nozzle 140/140 C'}
 refresh()
@@ -61,15 +69,77 @@ assert(drawn['Em andamento · 25%'] and drawn['Mesa 52/60 °C    ·    Bico 140/
 events.cal_abort()
 assert(requests[2].action=='abort')
 s.ad5x_setup={state='done',step='mesh',pending_save=true}
-events.cal_accept()
+events.cal_primary()
 confirmation()
 assert(requests[3].step=='finish')
 s.ad5x_setup={state='waiting_user',step='zoffset'}
-events.cal_adjust('down')
+events.cal_left('down')
 assert(requests[4].delta==-.01)
 s.ad5x_setup.prompt='clear_bed'
-events.cal_adjust('up')
+events.cal_left('up')
 assert(#requests==4)
-events.cal_accept()
+events.cal_primary()
 assert(requests[5].action=='accept')
-print('PASS: motion bounds, blocked print races, calibration, save, abort and Z-offset guards')
+
+local plan=require('calibration_plan')
+local measuring={state='running',step='mesh',action='probing',step_started=2,progress=.35}
+local rows=plan.timeline(measuring,plan.observe(nil,measuring))
+assert(rows[1].state=='optional' and rows[2].state=='done' and rows[4].state=='done')
+assert(rows[5].state=='running' and rows[6].state=='todo','An active probe must have a following step')
+local after_timeout={state='done',step='zoffset',message='Saved; remove the test print from the bed'}
+assert(plan.timeline(after_timeout)[5].state=='waiting','A timeout does not confirm removal')
+
+-- Start a new complete run with an older, already completed PID result.
+surfaces.brasa__cal_run.on_close()
+s.ad5x_setup={state='done',step='pid',step_started=4,pending_save=true}
+events.cal_start('full')
+confirmation()
+assert(#requests==6 and requests[6].step=='pid')
+refresh()
+assert(#timers==0,'An older completed PID must not advance the routine')
+local function status(step,state,stamp,action,prompt)
+ s.ad5x_setup={step=step,state=state,step_started=stamp,progress=state=='done' and 1 or .5,
+              pending_save=true,action=action,prompt=prompt}
+ refresh()
+end
+status('pid','running',5,'pid_bed')
+assert(drawn['Calibração completa'] and drawn['Calibrar aquecimento da mesa'])
+status('pid','done',5)
+assert(#timers==1 and #requests==6)
+timers[1].fire()
+assert(requests[7].step=='mesh')
+status('mesh','running',6,'probing')
+assert(drawn['Medir a altura da mesa'] and drawn['A fazer'])
+status('mesh','done',6)
+assert(#timers==2)
+surfaces.brasa__cal_run.on_close()
+assert(timers[2].cancelled)
+timers[2].fire()
+assert(#requests==7,'Closing the timeline must prevent the next automatic start')
+events.cal_review()
+events.cal_left('down')
+assert(requests[8].step=='shaper')
+status('shaper','running',7,'shaper_x')
+status('shaper','done',7)
+timers[3].fire()
+assert(requests[9].step=='zoffset')
+status('zoffset','waiting_user',8,'waiting')
+events.cal_primary()
+assert(requests[10].action=='accept')
+status('zoffset','waiting_user',8,'waiting','clear_bed')
+events.cal_primary()
+assert(requests[11].action=='accept')
+status('zoffset','done',8)
+assert(#requests==11 and drawn['Concluída · 100%'],'Finishing the routine must not save or restart on its own')
+events.cal_primary()
+confirmation()
+assert(requests[12].step=='finish')
+
+surfaces.brasa__cal_run.on_close()
+status('finish','done',9)
+events.cal_start('full')
+confirmation()
+status('pid','running',10,'pid_nozzle')
+status('pid','failed',10)
+assert(#timers==3 and #requests==13,'A failed calibration must never start the next step')
+print('PASS: motion guards, complete calibration order, live timeline, pause, failure, Z prompts and explicit save')

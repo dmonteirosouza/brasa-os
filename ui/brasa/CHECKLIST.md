@@ -164,3 +164,12 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir no painel da AD5X 2 o editor com texto de teste, a revelação e a máscara automática.
 - [x] Reconectar a partir do seletor a Monteiro (Convidado), conferir os estados de conexão e de obtenção de IP, e voltar a Monteiro usando os dois perfis salvos. O IPv4 permaneceu igual nas duas redes.
 - [x] Guardar e conferir o backup da interface 0.12 e dos componentes Wi-Fi na AD5X 2 e na cópia local privada.
+
+## Revisão 0.14.0
+
+- [x] Adicionar calibração completa com PID, malha, vibração e altura Z, mantendo as quatro opções individuais.
+- [x] Mostrar o andamento da sequência e as etapas de cada calibração, com estados concluído, em andamento, a fazer e a cargo do usuário.
+- [x] Testar em simulação a sequência, as confirmações da altura Z, a interrupção por falha ou saída do painel e o salvamento explícito.
+- [x] Conferir no painel da AD5X 2 o menu, a confirmação da rotina completa e a linha do tempo do último nivelamento.
+- [x] Guardar e conferir o backup da interface 0.13 na AD5X 2 e na cópia local privada.
+- [ ] Executar a rotina completa na AD5X 2 com a mesa livre e filamento para a amostra.

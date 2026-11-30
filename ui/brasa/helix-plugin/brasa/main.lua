@@ -222,7 +222,7 @@ local objects={
  gcode_move={'speed_factor','extrude_factor','homing_origin','gcode_position','absolute_coordinates'},
  motion_report={'live_velocity','live_extruder_velocity'},
  toolhead={'homed_axes','position','axis_minimum','axis_maximum'},pause_resume={'is_paused'},
- ad5x_setup={'step','state','message','progress','pending_save','prompt','action'},
+ ad5x_setup={'step','state','message','progress','pending_save','prompt','action','step_started','zoffset'},
  ['led chamber_led']={'color_data'},
  ['fan_generic fanM106']={'speed'},
  ['heater_fan heat_fan']={'speed'},

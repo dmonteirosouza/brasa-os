@@ -1,4 +1,4 @@
-# Brasa OS UI 0.13.0 — AD5X 2
+# Brasa OS UI 0.14.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -82,11 +82,13 @@ align the header, status cards and controls. The filename is fixed on Home and w
   controls and a shared 0.1, 1 or 10 mm selector. Homing and disabling the motors require confirmation.
   Brasa checks the current job, calibration, IFS activity and the machine
   limits before sending a manual movement.
-- **Calibração / Calibration:** use Kiln's bed leveling, thermal PID, vibration
-  and Z-offset workflows. Each action has an icon and a description. The panel
-  shows progress and localized leveling phases, and supports stopping
-  a running calibration, adjusting the Z-offset test patch and confirming
-  bed cleanup. Apply and restart saves results that Kiln marks as pending.
+- **Calibração / Calibration:** run an individual calibration or start **Full
+  calibration** to run thermal PID, bed leveling, vibration and Z offset in
+  order. The timeline shows previous, current and upcoming steps from Kiln's
+  live state. Keep the timeline open to advance automatically. Closing it
+  or losing the connection pauses the sequence after the current operation.
+  Z offset still uses the test patch, its manual adjustment and bed cleanup
+  confirmations. **Apply and restart** saves the results that Kiln marks as pending.
 - **Redes Wi-Fi / Wi-Fi networks:** show the current connection and detected
   networks with signal bars and security labels. Refresh on request and join
   open or personal WPA networks. Tap a saved network to reuse its NetworkManager
@@ -137,8 +139,8 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.12 plugin, cache, settings
-and Wi-Fi companions, installs the plugin and offline cache, enables its existing
+The installer validates printer state, backs up the 0.13 plugin, cache, settings
+and local companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The installer registers the Brasa Wi-Fi component
 and restarts Moonraker when that component changes. The 0.10 restore removes
@@ -150,6 +152,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.13 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.13.sh
+```
 
 Return to the Brasa 0.12 snapshot, including its Wi-Fi components.
 
@@ -259,6 +267,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.12/interface-0.11.tar`
 
 - `/data/ad5x/backups/brasa-before-0.13/interface-0.12.tar`
+
+- `/data/ad5x/backups/brasa-before-0.14/interface-0.13.tar`
 
 Do not publish those archives or printer settings.
 

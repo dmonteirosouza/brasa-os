@@ -5,42 +5,40 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__calibration" width="676" height="374" clickable="false"/>
-        <icon x="22" y="22" src="tune" size="md" variant="secondary" clickable="false"/>
-        <icon x="20" y="149" src="layers" size="sm" variant="secondary" clickable="false"/>
-        <icon x="364" y="149" src="thermometer_lines" size="sm" variant="warning" clickable="false"/>
-        <icon x="20" y="222" src="vibrate" size="sm" variant="secondary" clickable="false"/>
-        <icon x="364" y="222" src="axis_z_arrow" size="sm" variant="secondary" clickable="false"/>
-        <lv_obj x="0" y="128" width="332" height="62" style_bg_opa="0"
+        <icon x="24" y="28" src="tune" size="md" variant="secondary" clickable="false"/>
+        <icon x="636" y="29" src="chevron_right" size="sm" variant="secondary" clickable="false"/>
+        <icon x="20" y="114" src="layers" size="sm" variant="secondary" clickable="false"/>
+        <icon x="364" y="114" src="thermometer_lines" size="sm" variant="warning" clickable="false"/>
+        <icon x="20" y="187" src="vibrate" size="sm" variant="secondary" clickable="false"/>
+        <icon x="364" y="187" src="axis_z_arrow" size="sm" variant="secondary" clickable="false"/>
+        <icon x="645" y="265" src="chevron_right" size="sm" variant="secondary" clickable="false"/>
+        <lv_obj x="0" y="0" width="676" height="80" style_bg_opa="0"
+                style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:full"/>
+        </lv_obj>
+        <lv_obj x="0" y="93" width="332" height="62" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:mesh"/>
         </lv_obj>
-        <lv_obj x="344" y="128" width="332" height="62" style_bg_opa="0"
+        <lv_obj x="344" y="93" width="332" height="62" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:pid"/>
         </lv_obj>
-        <lv_obj x="0" y="201" width="332" height="62" style_bg_opa="0"
+        <lv_obj x="0" y="166" width="332" height="62" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:shaper"/>
         </lv_obj>
-        <lv_obj x="344" y="201" width="332" height="62" style_bg_opa="0"
+        <lv_obj x="344" y="166" width="332" height="62" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:zoffset"/>
         </lv_obj>
-        <lv_obj x="0" y="281" width="101" height="51" style_bg_opa="0"
+        <lv_obj x="0" y="242" width="676" height="68" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_adjust:down"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_review"/>
         </lv_obj>
-        <lv_obj x="111" y="281" width="101" height="51" style_bg_opa="0"
+        <lv_obj x="220" y="323" width="235" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_adjust:up"/>
-        </lv_obj>
-        <lv_obj x="223" y="281" width="221" height="51" style_bg_opa="0"
-                style_border_width="0" scrollable="false" clickable="true">
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_accept"/>
-        </lv_obj>
-        <lv_obj x="477" y="281" width="199" height="51" style_bg_opa="0"
-                style_border_width="0" scrollable="false" clickable="true">
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_abort"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:finish"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>

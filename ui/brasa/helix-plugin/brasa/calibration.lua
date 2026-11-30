@@ -1,0 +1,349 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local model=require('model')
+local plan=require('calibration_plan')
+local states={idle='cal_idle',running='cal_running',waiting_user='cal_waiting',
+ done='cal_done',failed='cal_failed',aborted='cal_aborted',paused='cal_flow_pause',
+ next='cal_flow_next',unconfirmed='cal_flow_unconfirmed',stopping='cal_stopping'}
+local colors={done='success',running='secondary',waiting='warning',failed='danger',aborted='warning'}
+local row_status={todo='cal_todo',optional='cal_optional',done='cal_done',running='cal_running',
+ waiting='cal_waiting_short',failed='cal_failed',aborted='cal_aborted'}
+
+return function(T,ready,guard,read_status,clear_to_work,activity,style)
+ local menu,details,flow,observation,next_timer
+ local menu_key,detail_key
+ local menu_canvas=helix.canvas('calibration')
+ local run_canvas=helix.canvas('cal_run')
+ local label,tile,badge,button=style.label,style.tile,style.badge,style.button
+ local update,advance
+
+ local function setup_now()
+  return read_status().ad5x_setup or {}
+ end
+ local function belongs(setup)
+  return not flow or flow.started==setup.step_started and setup.step==plan.sequence[flow.index]
+ end
+ local function percentage(setup)
+  return math.min(100,math.max(0,math.floor((tonumber(setup.progress) or 0)*100+.5)))
+ end
+ local function fit(canvas,x,y,value,width,font,color)
+  label(canvas,x,y,model.title_lines(value,width,1,font),font,color)
+ end
+ local function marker(canvas,x,y,state)
+  local color=colors[state] or 'text_muted'
+  if state=='done' then
+   canvas:line(x-5,y,x-1,y+4,{color=color,width=2})
+   canvas:line(x-1,y+4,x+6,y-4,{color=color,width=2})
+  else
+   canvas:circle(x,y,5,{border=color,border_width=2})
+   if colors[state] then canvas:circle(x,y,2,{fill=color}) end
+  end
+ end
+
+ local function available()
+  if not menu or activity.busy or not guard(false) then return false end
+  local status=read_status()
+  if not status.ad5x_setup or not clear_to_work(status) then
+   helix.ui.toast(T('motion_busy'),'warning')
+   return false
+  end
+  return true
+ end
+ local function rpc(params)
+  activity.busy=true
+  local response=helix.moonraker.call('printer.ad5x_setup.control',params)
+  activity.busy=false
+  if not response then helix.ui.toast(T('cal_request_failed'),'warning') end
+  return response
+ end
+ local function stop_automatic()
+  if next_timer then next_timer:cancel();next_timer=nil end
+  if flow then
+   flow.auto=false
+   if flow.state=='next' then flow.state='paused' end
+  end
+ end
+ local function open_details()
+  if details then return end
+  detail_key=nil
+  details=helix.ui.overlay('brasa__cal_run',{title=T('cal_timeline'),on_close=function()
+   details=nil
+   stop_automatic()
+  end})
+ end
+ local function start_member()
+  flow.state,flow.before,flow.started='running',setup_now().step_started,nil
+  update()
+  local ok=rpc({step=plan.sequence[flow.index],action='start'})
+  if not ok then flow.state='unconfirmed';flow.auto=false end
+ end
+
+ advance=function()
+  if not flow or (flow.state~='next' and flow.state~='paused') or not details then return end
+  local run=flow
+  local safe=available()
+  if flow~=run then return end
+  local last=setup_now()
+  if not details or not safe or last.step~=plan.sequence[run.index] or last.state~='done'
+     or last.step_started~=run.started then
+   run.state,run.auto='paused',false
+  else
+   run.index,run.auto=run.index+1,true
+   start_member()
+  end
+  update()
+ end
+ local function track(setup)
+  if not flow or activity.busy then return end
+  if not ready() then stop_automatic();return end
+  if flow.state=='stopping' then
+   if not plan.active(setup) then flow.state='aborted' end
+   return
+  end
+  if flow.state~='running' and flow.state~='unconfirmed' then return end
+  local stamp=tonumber(setup.step_started)
+  if setup.step~=plan.sequence[flow.index] or not stamp or stamp<=0 or stamp==flow.before then
+   if flow.started then flow.state,flow.auto='aborted',false end
+   return
+  end
+  if flow.started and flow.started~=stamp then
+   flow.state,flow.auto='aborted',false
+   return
+  end
+  flow.started=stamp
+  if plan.active(setup) then
+   flow.state='running'
+  elseif setup.state=='failed' or setup.state=='aborted' then
+   flow.state,flow.auto=setup.state,false
+  elseif setup.state=='done' then
+   flow.completed=flow.index
+   flow.state=flow.index==#plan.sequence and 'done' or flow.auto and details and 'next' or 'paused'
+   if flow.state=='next' and not next_timer then
+    next_timer=helix.timer.after(250,function()
+     next_timer=nil
+     if flow and flow.state=='next' then advance() end
+    end)
+   end
+  end
+ end
+
+ local function caption(state)
+  return T(not ready() and 'motion_offline' or states[state] or 'cal_unavailable')
+ end
+ local function draw_menu(setup)
+  if not menu then return end
+  local state=flow and flow.state or setup.state
+  local has_step=flow or plan.names[setup.step]
+  local enabled=not activity.busy and clear_to_work(read_status()) and state~='next' and state~='paused'
+  local key=table.concat({tostring(state),setup.step or '',tostring(enabled),tostring(setup.pending_save),tostring(ready())},'|')
+  if key==menu_key then return end
+  menu_key=key
+  local c=menu_canvas
+  c:clear()
+  tile(c,0,0,676,80,enabled)
+  badge(c,14,18,44,44,'secondary')
+  label(c,72,13,T('cal_full'),'heading',enabled and 'text' or 'text_muted')
+  label(c,73,49,T('cal_full_detail'),'small','text_muted')
+  for i,kind in ipairs({'mesh','pid','shaper','zoffset'}) do
+   local x=(i-1)%2*344
+   local y=i<=2 and 93 or 166
+   tile(c,x,y,332,62)
+   badge(c,x+12,y+13,36,36,'secondary')
+   label(c,x+61,y+8,T(plan.names[kind]),'body',enabled and 'text' or 'text_muted')
+   label(c,x+61,y+35,T(plan.names[kind]..'_detail'),'xs','text_muted')
+  end
+  tile(c,0,242,676,68)
+  label(c,17,253,has_step and T(flow and 'cal_full' or plan.names[setup.step]) or T('cal_printer'),'body')
+  label(c,17,280,caption(state),'small',colors[state] or 'text_muted')
+  label(c,643-helix.ui.text_width(T('cal_view_steps'),'small'),265,T('cal_view_steps'),'small',
+        has_step and 'secondary' or 'text_muted')
+  if setup.pending_save and enabled then
+   button(c,220,323,235,46,T('cal_save'),true,true)
+  end
+  c:commit()
+ end
+
+ local function detail_text(setup,shown)
+  if not ready() then return '' end
+  if flow and (flow.state=='paused' or flow.state=='next') then
+   return T('cal_next_named',T(plan.names[plan.sequence[flow.index+1]]))
+  end
+  if flow and flow.state=='unconfirmed' then return T('cal_request_failed') end
+  if setup.state=='failed' then return (setup.message or ''):gsub('[%c]',' ') end
+  if setup.state=='aborted' then return T('cal_aborted') end
+  if plan.sample_on_bed(setup) then return T('cal_remove_sample') end
+  if setup.step=='zoffset' and setup.state=='waiting_user' and tonumber(setup.zoffset) then
+   return T('cal_live_z',tonumber(setup.zoffset))
+  end
+  if setup.state=='done' then
+   return T(setup.step=='finish' and 'cal_applied' or setup.pending_save and 'cal_results_ready' or 'cal_done')
+  end
+  local bed,bed_target,nozzle,nozzle_target=(setup.message or ''):match('^Heating: bed (%d+)/(%d+) C, nozzle (%d+)/(%d+) C$')
+  if bed then return T('cal_mesh_heat_targets',bed,bed_target,nozzle,nozzle_target) end
+  local phase=observation and observation.current and (plan.stages[shown] or {})[observation.current]
+  return phase and T('cal_phase_'..phase[1]) or T('cal_starting')
+ end
+ local function draw_details(setup)
+  if not details then return end
+  local state=flow and flow.state or setup.state
+  local shown=flow and plan.sequence[flow.index] or setup.step
+  local matching=shown==setup.step and belongs(setup)
+  local current=matching and setup or {step=shown}
+  local observed=matching and observation or nil
+  if flow and (flow.state=='next' or flow.state=='paused') then
+   shown=plan.sequence[flow.index+1]
+   current,observed={step=shown},nil
+  end
+  local steps=plan.timeline(current,observed)
+  local pct=matching and percentage(setup) or 0
+  local prefix=flow and (flow.index-1) or 0
+  if flow then
+   local fraction=flow.state=='next' or flow.state=='paused'
+   pct=math.floor((prefix+(fraction and 1 or (shown==setup.step and pct/100 or 0)))*100/#plan.sequence+.5)
+  end
+  local status_state=state
+  if plan.active(current) and (state=='running' or state=='waiting_user') then
+   status_state=current.action=='printing_patch' and 'running' or current.state
+  end
+  local run_caption=caption(status_state)
+  local subtitle=detail_text(current,shown)
+  local key={shown or '',run_caption,subtitle,pct,tostring(setup.prompt),tostring(setup.pending_save),
+             tostring(activity.busy),tostring(setup.zoffset),flow and flow.state or '',flow and flow.completed or 0}
+  for _,phase in ipairs(steps) do key[#key+1]=phase.state end
+  key=table.concat(key,'|')
+  if detail_key==key then return end
+  detail_key=key
+  local c=run_canvas
+  local accent=colors[state] or 'secondary'
+  c:clear()
+  tile(c,0,0,676,100,plan.active(current))
+  badge(c,14,12,38,38,accent)
+  label(c,65,11,T(flow and 'cal_full' or plan.names[shown] or 'cal_printer'),'body')
+  local status_text=run_caption..((plan.active(current) or state=='done' or flow) and (' · %d%%'):format(pct) or '')
+  label(c,659-helix.ui.text_width(status_text,'small'),15,status_text,'small',accent)
+  fit(c,65,42,subtitle,590,'small','text_muted')
+  c:rect(14,79,648,7,{fill='border',radius=3})
+  if pct>0 then c:rect(14,79,648*pct/100,7,{fill=accent,radius=3}) end
+
+  local x=0
+  if flow then
+   x=238
+   tile(c,0,110,226,200)
+   label(c,15,120,T('cal_run_sequence'),'body')
+   for i,kind in ipairs(plan.sequence) do
+    local y=153+(i-1)*35
+    local phase=i<=flow.completed and 'done' or i==flow.index and (colors[state] and state or 'todo') or 'todo'
+    marker(c,22,y+9,phase)
+    fit(c,39,y,T(plan.names[kind]),172,'small',colors[phase] or 'text_muted')
+   end
+  end
+  tile(c,x,110,676-x,200)
+  label(c,x+16,120,T(flow and plan.names[shown] or 'cal_run_sequence'),'body')
+  for i,phase in ipairs(steps) do
+   local y=151+(i-1)*24
+   local color=colors[phase.state] or 'text_muted'
+   marker(c,x+23,y+9,phase.state)
+   local status=T(row_status[phase.state])
+   local status_x=660-helix.ui.text_width(status,'xs')
+   fit(c,x+41,y,T(phase.key),status_x-x-50,'small',color)
+   label(c,status_x,y+2,status,'xs',color)
+  end
+
+  if current.step=='zoffset' and (current.state=='waiting_user' or current.prompt=='clear_bed') then
+   if setup.state=='waiting_user' and not setup.prompt then
+    button(c,0,323,96,46,'−0.01 mm',false,true)
+    button(c,105,323,96,46,'+0.01 mm',false,true)
+   end
+   button(c,218,323,244,46,T(setup.prompt=='clear_bed' and 'cal_bed_cleared' or 'cal_accept_z'),true,true)
+  elseif flow and flow.state=='paused' then
+   button(c,0,323,207,46,T('cal_resume'),true,ready())
+  elseif setup.pending_save and clear_to_work(read_status()) and state~='next' and state~='running' and state~='unconfirmed' then
+   button(c,218,323,244,46,T('cal_save'),true,true)
+  end
+  if plan.active(current) or flow and (flow.state=='next' or flow.state=='paused') then
+   button(c,477,323,199,46,T('cal_abort'),false,ready(),16)
+   c:rect(495,341,10,10,{fill='danger',radius=2})
+  end
+  c:commit()
+ end
+
+ update=function()
+  local setup=setup_now()
+  if ready() then observation=plan.observe(observation,setup) end
+  track(setup)
+  draw_menu(setup)
+  draw_details(setup)
+ end
+ helix.ui.on('calibration',function()
+  if menu or activity.busy then return end
+  menu_key=nil
+  menu=helix.ui.overlay('brasa__calibration',{title=T('cal_title'),on_close=function()
+   menu=nil
+   stop_automatic()
+  end})
+  update()
+ end)
+ helix.ui.on('cal_review',function()
+  if not menu or not (flow or plan.names[setup_now().step]) then return end
+  open_details()
+  update()
+ end)
+ local function request_start(kind)
+  if (kind~='full' and not plan.names[kind]) or not available() then return end
+  if flow and (flow.state=='paused' or flow.state=='next') then return end
+  if kind=='finish' and not setup_now().pending_save then return end
+  local title=kind=='full' and 'cal_full' or plan.names[kind]
+  local message=kind=='full' and 'cal_full_confirm' or kind=='finish' and 'cal_save_confirm'
+                or kind=='zoffset' and 'cal_z_confirm' or 'cal_run_confirm'
+  helix.ui.confirm(T(title),T(message),{confirm_text=T('confirm'),on_confirm=function()
+   if not available() or kind=='finish' and not setup_now().pending_save then return end
+   stop_automatic()
+   if kind=='full' then
+    flow={state='running',index=1,completed=0,auto=true}
+    open_details()
+    if details then start_member() else flow=nil end
+   elseif kind=='finish' then
+    flow=nil
+    rpc({step='finish',action='start'})
+   else
+    flow=nil
+    open_details()
+    if details then rpc({step=kind,action='start'}) end
+   end
+   update()
+  end})
+ end
+ helix.ui.on('cal_start',request_start)
+ helix.ui.on('cal_abort',function()
+  if not details or activity.busy or not ready() or not guard(false) then return end
+  stop_automatic()
+  local setup=setup_now()
+  local active=belongs(setup) and plan.active(setup)
+  if flow then flow.state=active and 'stopping' or 'aborted' end
+  if active then rpc({action='abort'}) end
+  update()
+ end)
+ helix.ui.on('cal_left',function(arg)
+  if not details or activity.busy then return end
+  if flow and flow.state=='paused' then advance();return end
+  if not guard(false) then return end
+  local setup=setup_now()
+  if not belongs(setup) or setup.step~='zoffset' or setup.state~='waiting_user' or setup.prompt then return end
+  local delta=arg=='down' and -.01 or arg=='up' and .01
+  if delta then rpc({action='adjust',delta=delta});update() end
+ end)
+ helix.ui.on('cal_primary',function()
+  if not details or activity.busy then return end
+  local setup=setup_now()
+  if belongs(setup) and setup.step=='zoffset' and (setup.state=='waiting_user' or setup.prompt=='clear_bed') then
+   if guard(false) then
+    setup=setup_now()
+    if belongs(setup) and setup.step=='zoffset' and (setup.state=='waiting_user' or setup.prompt=='clear_bed') then
+     rpc({action='accept'});update()
+    end
+   end
+  elseif setup.pending_save and (not flow or flow.state=='done' or flow.state=='aborted' or flow.state=='failed') then
+   request_start('finish')
+  end
+ end)
+ return update
+end

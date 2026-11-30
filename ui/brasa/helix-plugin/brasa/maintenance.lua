@@ -2,7 +2,7 @@
 -- Manual movement and the AD5X's existing calibration state machine.
 local model=require('model')
 
-return function(T,ready,guard,read_status,command)
+return function(T,ready,guard,read_status,command,confirm)
  local motion_view
  local motion=helix.canvas('motion')
  local activity={busy=false}
@@ -90,7 +90,7 @@ return function(T,ready,guard,read_status,command)
   motion:commit()
  end
 
- local update_calibration=require('calibration')(T,ready,guard,read_status,clear_to_work,activity,
+ local update_calibration=require('calibration')(T,ready,guard,read_status,clear_to_work,activity,confirm,
   {label=label,tile=tile,badge=badge,button=button})
 
  local function finish_work()
@@ -127,7 +127,7 @@ return function(T,ready,guard,read_status,command)
  end)
  helix.ui.on('motion_home',function()
   if not permitted(motion_view) then return end
-  helix.ui.confirm(T('motion_home_all'),T('motion_confirm_bed'),{
+  confirm(T('motion_home_all'),T('motion_confirm_bed'),{
    confirm_text=T('confirm'),on_confirm=function()
     if permitted(motion_view) then
      unlocked=move_command('G28\nM400')==true
@@ -138,7 +138,7 @@ return function(T,ready,guard,read_status,command)
  end)
  helix.ui.on('motion_disable',function()
   if not permitted(motion_view) then return end
-  helix.ui.confirm(T('motion_disable'),T('motion_motor_hint'),{
+  confirm(T('motion_disable'),T('motion_motor_hint'),{
    confirm_text=T('confirm'),on_confirm=function()
     if permitted(motion_view) then unlocked=false;move_command('M84') end
    end,
@@ -179,7 +179,7 @@ return function(T,ready,guard,read_status,command)
    finish_work()
   end
   if unlocked then jog();return end
-  helix.ui.confirm(T('motion_title'),T('motion_confirm_bed'),{
+  confirm(T('motion_title'),T('motion_confirm_bed'),{
    confirm_text=T('confirm'),on_confirm=function()
     if permitted(motion_view) then unlocked=true;jog() end
    end,

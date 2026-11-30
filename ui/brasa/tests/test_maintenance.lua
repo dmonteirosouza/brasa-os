@@ -16,7 +16,7 @@ local surfaces,timers={},{}
 local drawn,progress_width={}
 local canvas={
  rect=function(_,_,y,w)if y==79 or y==105 then progress_width=w end end,
- circle=function()end,line=function()end,
+ circle=function()end,line=function()end,arc=function()end,
  text=function(_,_,_,value,opts)drawn[value]=opts.color end,
  clear=function()drawn={};progress_width=nil end,
  commit=function()end,
@@ -24,8 +24,7 @@ local canvas={
 helix={
  canvas=function()return canvas end,
  ui={on=function(name,fn) events[name]=fn end,text_width=function(text)return #text*8 end,
-     overlay=function(name,args)open=name;surfaces[name]=args;return {}end,toast=function()end,
-     confirm=function(_,_,opts)confirmation=opts.on_confirm end},
+     overlay=function(name,args)open=name;surfaces[name]=args;return {}end,toast=function()end},
  timer={after=function(_,callback)
   local timer={fire=callback}
   function timer:cancel()self.cancelled=true end
@@ -47,7 +46,8 @@ local refresh=require('maintenance')(T,function()return ready end,function()
  if action then action() end
  return ready
 end,
- function()return s end,function(gcode)commands[#commands+1]=gcode;return true end)
+ function()return s end,function(gcode)commands[#commands+1]=gcode;return true end,
+ function(_,_,opts)confirmation=opts.on_confirm end)
 events.motion()
 assert(open=='brasa__motion' and #commands==0)
 assert(drawn['Passo por toque'] and drawn['100,00 mm'] and drawn['0,1 mm'])
@@ -179,7 +179,7 @@ events.cal_left('down')
 events.cal_primary('left')
 assert(#requests==11,'Accepting the offset must lock adjustments and reprints')
 status('zoffset','waiting_user',8,'waiting','clear_bed')
-assert(drawn['Retire as amostras da mesa.'] and drawn['Mesa limpa'])
+assert(drawn['Retire as amostras da mesa.'] and drawn['Retirar as amostras'] and drawn['Mesa limpa'])
 events.cal_primary('right')
 assert(#requests==11,'A second tap on Accept Z must not confirm cleanup')
 events.cal_primary('left')

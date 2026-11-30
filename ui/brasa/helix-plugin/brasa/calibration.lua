@@ -9,7 +9,7 @@ local row_status={todo='cal_todo',optional='cal_optional',done='cal_done',runnin
  waiting='cal_waiting_short',failed='cal_failed',aborted='cal_aborted'}
 local thermal_steps={pid=true,mesh=true,zoffset=true}
 
-return function(T,ready,guard,read_status,clear_to_work,activity,style)
+return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
  local menu,details,flow,observation,next_timer,accepted,repeat_pending
  local menu_key,detail_key
  local menu_canvas=helix.canvas('calibration')
@@ -305,7 +305,9 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
    marker(c,x+23,y+9,phase.state)
    local status=T(row_status[phase.state])
    local status_x=660-helix.ui.text_width(status,'xs')
-   fit(c,x+41,y,T(phase.key),status_x-x-50,'small',phase.state=='done' and 'text' or color)
+   local phase_key=phase.key=='cal_phase_remove_patch' and (sample_number(current) or 0)>1
+                   and 'cal_phase_remove_patches' or phase.key
+   fit(c,x+41,y,T(phase_key),status_x-x-50,'small',phase.state=='done' and 'text' or color)
    label(c,status_x,y+2,status,'xs',color)
   end
 
@@ -318,22 +320,22 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
    if reviewing then
     local reprint_enabled=can_adjust and can_repeat(current)
     local color=reprint_enabled and 'secondary' or 'text_muted'
-    button(c,218,323,126,46,T('cal_another_sample'),false,reprint_enabled,18)
-    c:circle(231,347,5,{border=color,border_width=2})
-    c:line(227,342,232,341,{color=color,width=2})
-    c:line(232,341,231,337,{color=color,width=2})
-    button(c,347,323,115,46,T(confirming and 'cal_confirming' or 'cal_accept_z'),can_adjust,can_adjust)
+    button(c,212,323,150,46,T('cal_another_sample'),false,reprint_enabled,22)
+    c:arc(230,346,7,45,320,{color=color,width=2})
+    c:line(235,342,235,336,{color=color,width=2})
+    c:line(235,342,229,342,{color=color,width=2})
+    button(c,372,323,126,46,T(confirming and 'cal_confirming' or 'cal_accept_z'),can_adjust,can_adjust)
    elseif confirmation_key then
-    button(c,218,323,126,46,T(confirming and 'cal_confirming' or 'cal_bed_cleared'),can_adjust,can_adjust)
+    button(c,212,323,150,46,T(confirming and 'cal_confirming' or 'cal_bed_cleared'),can_adjust,can_adjust)
    end
   elseif flow and flow.state=='paused' then
    button(c,0,323,207,46,T('cal_resume'),true,ready())
   elseif setup.pending_save and clear_to_work(read_status()) and state~='next' and state~='running' and state~='unconfirmed' then
-   button(c,218,323,244,46,T('cal_save'),true,true)
+   button(c,212,323,286,46,T('cal_save'),true,true)
   end
   if plan.active(current) or flow and (flow.state=='next' or flow.state=='paused') then
-   button(c,477,323,199,46,T('cal_abort'),false,ready(),16)
-   c:rect(495,341,10,10,{fill='danger',radius=2})
+   button(c,508,323,168,46,T('cal_abort'),false,ready(),16)
+   c:rect(526,341,10,10,{fill='danger',radius=2})
   end
   c:commit()
  end
@@ -375,7 +377,7 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   local title=kind=='full' and 'cal_full' or plan.names[kind]
   local message=kind=='full' and 'cal_full_confirm' or kind=='finish' and 'cal_save_confirm'
                 or kind=='zoffset' and 'cal_z_confirm' or 'cal_run_confirm'
-  helix.ui.confirm(T(title),T(message),{confirm_text=T('confirm'),on_confirm=function()
+  confirm(T(title),T(message),{confirm_text=T('confirm'),on_confirm=function()
    if not available() or kind=='finish' and not setup_now().pending_save then return end
    stop_automatic()
    if kind=='full' then

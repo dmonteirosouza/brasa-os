@@ -5,7 +5,7 @@ local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
 local connected,klippy=true,'ready'
 local settings={language='pt'};local change_handlers={}
 local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
-local deliver,confirm,edit,last_overlay
+local deliver,dialog,dialog_closing,edit,last_overlay
 helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
 local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
@@ -16,7 +16,16 @@ helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
 helix.ui.toast=function()end
 helix.ui.overlay=function(component,attrs)last_overlay={component,attrs};return {is_open=function()return true end,close=function()end}end
-helix.ui.confirm=function(_,_,opts)confirm=opts.on_confirm end
+helix.ui.dialog=function(component,attrs)
+ assert(component=='brasa__confirmation' and not dialog)
+ dialog,dialog_closing=attrs,false
+ return {is_open=function()return not dialog_closing end,close=function()dialog_closing=true end}
+end
+local function finish_dialog(reason)
+ local closed=dialog
+ dialog=nil
+ closed.on_close(reason)
+end
 helix.ui.edit_number=function(opts)edit=opts.on_accept end
 helix.ui.edit_text=function()error('Free-form IFS editor forbidden')end
 helix.printer.get=function(k)if k=='connected'then return connected elseif k=='klippy_state'then return klippy end end
@@ -61,11 +70,24 @@ deliver(snapshot,true)
 assert(subjects.fan_applied:get()=='45%' and subjects.fan_requested:get()=='Solicitado: 90%')
 handlers.select('3');assert(#commands==0,'Selection must not move filament')
 snapshot.print_stats.state='printing';deliver({print_stats={state='printing'}},false)
-handlers.load();assert(confirm==nil and #commands==0,'Printing must lock loading')
-snapshot.print_stats.state='complete';snapshot.ifs.busy=true;handlers.eject();assert(confirm==nil and #commands==0)
-snapshot.ifs.busy=false;handlers.load();assert(confirm,'Loading needs confirmation')
-snapshot.print_stats.state='printing';confirm();assert(#commands==0,'Print-start race must refuse load')
-snapshot.print_stats.state='complete';handlers.load();confirm();assert(commands[1]=='IFS_LOAD SLOT=3 HOME=1')
+handlers.load();assert(dialog==nil and #commands==0,'Printing must lock loading')
+snapshot.print_stats.state='complete';snapshot.ifs.busy=true;handlers.eject();assert(dialog==nil and #commands==0)
+snapshot.ifs.busy=false;handlers.load();assert(dialog and dialog.cancel=='Cancelar','Loading needs localized confirmation')
+handlers.eject();assert(dialog.primary=='Carregar','A duplicate request must keep the original action')
+handlers.confirm_action('cancel')
+finish_dialog('plugin')
+assert(#commands==0,'Cancel must not move filament')
+handlers.load();finish_dialog('user')
+assert(#commands==0,'Dismissing must not move filament')
+handlers.load()
+snapshot.print_stats.state='printing';handlers.confirm_action('accept');finish_dialog('plugin')
+assert(#commands==0,'Print-start race must refuse load')
+snapshot.print_stats.state='complete';handlers.load()
+handlers.confirm_action('accept')
+handlers.confirm_action('accept')
+assert(#commands==0,'Close the dialog before moving filament')
+finish_dialog('plugin')
+assert(#commands==1 and commands[1]=='IFS_LOAD SLOT=3 HOME=1')
 handlers.fan_press();subjects.fan_draft:set(95);handlers.fan_change()
 assert(#commands==1 and subjects.fan_draft_text:get()=='95%','Dragging should only update the draft')
 handlers.fan_release()
@@ -82,6 +104,13 @@ assert(commands[3]=='IFS_SET_MATERIAL SLOT=3 TYPE=PETG COLOR=FF0000 TEMP=""','Se
 handlers.language();subjects.language_choice:set(1);handlers.language_save()
 assert(settings.language=='en' and subjects.t_home:get()=='Home')
 assert(subjects.job_action:get()=='Reprint' and subjects.loaded:get()=='In nozzle: slot 2')
+handlers.cancel()
+assert(dialog.cancel=='Cancel' and dialog.primary=='Cancel print' and dialog.primary_variant=='danger')
+handlers.confirm_action('cancel');finish_dialog('plugin')
+assert(#commands==3)
+handlers.about()
+assert(dialog.primary=='Close' and dialog.hide_cancel=='true')
+handlers.confirm_action('accept');finish_dialog('plugin')
 subjects.language_choice:set(0);handlers.language_save();assert(subjects.t_home:get()=='Inicial')
 for _,timer in ipairs(timers)do if timer[1]==50 then timer[2]()end end
 assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.png' and subjects.has_thumbnail:get()==1)

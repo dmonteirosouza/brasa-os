@@ -14,15 +14,15 @@
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_left:up"/>
         </lv_obj>
-        <lv_obj x="218" y="323" width="126" height="46" style_bg_opa="0"
+        <lv_obj x="212" y="323" width="155" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_primary:left"/>
         </lv_obj>
-        <lv_obj x="347" y="323" width="115" height="46" style_bg_opa="0"
+        <lv_obj x="367" y="323" width="131" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_primary:right"/>
         </lv_obj>
-        <lv_obj x="477" y="323" width="199" height="46" style_bg_opa="0"
+        <lv_obj x="508" y="323" width="168" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_abort"/>
         </lv_obj>

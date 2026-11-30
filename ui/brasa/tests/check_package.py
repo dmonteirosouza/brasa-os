@@ -5,14 +5,18 @@ x=json.loads((p/'manifest.json').read_text());assert x['id']=='brasa'
 lua=(p/'main.lua').read_text()
 controller_sources=' '.join(path.read_text() for path in sorted(p.glob('*.lua')))
 handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',controller_sources))|{'load','eject'}
+modal_names={'modal_header':('icon','title','close'),
+             'modal_button_row':('primary','secondary','tertiary','quaternary','tertiary_divider','quaternary_divider')}
 assert any(s.get('callback')=='brasa__open' for s in x['settings'])
 for f in (p/'ui').glob('*.xml'):
  for e in E.parse(f).iter():
   assert e.tag!='styles','Plugin policy disallows styles blocks'
+  if e.tag in modal_names:
+   assert all(e.get(part+'_name','').startswith('brasa__') for part in modal_names[e.tag]),(f,e.tag)
   for k,v in e.attrib.items():
    if k=='name' and e.tag!='prop':assert v.startswith('brasa__'),(f,k,v)
-   if k=='callback':assert v=='plugin_event'
-   if k=='user_data':assert v.split(':')[0].removeprefix('brasa__') in handlers,(f,v)
+   if k=='callback' or k.endswith('_callback'):assert v=='plugin_event'
+   if k=='user_data' or k.endswith('_user_data'):assert v.split(':')[0].removeprefix('brasa__') in handlers,(f,v)
    if k=='subject' or k.endswith('_subject') or k.startswith('bind_'):assert v.startswith('brasa__'),(f,k,v)
 assert re.findall(r'''command\(['"](SET_FAN_SPEED[^'"]+)''',lua)==['SET_FAN_SPEED FAN=fanM106 SPEED=']
 assert 'edit_text' not in lua, 'IFS must not accept free-form input'

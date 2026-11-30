@@ -3,7 +3,7 @@
 local model=require('model')
 local page_size=5
 
-return function(T)
+return function(T,confirm)
  local view,timer
  local canvas=helix.canvas('wifi')
  local networks,page,operation,message={},1,'idle',''
@@ -163,7 +163,7 @@ return function(T)
   if entry.security=='unsupported' then helix.ui.toast(T('wifi_unsupported'),'warning');return end
   if entry.saved and not (message=='join_failed' and targeted(entry)) then connect(entry);return end
   if entry.security=='open' then
-   helix.ui.confirm(T('wifi_connect'),T('wifi_switch',entry.ssid),{
+   confirm(T('wifi_connect'),T('wifi_switch',entry.ssid),{
     confirm_text=T('wifi_connect'),on_confirm=function()connect(entry,'')end,
    })
    return

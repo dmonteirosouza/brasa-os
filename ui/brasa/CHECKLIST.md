@@ -219,3 +219,11 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Validar fisicamente Nova amostra no ajuste isolado. Com PLA do slot 4, imprimir a primeira amostra a 0,100 mm e repetir pelo botão a 0,080 mm. Conferir as duas posições distintas na mesma sessão.
 - [x] Confirmar 0,080 mm pelo painel e verificar os aquecedores desligados e a etapa de retirada das amostras.
 - [x] Confirmar com o usuário que a mesa foi limpa e a segunda amostra ficou uniforme e sem faixa de purga sobreposta. Conferir o ajuste a 100%, o Z persistido em 0,080 mm e a ausência de resultados pendentes.
+
+## Revisão 0.15.1
+
+- [x] Traduzir os botões dos diálogos do Brasa para português e inglês. Usar destaque de alerta para interromper uma impressão e uma ação única em Sobre.
+- [x] Refinar o ícone, a largura e os espaçamentos de Nova amostra. Mostrar a retirada no plural quando houver mais de uma amostra.
+- [x] Testar em simulação a abertura e os rótulos nos dois idiomas, o fechamento sem executar comandos e a proteção contra toque duplicado.
+- [x] Conferir no painel da AD5X 2 os diálogos de calibração completa, ajuste Z e Sobre. Cancelar pelo botão e pelo fundo e verificar que a impressora ficou parada, com aquecedores desligados.
+- [x] Instalar a interface 0.15.1 na AD5X 2 e conferir o backup da versão anterior na impressora e na cópia local privada.

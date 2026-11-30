@@ -10,6 +10,7 @@ local function T(key,...)
  if select('#',...)>0 then return string.format(text,...) end
  return text
 end
+local confirm=require('confirmation')(T)
 local S={}
 local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
 local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
@@ -283,12 +284,12 @@ helix.ui.on('close',function()
  if surface then surface:close() end
 end)
 require('bed_mesh')(T)
-refresh_maintenance=require('maintenance')(T,ready,guard,function()return status end,command)
-require('wifi')(T)
+refresh_maintenance=require('maintenance')(T,ready,guard,function()return status end,command,confirm)
+require('wifi')(T,confirm)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
-helix.ui.on('about',function()helix.ui.confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
+helix.ui.on('about',function()confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
 local function update_preferences()
  local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
@@ -376,7 +377,7 @@ helix.ui.on('job',function()
  elseif p.filename and p.filename~='' then saved_files.choose(p.filename) end
 end)
 helix.ui.on('cancel',function()
- helix.ui.confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),on_confirm=function()
+ confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),on_confirm=function()
   if not guard(false) then return end
   local state=(status.print_stats or {}).state;if state=='printing' or state=='paused' then command('CANCEL_PRINT') end
  end})
@@ -385,7 +386,7 @@ for _,action in ipairs({'load','eject'}) do
  helix.ui.on(action,function()
   if not guard(true) then return end
   local slot=S.selected_slot:get()
-  helix.ui.confirm(T(action..'_title',slot),T('movement_warning'),{confirm_text=T(action),on_confirm=function()
+  confirm(T(action..'_title',slot),T('movement_warning'),{confirm_text=T(action),on_confirm=function()
    if guard(true) then command((action=='load' and 'IFS_LOAD' or 'IFS_EJECT')..' SLOT='..slot..' HOME=1') end
   end})
  end)
@@ -490,7 +491,7 @@ helix.ui.on('adaptive',function()
  if not guard(false) then return end
  local t=status.thermal_fan or {};if t.enabled==nil then helix.ui.toast(T('adaptive_missing'),'warning');return end
  local enabled=t.enabled
- helix.ui.confirm(T(enabled and 'adaptive_disable' or 'adaptive_enable'),T('adaptive_info'),{confirm_text=T('confirm'),on_confirm=function()if guard(false)then command('THERMAL_FAN ENABLE='..(enabled and '0' or '1'))end end})
+ confirm(T(enabled and 'adaptive_disable' or 'adaptive_enable'),T('adaptive_info'),{confirm_text=T('confirm'),on_confirm=function()if guard(false)then command('THERMAL_FAN ENABLE='..(enabled and '0' or '1'))end end})
 end)
 local subscriptions={}
 for name,fields in pairs(objects) do

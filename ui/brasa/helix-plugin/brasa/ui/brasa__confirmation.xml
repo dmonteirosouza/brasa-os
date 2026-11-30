@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="message" type="string" default=""/>
+    <prop name="icon" type="string" default="info"/>
+    <prop name="tone" type="string" default="secondary"/>
+    <prop name="primary" type="string" default=""/>
+    <prop name="primary_variant" type="string" default="primary"/>
+    <prop name="cancel" type="string" default=""/>
+    <prop name="hide_cancel" type="string" default="false"/>
+  </api>
+  <view extends="ui_dialog" width="560" height="content" align="center" flex_flow="column" style_pad_gap="0">
+    <modal_header title="$title" icon_src="$icon" icon_variant="$tone"
+                  icon_name="brasa__confirm_icon" title_name="brasa__confirm_title" close_name="brasa__confirm_close"/>
+    <lv_obj width="100%" height="content" flex_flow="column" scrollable="false" style_pad_hor="22"
+            style_pad_top="5" style_pad_bottom="22" style_bg_opa="0" style_border_width="0">
+      <text_body text="$message" width="100%" style_text_align="left" long_mode="wrap"/>
+    </lv_obj>
+    <modal_button_row primary_text="$primary" primary_variant="$primary_variant"
+                      secondary_text="$cancel" secondary_variant="ghost" hide_secondary="$hide_cancel"
+                      primary_callback="plugin_event" primary_user_data="brasa__confirm_action:accept"
+                      secondary_callback="plugin_event" secondary_user_data="brasa__confirm_action:cancel"
+                      primary_name="brasa__confirm_primary" secondary_name="brasa__confirm_secondary"
+                      tertiary_name="brasa__confirm_tertiary" quaternary_name="brasa__confirm_quaternary"
+                      tertiary_divider_name="brasa__confirm_divider_t" quaternary_divider_name="brasa__confirm_divider_q"/>
+  </view>
+</component>

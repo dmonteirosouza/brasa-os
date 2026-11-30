@@ -215,4 +215,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Testar em simulação a repetição no ajuste isolado e na calibração completa, incluindo toques simultâneos, reconexão e limite de posições.
 - [x] Instalar a interface 0.15 na AD5X 2. Conferir o resultado de altura Z a 0,080 mm e a opção Aplicar e reiniciar no painel.
 - [x] Guardar e conferir o backup da interface 0.14.2 na AD5X 2 e na cópia local privada.
-- [ ] Validar fisicamente a nova ação Nova amostra, com a mesa livre e a macro de purga carregada pelo Klipper.
+- [x] Aplicar o PID, a malha e a compensação de vibração na AD5X 2. Conferir os valores ativos e a macro de purga após o reinício do Klipper.
+- [x] Validar fisicamente Nova amostra no ajuste isolado. Com PLA do slot 4, imprimir a primeira amostra a 0,100 mm e repetir pelo botão a 0,080 mm. Conferir as duas posições distintas na mesma sessão.
+- [x] Confirmar 0,080 mm pelo painel e verificar os aquecedores desligados e a etapa de retirada das amostras.
+- [x] Confirmar com o usuário que a mesa foi limpa e a segunda amostra ficou uniforme e sem faixa de purga sobreposta. Conferir o ajuste a 100%, o Z persistido em 0,080 mm e a ausência de resultados pendentes.

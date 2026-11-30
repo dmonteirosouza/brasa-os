@@ -227,3 +227,18 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Testar em simulação a abertura e os rótulos nos dois idiomas, o fechamento sem executar comandos e a proteção contra toque duplicado.
 - [x] Conferir no painel da AD5X 2 os diálogos de calibração completa, ajuste Z e Sobre. Cancelar pelo botão e pelo fundo e verificar que a impressora ficou parada, com aquecedores desligados.
 - [x] Instalar a interface 0.15.1 na AD5X 2 e conferir o backup da versão anterior na impressora e na cópia local privada.
+
+## Revisão 0.16.0 — Sons
+
+- [x] Adicionar Sons a Mais › Preferências, com liga/desliga, volume e teste do alto-falante em português e inglês.
+- [x] Validar no simulador os limites do volume, o bloqueio de comandos sem conexão e o teste condicionado ao volume e ao estado do som.
+- [x] Instalar a interface na AD5X 2 e validar pelo painel o liga/desliga, o ajuste de 70% para 65% e de volta para 70%, e o disparo do som de teste. Conferir o volume e o estado persistidos no Klipper.
+- [x] Conferir a integridade do backup 0.15.1 na impressora e na cópia privada do Mac.
+- [x] Avançar na validação do Wi-Fi salvo. A rotina de inicialização recriou, em uma área temporária, as duas redes distintas conhecidas pelo NetworkManager, ambas habilitadas para conexão automática. A reconexão após uma reinicialização real continua no checklist da 0.11.
+
+## Revisão 0.16.1 — Controles e documentação
+
+- [x] Usar um switch nativo para os sons e um seletor para o volume, incluindo o valor já salvo quando estiver fora da escala de 5%.
+- [x] Validar em simulação a seleção, o switch, a persistência do valor, os limites e a interface sem conexão.
+- [x] Validar os controles na AD5X 2 e preservar a interface 0.16.0 para restauração. O switch desligou e religou os alertas. O seletor alterou o volume de 75% para 80% e restaurou os 75% com persistência.
+- [x] Publicar o AD5X Universal e migrar o repositório do Brasa OS, preservando a atribuição ao projeto original e os READMEs em português e inglês.

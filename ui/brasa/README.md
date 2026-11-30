@@ -1,4 +1,4 @@
-# Brasa OS UI 0.15.1 — AD5X 2
+# Brasa OS UI 0.16.1 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -72,10 +72,13 @@ align the header, status cards and controls. The filename is fixed on Home and w
   does not mean Internet availability. The Wi-Fi picker shows signal strength
   from NetworkManager for each listed network.
   Tap the connection in the header to see the network, IPv4 and printer state.
-- **Preferences:** the Home header opens theme and language settings. Choose
+- **Preferences:** the Home header opens theme, language and printer sound settings. Choose
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
   service reloads briefly when the printer and IFS are idle. Choose
   **Português / English** to switch Brasa screens and dialogs immediately.
+  Open **Sons / Sounds** for the print-alert switch, volume selector, and test
+  tone. The volume selector offers 5% increments and includes the saved volume
+  if it falls between them. The printer stores the changes in its sound settings.
   Brasa confirmation dialogs use localized buttons. Closing or dismissing a
   confirmation leaves the action unexecuted.
 - **Mais / More:** shortcuts to Motion, Calibration, Wi-Fi networks, Bed mesh,

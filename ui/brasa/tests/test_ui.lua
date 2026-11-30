@@ -15,7 +15,15 @@ helix.canvas=function()return {circle=function()end,arc=function()end,clear=func
 helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
 helix.ui.toast=function()end
-helix.ui.overlay=function(component,attrs)last_overlay={component,attrs};return {is_open=function()return true end,close=function()end}end
+helix.ui.overlay=function(component,attrs)
+ last_overlay={component,attrs}
+ local open=true
+ return {is_open=function()return open end,close=function()
+  if not open then return end
+  open=false
+  if attrs.on_close then attrs.on_close() end
+ end}
+end
 helix.ui.dialog=function(component,attrs)
  assert(component=='brasa__confirmation' and not dialog)
  dialog,dialog_closing=attrs,false
@@ -101,7 +109,7 @@ handlers.choose_color('2')
 assert(subjects.edit_color_value:get()==0xFF0000 and #commands==2,'Color selection is a draft')
 subjects.material_choice:set(1);subjects.temp_choice:set(0);handlers.edit_save()
 assert(commands[3]=='IFS_SET_MATERIAL SLOT=3 TYPE=PETG COLOR=FF0000 TEMP=""','Selection must map to bounded values only')
-handlers.language();subjects.language_choice:set(1);handlers.language_save()
+handlers.language();subjects.preference_choice:set(1);handlers.language_save()
 assert(settings.language=='en' and subjects.t_home:get()=='Home')
 assert(subjects.job_action:get()=='Reprint' and subjects.loaded:get()=='In nozzle: slot 2')
 handlers.cancel()
@@ -111,7 +119,7 @@ assert(#commands==3)
 handlers.about()
 assert(dialog.primary=='Close' and dialog.hide_cancel=='true')
 handlers.confirm_action('accept');finish_dialog('plugin')
-subjects.language_choice:set(0);handlers.language_save();assert(subjects.t_home:get()=='Inicial')
+subjects.preference_choice:set(0);handlers.language_save();assert(subjects.t_home:get()=='Inicial')
 for _,timer in ipairs(timers)do if timer[1]==50 then timer[2]()end end
 assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.png' and subjects.has_thumbnail:get()==1)
 -- Preparation messages are actual firmware reports, not a simulated sequence.
@@ -152,4 +160,35 @@ for k,v in pairs(en)do
  assert(formats(v)==formats(pt[k]),'Format placeholders differ: '..k)
 end
 for k in pairs(pt)do assert(en[k],'Missing English key '..k)end
+snapshot.ad5x_sound={speaker=true,enabled=true,volume=70}
+local original_gcode=helix.gcode
+helix.gcode=function(line)
+ local enabled=line:match('^SOUND_SETUP ENABLE=([01])$')
+ local volume=line:match('^SOUND_SETUP VOLUME=(%d+)$')
+ if enabled then snapshot.ad5x_sound.enabled=enabled=='1' end
+ if volume then snapshot.ad5x_sound.volume=tonumber(volume) end
+ return original_gcode(line)
+end
+handlers.preferences()
+assert(last_overlay[1]=='brasa__preferences' and last_overlay[2].sounds=='Sons')
+handlers.sounds()
+local function refresh_sounds()assert(timers[#timers][1]==150);timers[#timers][2]()end
+assert(last_overlay[1]=='brasa__sounds' and subjects.sound_enabled:get()==1)
+assert(subjects.preference_choice:get()==14 and last_overlay[2].options:find('70%%'))
+subjects.preference_choice:set(999);handlers.sound_volume()
+assert(#commands==3 and subjects.preference_choice:get()==14,'Reject invalid selector values')
+subjects.preference_choice:set(20);handlers.sound_volume()
+assert(commands[4]=='SOUND_SETUP VOLUME=100' and subjects.preference_choice:get()==20)
+handlers.sound_volume()
+assert(#commands==4,'A selected value that is already saved must not write again')
+handlers.sound_toggle();handlers.sound_test()
+assert(#commands==5 and commands[5]=='SOUND_SETUP ENABLE=0' and subjects.sound_enabled:get()==0)
+handlers.sound_toggle();handlers.sound_test()
+assert(commands[6]=='SOUND_SETUP ENABLE=1' and commands[7]=='M300 S880 P180')
+snapshot.ad5x_sound.volume=73;last_overlay[2].on_close()
+settings.language='en';change_handlers.language('en');handlers.sounds()
+assert(last_overlay[2].title=='Sounds' and subjects.sound_enabled:get()==1)
+assert(subjects.preference_choice:get()==15 and last_overlay[2].options:find('73%%'))
+connected=false;handlers.sound_volume();handlers.sound_toggle();handlers.sound_test()
+assert(#commands==7 and subjects.sound_enabled:get()==-1,'Disconnected controls must not send commands')
 print('PASS: '..count..' subjects; live data, print/IFS guards, selector bounds, PT/EN persistence, thumbnail paths, phase history/null clearing, SSID freshness, disconnects, catalog parity')

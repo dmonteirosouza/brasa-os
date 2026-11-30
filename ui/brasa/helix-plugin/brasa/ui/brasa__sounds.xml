@@ -1,0 +1,47 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="alerts" type="string" default=""/>
+    <prop name="volume" type="string" default=""/>
+    <prop name="test" type="string" default=""/>
+    <prop name="hint" type="string" default=""/>
+    <prop name="options" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
+            style_bg_opa="0" style_border_width="0" scrollable="false">
+      <ui_card width="100%" height="94" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_flex_cross_place="center" style_pad_gap="14" scrollable="false">
+        <icon src="volume_high" size="sm" variant="secondary" clickable="false"/>
+        <text_body text="$alerts" flex_grow="1" clickable="false"/>
+        <lv_switch width="64" height="34" ext_click_area="10">
+          <bind_state_if_eq subject="brasa__sound_enabled" state="checked" ref_value="1"/>
+          <bind_state_if_eq subject="brasa__sound_enabled" state="disabled" ref_value="-1"/>
+          <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__sound_toggle"/>
+        </lv_switch>
+      </ui_card>
+      <ui_card width="100%" height="84" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
+        <icon src="tune" size="sm" variant="secondary" clickable="false"/>
+        <text_body text="$volume" flex_grow="1" clickable="false"/>
+        <lv_dropdown width="180" height="48" options="$options" bind_value="brasa__preference_choice">
+          <bind_state_if_eq subject="brasa__sound_enabled" state="disabled" ref_value="-1"/>
+          <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__sound_volume"/>
+        </lv_dropdown>
+      </ui_card>
+      <ui_card width="100%" height="80" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
+        <text_small text="$hint" flex_grow="1" long_mode="wrap" clickable="false"/>
+        <lv_obj width="185" height="48" style_radius="11" style_border_width="1" style_border_color="#border"
+                style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0" clickable="true" scrollable="false">
+          <bind_state_if_not_eq subject="brasa__sound_enabled" state="disabled" ref_value="1"/>
+          <icon src="play" size="sm" variant="secondary" align="left_mid" x="12" clickable="false"/>
+          <lv_label text="$test" style_text_font="#font_body" style_text_color="#text" align="left_mid" x="44"
+                    clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sound_test"/>
+        </lv_obj>
+      </ui_card>
+    </lv_obj>
+  </view>
+</component>

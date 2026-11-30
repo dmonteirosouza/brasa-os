@@ -1,6 +1,6 @@
-# Community fork of Kiln OS
+# Brasa OS lineage and platform changes
 
-Repository: [dmonteirosouza/kiln-os](https://github.com/dmonteirosouza/kiln-os).
+Repository: [dmonteirosouza/brasa-os](https://github.com/dmonteirosouza/brasa-os).
 Maintainer: Danilo Gomes Monteiro de Souza.
 
 This is a fork of **[djvalic/kiln-os](https://github.com/djvalic/kiln-os)**,
@@ -11,7 +11,7 @@ third-party notices are retained; see [LICENSE](../LICENSE).
 
 ## Changes in this fork
 
-- **Brasa OS UI 0.14.2** provides native Inicial, IFS, Ventoinhas and Arquivos screens
+- **Brasa OS UI** provides native Inicial, IFS, Ventoinhas and Arquivos screens
   on AD5X 2 using the existing HelixScreen XML/Lua plugin API, with live SSID,
   bounded IFS selectors, file preview and phase timeline, and persistent
   light/dark and Portuguese/English preferences. Empty IFS slots have their own

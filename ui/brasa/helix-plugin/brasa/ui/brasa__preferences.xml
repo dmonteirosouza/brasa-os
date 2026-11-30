@@ -7,11 +7,13 @@
     <prop name="language" type="string" default=""/>
     <prop name="theme_dark" type="string" default=""/>
     <prop name="theme_light" type="string" default=""/>
+    <prop name="sounds" type="string" default=""/>
+    <prop name="current_language" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
             style_bg_opa="0" style_border_width="0" scrollable="false">
-      <ui_card width="100%" height="224" style_pad_all="16" style_radius="14" style_border_color="#border"
+      <ui_card width="100%" height="216" style_pad_all="16" style_radius="14" style_border_color="#border"
                flex_flow="column" style_pad_gap="10" scrollable="false">
         <lv_obj width="100%" height="32" flex_flow="row" style_flex_cross_place="center"
                 style_pad_all="0" style_pad_gap="8" style_bg_opa="0" style_border_width="0" scrollable="false">
@@ -45,13 +47,20 @@
         <text_small text="$note" width="100%" long_mode="wrap" style_text_color="#text_muted"/>
         <text_small bind_text="brasa__theme_status" width="100%" long_mode="wrap" style_text_color="#secondary"/>
       </ui_card>
-      <ui_card width="100%" height="72" style_pad_all="16" style_radius="14" style_border_color="#border"
+      <ui_card width="100%" height="64" style_pad_all="16" style_radius="14" style_border_color="#border"
                flex_flow="row" style_flex_cross_place="center" style_pad_gap="10" clickable="true" scrollable="false">
         <icon src="translate" size="sm" variant="secondary" clickable="false"/>
         <text_body text="$language" flex_grow="1" clickable="false"/>
-        <text_small bind_text="brasa__current_language" clickable="false"/>
+        <text_small text="$current_language" clickable="false"/>
         <icon src="chevron_right" size="sm" variant="secondary" clickable="false"/>
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__language"/>
+      </ui_card>
+      <ui_card width="100%" height="64" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_flex_cross_place="center" style_pad_gap="10" clickable="true" scrollable="false">
+        <icon src="volume_high" size="sm" variant="secondary" clickable="false"/>
+        <text_body text="$sounds" flex_grow="1" clickable="false"/>
+        <icon src="chevron_right" size="sm" variant="secondary" clickable="false"/>
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sounds"/>
       </ui_card>
     </lv_obj>
   </view>

@@ -15,7 +15,7 @@ local S={}
 local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
 local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
 for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_time','job_layers','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','thumbnail'}) do str(k) end
-for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
+for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','preference_choice','material_choice','color_choice','temp_choice'}) do int(k) end
 S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
 for i=1,4 do
  str('material'..i);str('slot_state'..i);str('color_name'..i)
@@ -30,8 +30,9 @@ for i=1,#model.steps do str('step'..i) end
 int('state_color',0x70d5a1)
 str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
 for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
-str('current_theme');str('current_language');str('theme_status','')
+str('current_theme');str('theme_status','')
 int('dark_theme',-1)
+int('sound_enabled',-1)
 int('phase_index')
 str('file_page');str('file_preview_thumb');str('job_summary');str('job_step')
 int('file_count');int('job_color');int('job_stage')
@@ -286,6 +287,7 @@ end)
 require('bed_mesh')(T)
 refresh_maintenance=require('maintenance')(T,ready,guard,function()return status end,command,confirm)
 require('wifi')(T,confirm)
+require('sound')(T,ready,S.preference_choice,S.sound_enabled)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
@@ -294,9 +296,6 @@ local function update_preferences()
  local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
  S.current_theme:set(T('theme_current',theme_label))
- for _,locale in ipairs(registry) do
-  if locale.code==language then S.current_language:set(locale.label);break end
- end
 end
 local function network_text()
  local n=network_state
@@ -330,8 +329,12 @@ helix.ui.on('network',function()
 end)
 local function open_preferences()
  update_preferences()
- preferences_surface=localized_overlay('preferences',{'appearance','language','theme_dark','theme_light'},{
-  title=T('preferences'),note=T('theme_hint'),on_close=function()preferences_surface=nil end
+ local current_language=language
+ for _,locale in ipairs(registry) do
+  if locale.code==language then current_language=locale.label;break end
+ end
+ preferences_surface=localized_overlay('preferences',{'appearance','language','theme_dark','theme_light','sounds'},{
+  title=T('preferences'),note=T('theme_hint'),current_language=current_language,on_close=function()preferences_surface=nil end
  })
 end
 helix.ui.on('preferences',open_preferences)
@@ -346,11 +349,11 @@ helix.ui.on('theme',function(mode)
  S.theme_status:set(T(busy() and 'theme_pending' or 'theme_applying'))
 end)
 helix.ui.on('language',function()
- local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.language_choice:set(n-1) end end
+ local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.preference_choice:set(n-1) end end
  language_surface=localized_overlay('language',{'apply','select_language'},{title=T('language'),options=table.concat(opts,'\n')})
 end)
 helix.ui.on('language_save',function()
- local locale=registry[S.language_choice:get()+1];if not locale then return end
+ local locale=registry[S.preference_choice:get()+1];if not locale then return end
  helix.settings.set('language',locale.code)
  if language_surface then language_surface:close() end
  if preferences_surface then

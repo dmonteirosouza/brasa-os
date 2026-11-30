@@ -501,7 +501,15 @@ helix.moonraker.subscribe(subscriptions,function(delta,snapshot)
  if snapshot then status={} end
  for object,fields in pairs(delta)do
   if object=='display_status' then status[object]=fields -- a null M117 clears the sole subscribed field
-  else status[object]=status[object] or {};for k,v in pairs(fields)do status[object][k]=v end end
+  else
+   local previous=status[object] or {}
+   if object=='ad5x_setup' and (fields.state=='done' or fields.state=='idle' or fields.state=='running'
+          or fields.step_started and fields.step_started~=previous.step_started) then
+    previous.prompt=nil -- Null prompt values are omitted in Lua subscription deltas.
+   end
+   for k,v in pairs(fields)do previous[k]=v end
+   status[object]=previous
+  end
  end
  render()
 end)

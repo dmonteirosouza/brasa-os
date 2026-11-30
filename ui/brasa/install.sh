@@ -196,9 +196,28 @@ if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
  fi
  sha256sum -c "$ALIGNMENT_UI/interface-0.14.sha256"
 fi
+THERMAL_UI=$D/backups/brasa-before-0.14.2
+if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.14.1")' \
+    "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ mkdir -p "$THERMAL_UI"
+ chmod 700 "$THERMAL_UI"
+ if [ ! -s "$THERMAL_UI/interface-0.14.1.tar" ]; then
+  (umask 077; tar -cf "$THERMAL_UI/interface-0.14.1.tar.new" -C "$D" \
+     helixscreen/config printer_data/config/helixscreen/plugins/brasa \
+     helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+  mv "$THERMAL_UI/interface-0.14.1.tar.new" "$THERMAL_UI/interface-0.14.1.tar"
+  sha256sum "$THERMAL_UI/interface-0.14.1.tar" > "$THERMAL_UI/interface-0.14.1.sha256"
+ fi
+ sha256sum -c "$THERMAL_UI/interface-0.14.1.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, restore the previous interface and its companion.
 failed() {
+ if [ -s "$THERMAL_UI/interface-0.14.1.tar" ]; then
+  sh "$HERE/restore-0.14.1.sh" --already-stopped
+  return
+ fi
  if [ -s "$ALIGNMENT_UI/interface-0.14.tar" ]; then
   sh "$HERE/restore-0.14.sh" --already-stopped
   return
@@ -293,4 +312,4 @@ sh "$HERE/wifi_component.sh" install
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Previous version: sh $HERE/restore-0.14.sh"
+echo "Brasa installed. Previous version: sh $HERE/restore-0.14.1.sh"

@@ -1188,8 +1188,8 @@ class AD5XSetup:
             self._act("loading", chan)
             self._set("Loading slot %d" % (chan,), .02)
             self._gcode("IFS_LOAD SLOT=%d" % (chan,))
-        # PRINT_START applies the saved offset (and its prime line prints
-        # with it): save the fresh start for it; abort puts z_saved back
+        # PRINT_START applies the saved offset: save the fresh start for it;
+        # abort puts z_saved back. The test patch draws its own prime line.
         start_z = self.patch_start_z
         if params.get('ESTIMATE') and str(params['ESTIMATE']).strip() not in (
                 '', '0'):
@@ -1204,7 +1204,7 @@ class AD5XSetup:
         self._act("preparing")
         self.action_fn = self._start_action
         try:
-            self._gcode("PRINT_START BED=%g EXTRUDER=%g LEVEL=0"
+            self._gcode("PRINT_START BED=%g EXTRUDER=%g LEVEL=0 PRIME_LINE=0"
                         % (bed, nozzle))
         finally:
             self.action_fn = None

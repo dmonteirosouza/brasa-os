@@ -17,14 +17,19 @@ function M.active(setup)
 end
 
 function M.sample_on_bed(setup)
- return setup.step=='zoffset' and (setup.prompt=='clear_bed' or setup.state=='done'
+ return M.clear_bed_prompt(setup) or setup.step=='zoffset' and (setup.state=='done'
         and (setup.message or ''):find('remove the test print',1,true))
+end
+
+function M.clear_bed_prompt(setup)
+ return setup.step=='zoffset' and setup.prompt=='clear_bed'
+        and (setup.state=='waiting_user' or setup.state=='failed' or setup.state=='aborted')
 end
 
 local function action_stage(setup)
  local action=setup.action
  if setup.step=='zoffset' then
-  if setup.prompt=='clear_bed' then return 'remove_patch' end
+  if M.clear_bed_prompt(setup) then return 'remove_patch' end
   if action=='loading' or action=='finding_slot' then return 'filament' end
   if action=='printing_patch' then return 'printing_patch' end
   if action=='waiting' then return 'check_patch' end

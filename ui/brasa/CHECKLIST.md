@@ -191,4 +191,18 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Concluir a medição de vibração em X e Y e verificar a transição automática para altura Z. O Kiln registrou MZV a 57,4 Hz em X e 50,6 Hz em Y.
 - [x] Conferir no painel a impressão da amostra de PLA, a pausa para confirmar a altura e a confirmação de mesa limpa.
 - [x] Conferir a sequência a 100% no painel, com os ajustes de calibração disponíveis para aplicação.
-- [ ] Validar a qualidade da primeira camada em uma nova amostra. Na primeira execução, a amostra a 0,100 mm apresentou linhas separadas ou falhas de aderência.
+- [x] Validar a qualidade da primeira camada em uma nova amostra. A amostra a 0,100 mm apresentou falhas. O usuário aprovou a segunda amostra a 0,080 mm e retirou as amostras.
+
+## Revisão 0.14.2
+
+- [x] Mostrar leitura real e alvo de bico e mesa durante a calibração completa, o PID, o nivelamento e o ajuste de altura Z.
+- [x] Corrigir os sinais e o espaçamento dos botões de ajuste da altura Z em português e inglês.
+- [x] Conferir no painel da AD5X 2 as temperaturas medidas e os alvos durante o aquecimento do ajuste Z.
+- [x] Conferir os sinais de menos e mais e as temperaturas ao vivo durante uma nova amostra na AD5X 2.
+- [x] Exibir Confirmar altura após a impressão da amostra e evitar o envio duplicado da confirmação de mesa limpa.
+- [x] Identificar a sobreposição da linha de purga normal com a área da amostra de altura Z na AD5X 2.
+- [x] Imprimir a amostra de comparação a 0,080 mm sem executar a linha de purga normal. A configuração de purga das impressões voltou ao valor original.
+- [x] Confirmar com o usuário que a segunda amostra a 0,080 mm ficou uniforme e sem sobreposição. Conferir pela telemetria altura salva a 0,080 mm e aquecedores desligados.
+- [x] Preparar a macro que evita a linha de purga normal durante a calibração de altura Z. Guardar a versão anterior e preservar os resultados pendentes até a próxima inicialização do Klipper.
+- [x] Conferir na AD5X 2 que a sessão concluída passou para Aplicar e reiniciar, com a mensagem antiga de mesa limpa descartada.
+- [x] Guardar e conferir o backup da interface 0.14.1 na AD5X 2 e na cópia local privada.

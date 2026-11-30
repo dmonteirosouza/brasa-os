@@ -347,10 +347,11 @@ The steps:
     temperatures it uses, and whether they are a guess, before anything
     heats (with a find first: `slot` 0 and the material from `MATERIAL=`
     or guessed, then again with the slot found).
-  - Runs `PRINT_START BED= EXTRUDER= LEVEL=0`: home, heat, purge, brush,
-    the centre Z check only (no new mesh), then the prime line at the
-    saved start offset. The
-    patch starts from the same first-layer reference as a print's centre.
+  - Uses `PRINT_START BED= EXTRUDER= LEVEL=0 PRIME_LINE=0` to home, heat,
+    purge, brush and do the centre Z check. The calibration patch draws its
+    own prime line ahead of the patch. The regular start line is also
+    omitted automatically when the macro runs during an active Z calibration.
+    The patch starts from the same first-layer reference as a print's centre.
     A bed centre more than 0.5 mm above the saved mesh stops the start
     (`_CHECK_Z_APPLY` `max_rise`): the step is `failed` with that
     message before any patch line, heaters off, `zoffset` restored. Run

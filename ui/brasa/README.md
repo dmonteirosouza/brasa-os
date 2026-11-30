@@ -1,4 +1,4 @@
-# Brasa OS UI 0.14.1 — AD5X 2
+# Brasa OS UI 0.14.2 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -87,6 +87,8 @@ align the header, status cards and controls. The filename is fixed on Home and w
   order. The timeline shows previous, current and upcoming steps from Kiln's
   live state. Keep the timeline open to advance automatically. Closing it
   or losing the connection pauses the sequence after the current operation.
+  Thermal calibration screens show the live bed and nozzle temperatures
+  and any active targets.
   Z offset still uses the test patch, its manual adjustment and bed cleanup
   confirmations. **Apply and restart** saves the results that Kiln marks as pending.
 - **Redes Wi-Fi / Wi-Fi networks:** show the current connection and detected
@@ -139,7 +141,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.14 plugin, cache, settings
+The installer validates printer state, backs up the 0.14.1 plugin, cache, settings
 and local companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The installer registers the Brasa Wi-Fi component
@@ -152,6 +154,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.14.1 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.14.1.sh
+```
 
 Return to the Brasa 0.14 snapshot.
 
@@ -277,6 +285,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.14/interface-0.13.tar`
 
 - `/data/ad5x/backups/brasa-before-0.14.1/interface-0.14.tar`
+
+- `/data/ad5x/backups/brasa-before-0.14.2/interface-0.14.1.tar`
 
 Do not publish those archives or printer settings.
 

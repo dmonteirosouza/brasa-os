@@ -7,9 +7,10 @@ local states={idle='cal_idle',running='cal_running',waiting_user='cal_waiting',
 local colors={done='success',running='secondary',waiting='warning',failed='danger',aborted='warning'}
 local row_status={todo='cal_todo',optional='cal_optional',done='cal_done',running='cal_running',
  waiting='cal_waiting_short',failed='cal_failed',aborted='cal_aborted'}
+local thermal_steps={pid=true,mesh=true,zoffset=true}
 
 return function(T,ready,guard,read_status,clear_to_work,activity,style)
- local menu,details,flow,observation,next_timer
+ local menu,details,flow,observation,next_timer,accepted
  local menu_key,detail_key
  local menu_canvas=helix.canvas('calibration')
  local run_canvas=helix.canvas('cal_run')
@@ -21,6 +22,13 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
  end
  local function belongs(setup)
   return not flow or flow.started==setup.step_started and setup.step==plan.sequence[flow.index]
+ end
+ local function accept_key(setup)
+  if setup.step~='zoffset' or not belongs(setup) then return nil end
+  if plan.clear_bed_prompt(setup) then return tostring(setup.step_started)..':clear_bed' end
+  if setup.state=='waiting_user' and setup.action=='waiting' and not setup.prompt then
+   return tostring(setup.step_started)..':height'
+  end
  end
  local function percentage(setup)
   return math.min(100,math.max(0,math.floor((tonumber(setup.progress) or 0)*100+.5)))
@@ -172,16 +180,25 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   if setup.state=='failed' then return (setup.message or ''):gsub('[%c]',' ') end
   if setup.state=='aborted' then return T('cal_aborted') end
   if plan.sample_on_bed(setup) then return T('cal_remove_sample') end
-  if setup.step=='zoffset' and setup.state=='waiting_user' and tonumber(setup.zoffset) then
+  if setup.step=='zoffset' and setup.action=='waiting' and not setup.prompt and tonumber(setup.zoffset) then
    return T('cal_live_z',model.decimal(tonumber(setup.zoffset),3,T('decimal_separator')))
   end
   if setup.state=='done' then
    return T(setup.step=='finish' and 'cal_applied' or setup.pending_save and 'cal_results_ready' or 'cal_done')
   end
-  local bed,bed_target,nozzle,nozzle_target=(setup.message or ''):match('^Heating: bed (%d+)/(%d+) C, nozzle (%d+)/(%d+) C$')
-  if bed then return T('cal_mesh_heat_targets',bed,bed_target,nozzle,nozzle_target) end
   local phase=observation and observation.current and (plan.stages[shown] or {})[observation.current]
   return phase and T('cal_phase_'..phase[1]) or T('cal_starting')
+ end
+ local function temperature_label(title,heater)
+  local current=ready() and type(heater)=='table' and tonumber(heater.temperature)
+  local target=ready() and type(heater)=='table' and tonumber(heater.target)
+  if not current then return T('cal_temperature_unavailable',T(title)),false end
+  local separator=T('decimal_separator')
+  local reading=model.decimal(current,1,separator)
+  if target and target>0 then
+   return T('cal_temperature_target',T(title),reading,model.decimal(target,0,separator)),true
+  end
+  return T('cal_temperature',T(title),reading),false
  end
  local function draw_details(setup)
   if not details then return end
@@ -207,40 +224,59 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   end
   local run_caption=caption(status_state)
   local subtitle=detail_text(current,shown)
+  local confirmation_key=accept_key(current)
+  local show_temperatures=flow~=nil or thermal_steps[shown]
+  local nozzle,bed,nozzle_active,bed_active
+  if show_temperatures then
+   local readings=read_status()
+   nozzle,nozzle_active=temperature_label('nozzle',readings.extruder)
+   bed,bed_active=temperature_label('bed',readings.heater_bed)
+  end
   local key={shown or '',run_caption,subtitle,pct,tostring(setup.prompt),tostring(setup.pending_save),
-             tostring(activity.busy),tostring(setup.zoffset),flow and flow.state or '',flow and flow.completed or 0}
+             tostring(activity.busy),tostring(setup.zoffset),flow and flow.state or '',flow and flow.completed or 0,
+             nozzle or '',bed or '',accepted or ''}
   for _,phase in ipairs(steps) do key[#key+1]=phase.state end
   key=table.concat(key,'|')
   if detail_key==key then return end
   detail_key=key
   local c=run_canvas
   local accent=colors[state] or 'secondary'
+  local header_height=show_temperatures and 117 or 100
+  local list_y=header_height+10
   c:clear()
-  tile(c,0,0,676,100,plan.active(current))
+  tile(c,0,0,676,header_height,plan.active(current))
   badge(c,14,12,38,38,accent)
   label(c,65,11,T(flow and 'cal_full' or plan.names[shown] or 'cal_printer'),'body')
   local status_text=run_caption..((plan.active(current) or state=='done' or flow) and (' · %d%%'):format(pct) or '')
   label(c,659-helix.ui.text_width(status_text,'small'),15,status_text,'small',accent)
-  fit(c,65,42,subtitle,590,'small','text_muted')
-  c:rect(14,79,648,7,{fill='border',radius=3})
-  if pct>0 then c:rect(14,79,648*pct/100,7,{fill=accent,radius=3}) end
+  fit(c,65,39,subtitle,590,'small','text_muted')
+  if show_temperatures then
+   for i,reading in ipairs({{nozzle,nozzle_active},{bed,bed_active}}) do
+    local left=14+(i-1)*328
+    badge(c,left,64,320,32,reading[2] and 'secondary' or 'border')
+    fit(c,left+12,70,reading[1],296,'small',reading[2] and 'text' or 'text_muted')
+   end
+  end
+  local bar_y=show_temperatures and 105 or 79
+  c:rect(14,bar_y,648,6,{fill='border',radius=3})
+  if pct>0 then c:rect(14,bar_y,648*pct/100,6,{fill=accent,radius=3}) end
 
   local x=0
   if flow then
    x=238
-   tile(c,0,110,226,200)
-   label(c,15,120,T('cal_run_sequence'),'body')
+   tile(c,0,list_y,226,310-list_y)
+   label(c,15,list_y+10,T('cal_run_sequence'),'body')
    for i,kind in ipairs(plan.sequence) do
-    local y=153+(i-1)*35
+    local y=list_y+42+(i-1)*32
     local phase=i<=flow.completed and 'done' or i==flow.index and (colors[state] and state or 'todo') or 'todo'
     marker(c,22,y+9,phase)
     fit(c,39,y,T(plan.names[kind]),172,'small',colors[phase] or 'text_muted')
    end
   end
-  tile(c,x,110,676-x,200)
-  label(c,x+16,120,T(flow and plan.names[shown] or 'cal_run_sequence'),'body')
+  tile(c,x,list_y,676-x,310-list_y)
+  label(c,x+16,list_y+10,T(flow and plan.names[shown] or 'cal_run_sequence'),'body')
   for i,phase in ipairs(steps) do
-   local y=151+(i-1)*24
+   local y=list_y+37+(i-1)*23
    local color=colors[phase.state] or 'text_muted'
    marker(c,x+23,y+9,phase.state)
    local status=T(row_status[phase.state])
@@ -249,13 +285,18 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
    label(c,status_x,y+2,status,'xs',color)
   end
 
-  if current.step=='zoffset' and (current.state=='waiting_user' or current.prompt=='clear_bed') then
+  if current.step=='zoffset' and (current.state=='waiting_user' or plan.clear_bed_prompt(current)) then
    if setup.state=='waiting_user' and not setup.prompt then
     local increment=model.decimal(.01,2,T('decimal_separator'))
-    button(c,0,323,96,46,T('motion_position','−'..increment),false,true)
-    button(c,105,323,96,46,T('motion_position','+'..increment),false,true)
+    button(c,0,323,96,46,T('motion_position','- '..increment),false,true)
+    button(c,105,323,96,46,T('motion_position','+ '..increment),false,true)
    end
-   button(c,218,323,244,46,T(setup.prompt=='clear_bed' and 'cal_bed_cleared' or 'cal_accept_z'),true,true)
+   if confirmation_key then
+    local confirming=accepted==confirmation_key
+    local caption_key=confirming and 'cal_confirming'
+                      or setup.prompt=='clear_bed' and 'cal_bed_cleared' or 'cal_accept_z'
+    button(c,218,323,244,46,T(caption_key),not confirming,not confirming)
+   end
   elseif flow and flow.state=='paused' then
    button(c,0,323,207,46,T('cal_resume'),true,ready())
   elseif setup.pending_save and clear_to_work(read_status()) and state~='next' and state~='running' and state~='unconfirmed' then
@@ -270,6 +311,7 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
 
  update=function()
   local setup=setup_now()
+  if ready() and accepted~=accept_key(setup) then accepted=nil end
   if ready() then observation=plan.observe(observation,setup) end
   track(setup)
   draw_menu(setup)
@@ -336,14 +378,18 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
  helix.ui.on('cal_primary',function()
   if not details or activity.busy then return end
   local setup=setup_now()
-  if belongs(setup) and setup.step=='zoffset' and (setup.state=='waiting_user' or setup.prompt=='clear_bed') then
+  local key=accept_key(setup)
+  if key and accepted~=key then
    if guard(false) then
-    setup=setup_now()
-    if belongs(setup) and setup.step=='zoffset' and (setup.state=='waiting_user' or setup.prompt=='clear_bed') then
-     rpc({action='accept'});update()
+    if accept_key(setup_now())==key and accepted~=key then
+     accepted=key
+     update()
+     if not rpc({action='accept'}) then accepted=nil end
+     update()
     end
    end
-  elseif setup.pending_save and (not flow or flow.state=='done' or flow.state=='aborted' or flow.state=='failed') then
+  elseif not key and not plan.active(setup) and setup.pending_save
+      and (not flow or flow.state=='done' or flow.state=='aborted' or flow.state=='failed') then
    request_start('finish')
   end
  end)

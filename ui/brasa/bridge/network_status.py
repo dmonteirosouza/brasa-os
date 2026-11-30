@@ -13,6 +13,7 @@ import urllib.request
 
 from appearance import apply_pending
 from alerts import read_journal
+from discovery import Discovery
 from file_tools import scan
 from wifi_control import start as start_wifi
 
@@ -82,6 +83,7 @@ def main():
     last_journal = None
     pool = ThreadPoolExecutor(max_workers=1)
     requests = file_requests(pool)
+    discovery = Discovery()
     while True:
         try:
             next(requests)
@@ -97,6 +99,7 @@ def main():
                 if journal != last_journal:
                     publish(journal, key='alerts')
                     last_journal = journal
+                discovery.update()
         except OSError:
             pass  # UI rejects stale heartbeats and never controls networking.
         except (ValueError, KeyError, subprocess.SubprocessError) as error:

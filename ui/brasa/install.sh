@@ -371,7 +371,7 @@ mkdir -p "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d"
 if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
  sh "$D/plugins-root/init.d/S48brasa-ui" stop
 fi
-cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$HERE/bridge/file_tools.py" "$HERE/bridge/wifi_control.py" "$HERE/bridge/alerts.py" "$D/plugins-root/brasa-ui/"
+cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$HERE/bridge/file_tools.py" "$HERE/bridge/wifi_control.py" "$HERE/bridge/alerts.py" "$HERE/bridge/discovery.py" "$D/plugins-root/brasa-ui/"
 cp "$HERE/bridge/S48brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
 chown -R root:root "$D/plugins-root/brasa-ui"
 chown root:root "$D/plugins-root/init.d/S48brasa-ui"

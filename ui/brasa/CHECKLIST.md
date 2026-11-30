@@ -69,6 +69,13 @@ impressora.
 - [ ] Validar a persistência das preferências, incluindo sons, após desligar e ligar a impressora.
 - [ ] Conferir na tela física de 800 × 480 a legibilidade e o tamanho de toque das telas de manutenção e mensagens.
 
+## AD5X Universal · 0.2.0 · Integração com o Orca
+
+- [x] Criar a aba Brasa em PT e EN no Orca original. Conferir na AD5X 2 temperaturas, progresso, quatro slots do IFS e abertura do Fluidd dentro da aba.
+- [x] Anunciar a AD5X com Brasa pelo Bonjour. Validar na AD5X 2 a descoberta por nome e a leitura do IFS com a lista manual vazia, preservando a rede e a calibração.
+- [ ] Conferir no Orca o primeiro uso da busca após o ajuste dos avisos de permissão e o envio com seleção de slots para uma máquina descoberta.
+- [ ] Validar a descoberta com duas AD5X usando Brasa na mesma rede e a instalação pelo pacote público.
+
 ## Planejamento · 0.20.0 · Brasa como interface principal
 
 - [ ] Integrar a tela inicial Brasa ao carregamento do painel. A máquina deve sair da tela de início ou configuração diretamente para o Brasa.

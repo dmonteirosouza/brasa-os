@@ -18,7 +18,7 @@ x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={
 }
 if '--first-run' in sys.argv[1:]:
  x['plugins'].setdefault('settings',{}).setdefault('brasa',{}).setdefault('setup_step','language')
-p=x['printers']['default'];p['printer_name']='AD5X 2'
+p=x['printers']['default'];p.setdefault('printer_name','AD5X')
 # Keep every other native control, and expose a Brasa launcher in the former
 # unload tile. Unload remains in the native Filament screen and Brasa IFS.
 for layout in p.get('panel_widgets',{}).values():

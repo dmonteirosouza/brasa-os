@@ -120,3 +120,12 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir a paginação, as miniaturas e os estados reais de conclusão e interrupção na AD5X 2.
 - [x] Validar os casos sem estimativa, sem consumo, com arquivo indisponível e sem registros.
 - [x] Guardar e conferir a cópia da interface 0.8.
+
+## Revisão 0.10.0
+
+- [x] Criar o menu Mais no padrão Brasa com acesso à malha, conexão, preferências e menus da impressora.
+- [x] Mostrar os pontos medidos da malha ativa e dos perfis salvos, com coordenadas, dimensões da área e variação total em milímetros.
+- [x] Testar a orientação do mapa, a seleção de perfis e os estados sem dados ou sem conexão.
+- [x] Conferir no painel da AD5X 2 a malha adaptativa de 3 × 3, o perfil salvo de 5 × 5 e a atualização dos dados.
+- [x] Conferir o acesso aos menus nativos e o retorno ao Brasa pelo atalho.
+- [x] Guardar e conferir o backup da interface 0.9.

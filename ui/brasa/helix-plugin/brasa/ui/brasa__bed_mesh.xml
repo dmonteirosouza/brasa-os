@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <plugin_canvas name="brasa__bed_mesh_map" width="676" height="374" clickable="false"/>
+        <lv_obj x="0" y="0" width="171" height="43" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh_tab:active"/>
+        </lv_obj>
+        <lv_obj x="182" y="0" width="180" height="43" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh_tab:saved"/>
+        </lv_obj>
+        <lv_obj x="526" y="0" width="150" height="43" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh_refresh"/>
+        </lv_obj>
+        <lv_obj x="0" y="331" width="70" height="43" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh_saved:previous"/>
+        </lv_obj>
+        <lv_obj x="606" y="331" width="70" height="43" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_mesh_saved:next"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

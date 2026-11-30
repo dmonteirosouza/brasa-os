@@ -262,7 +262,23 @@ local function localized_overlay(component, labels, attrs)
  return helix.ui.overlay('brasa__'..component,attrs)
 end
 local function open()if not surface or not surface:is_open() then surface=helix.ui.overlay('brasa__screen') end end
-helix.ui.on('open',open);helix.ui.on('close',function()if surface then surface:close() end end)
+local more_surface
+helix.ui.on('open',open)
+helix.ui.on('more',function()
+ if more_surface then return end
+ more_surface=helix.ui.overlay('brasa__more',{
+  title=T('more'),mesh=T('mesh_title'),mesh_detail=T('more_mesh_detail'),
+  connection=T('network_title'),connection_detail=T('more_network_detail'),
+  preferences=T('preferences'),preferences_detail=T('more_preferences_detail'),
+  native=T('more_native'),native_detail=T('more_native_detail'),
+  on_close=function()more_surface=nil end,
+ })
+end)
+helix.ui.on('close',function()
+ if more_surface then more_surface:close() end
+ if surface then surface:close() end
+end)
+require('bed_mesh')(T)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)

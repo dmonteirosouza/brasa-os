@@ -1,4 +1,4 @@
-# Brasa OS UI 0.9.0 — AD5X 2
+# Brasa OS UI 0.10.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -14,7 +14,7 @@ SVG is rendered to PNG with librsvg and displayed as an image, without font base
 
 The light and dark palettes apply to Brasa and the native menus. Shared margins
 align the header, status cards and controls. The filename is fixed on Home and wraps in job details. Gallery cards fit titles to two static lines. The native interface remains accessible through
-**Mais / More**, including files, notifications, motion, IFS maintenance and settings.
+**Mais → Menus da impressora / More → Printer menus**, including files, notifications, motion, IFS maintenance and settings.
 
 - **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
   thumbnail, progress, elapsed time/layers, approximate remaining time, confirmed
@@ -38,7 +38,7 @@ align the header, status cards and controls. The filename is fixed on Home and w
   color, spool swatches and matching-color highlights. Tap a selected slot
   again to clear its assignment. The final review shows the thumbnail and slot
   assignments before starting. Reprint opens the same selection flow.
-  The G-code stays intact. More → Files opens the original library for archives
+  The G-code stays intact. More → Printer menus → Files opens the original library for archives
   and files with their own filament routing or unsupported start macros.
 - **Histórico / History:** open from **Arquivos → Histórico** to page through
   Moonraker's print records. A record shows its result, start time (UTC),
@@ -74,8 +74,13 @@ align the header, status cards and controls. The filename is fixed on Home and w
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
   service reloads briefly when the printer and IFS are idle. Choose
   **Português / English** to switch Brasa screens and dialogs immediately.
-- **Mais:** complete native menus remain available. The Brasa home tile reopens
-  this interface; it opens once after touchscreen-service startup.
+- **Mais / More:** shortcuts to the bed mesh, connection, preferences and native
+  printer menus. The Brasa home tile returns to the Brasa interface.
+- **Malha da mesa / Bed mesh:** inspect the active mesh and saved profiles,
+  including the measured area, grid size and total height variation. Each cell
+  shows the height above the lowest measured point. The chart uses the probe's
+  measured matrix and reads profiles without loading them. The native printer
+  menus contain the calibration controls.
 
 Rendering and startup never heat, move or extrude. Temperature changes require an
 explicit keypad action. Load/eject recheck state after confirmation. Klipper's
@@ -113,7 +118,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.8 plugin, cache, settings
+The installer validates printer state, backs up the 0.9 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
@@ -123,6 +128,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.9 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.9.sh
+```
 
 Return to the Brasa 0.8 snapshot.
 
@@ -178,7 +189,7 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2 through 0.8 restorations recover their corresponding network companion.
+The 0.2 through 0.9 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
 snapshot. To return the IFS to its settings before 0.8, restore
 `prefeed_speed` and `load_speed` under `[ifs]` using
@@ -201,6 +212,8 @@ to the Mac):
 
 - `/data/ad5x/backups/brasa-before-0.9/interface-0.8.tar`
 
+- `/data/ad5x/backups/brasa-before-0.10/interface-0.9.tar`
+
 Do not publish those archives or printer settings.
 
 ## Validation
@@ -216,6 +229,7 @@ BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_history.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_bed_mesh.lua
 ```
 
 Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker

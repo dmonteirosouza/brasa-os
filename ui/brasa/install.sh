@@ -34,9 +34,23 @@ if [ ! -s "$HISTORY/interface-0.2.tar" ] &&
  mv "$HISTORY/interface-0.2.tar.new" "$HISTORY/interface-0.2.tar"
  sha256sum "$HISTORY/interface-0.2.tar" > "$HISTORY/interface-0.2.sha256"
 fi
+PREVIOUS=$D/backups/brasa-before-0.4
+mkdir -p "$PREVIOUS"
+chmod 700 "$PREVIOUS"
+if [ ! -s "$PREVIOUS/interface-0.3.tar" ] &&
+   [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.3.0")'     "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ (umask 077; tar -cf "$PREVIOUS/interface-0.3.tar.new" -C "$D"    helixscreen/config printer_data/config/helixscreen/plugins/brasa    helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+ mv "$PREVIOUS/interface-0.3.tar.new" "$PREVIOUS/interface-0.3.tar"
+ sha256sum "$PREVIOUS/interface-0.3.tar" > "$PREVIOUS/interface-0.3.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
+ if [ -s "$PREVIOUS/interface-0.3.tar" ]; then
+  sh "$HERE/restore-0.3.sh" --already-stopped
+  return
+ fi
  if [ -s "$HISTORY/interface-0.2.tar" ]; then
   sh "$HERE/restore-0.2.sh" --already-stopped
   return
@@ -69,14 +83,17 @@ PY
 cp "$HERE/brasa.json" "$D/helixscreen/config/themes/brasa.json"
 chown -R klipper:klipper "$D/printer_data/config/helixscreen/plugins/brasa"
 mkdir -p "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d"
-cp "$HERE/bridge/network_status.py" "$D/plugins-root/brasa-ui/network_status.py"
+if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
+ sh "$D/plugins-root/init.d/S48brasa-ui" stop
+fi
+cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$D/plugins-root/brasa-ui/"
 cp "$HERE/bridge/S48brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
 chown -R root:root "$D/plugins-root/brasa-ui"
 chown root:root "$D/plugins-root/init.d/S48brasa-ui"
 chmod 700 "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
-chmod 600 "$D/plugins-root/brasa-ui/network_status.py"
-sh "$D/plugins-root/init.d/S48brasa-ui" start
+chmod 600 "$D/plugins-root/brasa-ui/"*.py
 python3 "$HERE/configure.py"
 /etc/init.d/S70helixscreen start
+sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
 echo "Brasa installed. Rollback: sh $HERE/rollback.sh"

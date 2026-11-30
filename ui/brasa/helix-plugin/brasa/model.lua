@@ -2,7 +2,7 @@
 local M = {}
 M.materials = {'PLA','PETG','TPU','ABS','ASA','SILK','PLA-CF','PETG-CF','PA','PC'}
 M.colors = {{'white','FFFFFF'},{'black','000000'},{'red','FF0000'},{'brown','804000'},{'beige','D9BA8C'},{'blue','0066FF'},{'green','00A651'},{'yellow','FFFF00'},{'orange','FF8000'},{'purple','8000C0'},{'pink','FF80B5'},{'gray','808080'},{'silver','C0C0C0'},{'gold','D4AF37'},{'navy','153A66'},{'transparent','F3EEE3'}}
-M.steps = {'phase_home','phase_bed','phase_nozzle','phase_soak','phase_clean','phase_mesh','phase_purge','phase_print'}
+M.steps = {'phase_home','phase_bed','phase_nozzle','phase_soak','phase_clean','phase_zcheck','phase_mesh','phase_purge','phase_print'}
 function M.phase(s)
  local p=s.print_stats or {};local state=p.state
  if state=='complete' then return 'phase_complete' end

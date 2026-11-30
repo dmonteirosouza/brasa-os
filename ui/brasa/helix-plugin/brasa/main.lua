@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Brasa OS 0.3: native HelixScreen XML/Lua. Rendering never heats or moves.
+-- Brasa OS 0.4: native HelixScreen XML/Lua. Rendering never heats or moves.
 local model = require('model')
 local registry = require('locales.index')
 local catalogs = {}
@@ -28,6 +28,10 @@ for i=1,#model.steps do str('step'..i) end
 int('state_color',0x70d5a1);int('network_color',0xa5bac4)
 str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
 for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
+str('current_theme');str('current_language');str('theme_status','')
+int('dark_theme',-1)
+int('phase_index')
+local current_theme
 local status,surface={},nil
 local edit_surface,palette_surface,language_surface,edit_slot
 local dragging_fan=false
@@ -79,11 +83,15 @@ local function stage_progress(file,p)
  end
  if p.state=='complete' and phase then observed[phase]='done' end
  S.stage:set(T(current));S.raw_stage:set(ready() and ((status.display_status or {}).message or '') or '')
+ local phase_index=0
+ if p.state=='printing' and current=='phase_both' then phase_index=10 end
  for n,key in ipairs(model.steps) do
+  if p.state=='printing' and current==key then phase_index=n end
   local active=p.state=='printing' and (current==key or current=='phase_both' and (key=='phase_bed' or key=='phase_nozzle'))
   local mark=active and '> ' or observed[key]=='done' and 'OK · ' or '— '
   S['step'..n]:set(mark..T(key))
  end
+ S.phase_index:set(ready() and phase_index or 0)
 end
 render=function()
  local ok=ready();local p=status.print_stats or {};local i=status.ifs or {};local tf=status.thermal_fan or {}
@@ -128,7 +136,20 @@ render=function()
   local present=false;for _,c in ipairs(i.loaded_channels or {}) do if c==n then present=true end end
   S['slot_state'..n]:set(T(not ok and 'no_data' or i.channel==n and 'loaded' or present and 'available' or 'empty'))
  end
- S.ifs_state:set(not ok and T('ifs_no_data') or i.connected~=true and T('ifs_offline') or busy() and T('ifs_busy') or T('slots_summary',S.loaded:get()))
+ local ifs_state
+ if not ok then
+  ifs_state=T('ifs_no_data')
+ elseif i.connected~=true then
+  ifs_state=T('ifs_offline')
+ elseif i.operation=='prefeed' and (i.target_channel or 0)>0 then
+  local key=i.phase=='feeding' and 'ifs_prefeed_pull' or 'ifs_prefeed_select'
+  ifs_state=T(key,i.target_channel)
+ elseif busy() then
+  ifs_state=T('ifs_busy')
+ else
+  ifs_state=T('slots_summary',S.loaded:get())
+ end
+ S.ifs_state:set(ifs_state)
  local m=material(selected);S.selection:set(T('slot_material',selected,m.type or T('undefined'))..(m.temp and ' · '..round(m.temp)..'°C' or ''))
  S.ifs_hint:set(T(S.ifs_locked:get()==1 and 'ifs_locked_hint' or 'ifs_idle_hint'))
  local part=status['fan_generic fanM106'] or {}
@@ -199,6 +220,14 @@ helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 t
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
 helix.ui.on('about',function()helix.ui.confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
 helix.ui.on('progress',function()helix.ui.overlay('brasa__progress',{title=T('preparation')})end)
+local function update_preferences()
+ local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
+ S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
+ S.current_theme:set(T('theme_current',theme_label))
+ for _,locale in ipairs(registry) do
+  if locale.code==language then S.current_language:set(locale.label);break end
+ end
+end
 local function network_text()
  local n=network_state
  local connected=helix.printer.get('connected')
@@ -218,10 +247,29 @@ network=function()
  local entry=r and (r.result or r) or {};local v=entry.value or {}
  if network_heartbeat==v.updated_at then network_stale=network_stale+1 else network_stale=0;network_heartbeat=v.updated_at end
  local ssid=ip and network_stale<3 and v.connected==true and type(v.ssid)=='string' and v.ssid or ''
- network_state={ip=ip or ethernet,wifi=ip~=nil,ethernet=ethernet~=nil,ssid=ssid};network_text()
+ network_state={ip=ip or ethernet,wifi=ip~=nil,ethernet=ethernet~=nil,ssid=ssid}
+ if network_stale<3 and (v.appearance=='light' or v.appearance=='dark') then
+  current_theme=v.appearance
+ end
+ network_text()
+ update_preferences()
 end
 helix.ui.on('network',function()
  network();helix.ui.confirm(T('network_title'),T('network_info',S.network:get(),network_state.ip or '--',T(helix.printer.get('connected') and 'connected' or 'network_offline'),tostring(helix.printer.get('klippy_state') or '--')),{confirm_text=T('close')})
+end)
+helix.ui.on('preferences',function()
+ update_preferences()
+ helix.ui.overlay('brasa__preferences',{title=T('preferences'),note=T('theme_hint')})
+end)
+helix.ui.on('theme',function(mode)
+ if mode~='light' and mode~='dark' then return end
+ if mode==current_theme then
+  helix.settings.set('appearance_request','none')
+  S.theme_status:set('')
+  return
+ end
+ helix.settings.set('appearance_request',mode)
+ S.theme_status:set(T(busy() and 'theme_pending' or 'theme_applying'))
 end)
 helix.ui.on('language',function()
  local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.language_choice:set(n-1) end end
@@ -236,7 +284,7 @@ helix.settings.on_change('language',function(code)
  if not catalogs[code] then return end
  language=code
  for _,key in ipairs(require('labels')) do S['t_'..key]:set(T(key)) end
- render();network_text()
+ render();network_text();update_preferences()
 end)
 helix.ui.on('job',function()
  if not guard(false) then return end
@@ -383,4 +431,4 @@ helix.printer.watch('klippy_state',function()render()end)
 helix.timer.every(10000,network)
 helix.timer.after(1000,function()network();refresh()end)
 helix.timer.after(4000,open)
-render();network_text()
+render();network_text();update_preferences()

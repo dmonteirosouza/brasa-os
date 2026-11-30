@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Read-only network metadata bridge for Brasa UI. Never scans or controls Wi-Fi.
+"""Network metadata and a local appearance request handler for Brasa UI.
 
-Only its own Moonraker database key is written. No passwords or saved profiles
+Only its own Moonraker database key is published. No passwords or saved profiles
 are enumerated. Runs independently from Klipper's real-time process.
 """
 import json
+import logging
 import subprocess
 import time
 import urllib.request
+
+from appearance import apply_pending
 
 API = 'http://127.0.0.1:7125'
 
@@ -37,12 +40,25 @@ def publish(value):
         response.read(4096)
 
 def main():
+    log = logging.getLogger(__name__)
+    next_network = 0
+    last_mode = None
     while True:
         try:
-            publish(read_network())
-        except (OSError, ValueError):
-            pass  # UI rejects stale heartbeats; never controls networking.
-        time.sleep(10)
+            mode = apply_pending()
+            now = time.monotonic()
+            if now >= next_network or mode != last_mode:
+                network = read_network()
+                network['appearance'] = mode
+                publish(network)
+                next_network = now + 10
+                last_mode = mode
+        except OSError:
+            pass  # UI rejects stale heartbeats and never controls networking.
+        except (ValueError, KeyError, subprocess.SubprocessError) as error:
+            log.warning('Brasa preferences temporarily unavailable: %s', error)
+        time.sleep(1)
+
 
 if __name__ == '__main__':
     main()

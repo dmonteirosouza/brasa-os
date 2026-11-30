@@ -45,16 +45,17 @@
       <lv_obj x="128" y="29" width="8" height="8" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="false" style_bg_color="#primary">
         <bind_style_prop prop="bg_color" subject="brasa__state_color" />
       </lv_obj>
-      <lv_label x="144" y="23" width="220" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="scroll_circular" />
-      <lv_obj x="390" y="9" width="222" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+      <lv_label x="144" y="23" width="206" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="scroll_circular" />
+      <lv_obj x="366" y="9" width="222" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network" />
         <icon src="wifi" x="12" y="0" size="sm" variant="success" clickable="false" align="left_mid" />
         <lv_label x="46" y="5" width="162" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__network" height="21" long_mode="dots" />
         <lv_label x="46" y="25" width="162" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__network_detail" height="16" />
       </lv_obj>
-      <lv_obj x="624" y="9" width="88" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="PT / EN" align="center" />
-        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__language" />
+      <lv_obj x="600" y="9" width="112" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <icon src="cog_outline" size="xs" align="left_mid" x="8" variant="secondary" clickable="false" />
+        <lv_label x="-7" y="0" width="content" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" align="right_mid" bind_text="brasa__t_preferences" />
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__preferences" />
       </lv_obj>
     </lv_obj>
     <lv_obj x="88" y="80" width="696" height="384" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="false">
@@ -88,7 +89,7 @@
           <lv_image width="138" height="106" align="center" inner_align="contain" bind_src="brasa__thumbnail" clickable="false">
             <bind_flag_if_not_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="1" />
           </lv_image>
-          <lv_obj x="0" y="0" width="140" height="108" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="false">
+          <lv_obj x="0" y="0" width="140" height="108" style_pad_all="0" style_bg_opa="255" style_bg_color="#screen_bg" style_border_width="0" style_radius="10" scrollable="false" clickable="false">
             <bind_flag_if_not_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="0" />
             <icon src="toy_brick_outline" x="0" y="20" size="md" variant="secondary" clickable="false" align="top_mid" />
             <lv_label x="6" y="65" width="128" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__preview_hint" style_text_align="center" long_mode="wrap" />

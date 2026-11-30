@@ -1,4 +1,4 @@
-# Brasa OS UI 0.3.0 — AD5X 2
+# Brasa OS UI 0.4.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -12,12 +12,10 @@ SVG is rendered to PNG with librsvg and displayed as an image, without font base
 
 ## Implemented
 
-The 0.3 layout uses the light palette shown in the prototype. The native
-Appearance menu still offers dark mode. Shared margins align the header, status
-cards and controls. The filename scrolls horizontally on Home. Open the job
-details to read it wrapped. The native interface remains accessible through
-**Mais / More**, including files, notifications, motion, IFS maintenance and
-settings. Those menus keep the layout provided by HelixScreen.
+The light and dark palettes apply to Brasa and the native menus. Shared margins
+align the header, status cards and controls. The filename scrolls horizontally on
+Home and wraps in job details. The native interface remains accessible through
+**Mais / More**, including files, notifications, motion, IFS maintenance and settings.
 
 - **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
   thumbnail, progress, elapsed time/layers, approximate remaining time, confirmed
@@ -26,14 +24,15 @@ settings. Those menus keep the layout provided by HelixScreen.
 - **Progress:** firmware `display_status.message` (M117) identifies homing,
   heating bed/nozzle, bed stabilization, cleaning, Z check, leveling and purge.
   Heating is refined using actual heater targets/readings. Layer information
-  identifies printing after preparation. Only observed steps get a completion
-  mark; no fixed order, skipped step or past print history is fabricated.
+  identifies printing after preparation. The timeline highlights the current
+  step and marks completion for observed steps.
 - **IFS:** real loaded/available slots; selection never moves filament. Load/eject
   require confirmation and fresh idle checks. Material, named color palette and
   handling temperature are bounded choices saved together. The color picker uses
   named swatches with a draft selection and a preview in the editor.
   Existing custom colors/temperatures remain selectable. Changing material resets
   the temperature choice to Automatic. Editing metadata does not heat/move.
+  The IFS screen shows when a slot is being selected or pre-fed after insertion.
 - **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
   an applied-speed ring, a requested-speed slider that sends on release, and
   read-only protected hotend/electronics fans. Existing thermal safeguards remain.
@@ -43,9 +42,10 @@ settings. Those menus keep the layout provided by HelixScreen.
   It publishes one Moonraker database key every 10s. The UI rejects a stale
   heartbeat rather than presenting an old SSID as current. Local connectivity
   does not mean Internet availability; no signal strength is claimed.
-- **Language:** PT / EN opens a persistent Português/English selector. Brasa
-  screens and dialogs switch immediately; upstream native menus retain their
-  existing language/layout. Their redesign/translation is a separate checklist item.
+- **Preferences:** the Home header opens theme and language settings. Choose
+  **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
+  service reloads briefly when the printer and IFS are idle. Choose
+  **Português / English** to switch Brasa screens and dialogs immediately.
 - **Mais:** complete native menus remain available. The Brasa home tile reopens
   this interface; it opens once after touchscreen-service startup.
 
@@ -67,6 +67,15 @@ Layout labels use bounded shared subjects from `labels.lua`; dynamic text and
 confirmation dialogs use the same catalogs. G-code and material identifiers are
 never translated. Firmware-provided raw status/errors retain their original text.
 
+## IFS insertion on AD5X 2
+
+The device-local `[ifs]` override in `local.cfg` uses `status_interval: 1`
+(previously 5 seconds) and `prefeed_speed: 1500` (previously 1200 mm/min).
+The interval controls how often the IFS checks for a new insertion. The speed
+applies to the pre-feed routine, including its backoff. The selector movement,
+distance, sensors and print-time tool change settings retain their existing
+values. The UI installer leaves these per-printer settings alone.
+
 ## Install and return to previous versions
 
 Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory to
@@ -76,14 +85,20 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, saves the current 0.1 plugin/cache/settings
-before upgrading, retains the original full runtime backup, installs the plugin
-and offline cache, enables its existing `gcode`/`moonraker_write` permissions,
-selects the Brasa theme and preserves touch calibration. The network companion
-uses Kiln's existing root-plugin boot-hook mechanism (`S48brasa-ui`); it runs
-outside Klipper and writes only `brasa-ui/network` in Moonraker's database.
+The installer validates printer state, backs up the 0.3 plugin, cache, settings
+and companion, installs the plugin and offline cache, enables its existing
+`gcode`/`moonraker_write` permissions, and preserves touch calibration and the
+light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
+mechanism (`S48brasa-ui`). It publishes `brasa-ui/network` in Moonraker's database
+and applies pending theme choices to the local HelixScreen settings.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.3 snapshot:
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.3.sh
+```
 
 Return to the Brasa 0.2 snapshot, including its theme, preferences and SSID reader:
 
@@ -103,16 +118,19 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The older rollback paths remove the network companion. The 0.2 restoration
-recovers its 0.2 version. All paths restart only HelixScreen. They do not
-reboot or change Klipper, the kernel, Wi-Fi fixes, print profiles or thermal fan
-controller. Settings are restored as a snapshot, so later UI preference changes
-are also undone. Private backups (also copied to the Mac):
+The 0.2 and 0.3 restorations recover their corresponding network companion.
+All UI rollback paths restart HelixScreen and restore UI settings from the
+snapshot. To return the IFS to its previous settings, use the saved
+`local.cfg.before-ifs-prefeed` as a reference for the two `[ifs]` entries, then
+restart Klipper while the printer is idle and cold. Private backups (also copied
+to the Mac):
 
 - `/data/ad5x/backups/brasa-before-20261129/interface.tar`
 - `/data/ad5x/backups/brasa-before-20261129/settings-before-brasa.json`
 - `/data/ad5x/backups/brasa-before-0.2-20261129/interface-0.1.tar`
 - `/data/ad5x/backups/brasa-before-0.3/interface-0.2.tar`
+- `/data/ad5x/backups/brasa-before-0.4/interface-0.3.tar`
+- `/data/ad5x/backups/brasa-before-0.4/local.cfg.before-ifs-prefeed`
 
 Do not publish those archives or printer settings.
 
@@ -123,6 +141,7 @@ From the repository root:
 ```sh
 python3 ui/brasa/tests/check_package.py
 python3 ui/brasa/tests/test_network_bridge.py
+python3 ui/brasa/tests/test_appearance.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 ```
 
@@ -131,7 +150,8 @@ boundary: live slot data, print/IFS guards, confirmation races, selector bounds,
 language persistence/catalog parity, thumbnail path safety, phase history/null
 message clearing, stale SSID heartbeat and disconnect behavior. Structural tests
 check plugin XML/bindings, actual image centering and protected fan isolation.
-Bridge tests verify disconnected/error behavior and the exact read-only nmcli calls.
+Bridge tests verify disconnected/error behavior, the exact read-only nmcli calls,
+and deferred appearance changes during prints or IFS activity.
 
 Hardware validation: actual SSID, preview, progress panel, all IFS selectors,
 persistent PT/EN selection, scrolling filename, swatch draft and rollback to 0.2.

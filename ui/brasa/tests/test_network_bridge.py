@@ -1,10 +1,12 @@
 import importlib.util
 from pathlib import Path
 import subprocess
+import sys
 import unittest
 from unittest.mock import patch
 
 path=Path(__file__).resolve().parents[1]/'bridge/network_status.py'
+sys.path.insert(0,str(path.parent))
 spec=importlib.util.spec_from_file_location('bridge',path)
 bridge=importlib.util.module_from_spec(spec);spec.loader.exec_module(bridge)
 

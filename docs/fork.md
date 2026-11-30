@@ -11,10 +11,11 @@ third-party notices are retained; see [LICENSE](../LICENSE).
 
 ## Changes in this fork
 
-- **Brasa OS UI 0.3.0** provides native Inicial, IFS and Ventoinhas screens
+- **Brasa OS UI 0.4.0** provides native Inicial, IFS and Ventoinhas screens
   on AD5X 2 using the existing HelixScreen XML/Lua plugin API, with live SSID,
-  bounded IFS selectors, file preview/progress and Portuguese/English catalogs. The original
-  menus, executable, OS and credits remain available. Installation and
+  bounded IFS selectors, file preview and phase timeline, and persistent
+  light/dark and Portuguese/English preferences. The original menus, executable,
+  OS and credits remain available. Installation and
   tested rollback are documented in [ui/brasa](../ui/brasa/README.md).
 - Kernel 6.6 patch `0019-rtw88-usb-reuse-rx-transfer-buffers.patch`
   keeps four USB receive buffers allocated for their URBs' lifetimes.

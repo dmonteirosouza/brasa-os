@@ -30,7 +30,7 @@ precisam de impressão real permanecem abertas até esse teste acontecer.
 ## Próximas revisões
 
 - [ ] Avaliação do toque/legibilidade pelo operador durante uso normal.
-- [ ] Integrar o mesmo padrão visual aos demais menus nativos.
+- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4.
 
 ## Revisão 0.3.0
 
@@ -47,3 +47,12 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Validar o comando do slider com a impressora fria e restaurar a velocidade inicial.
 - [x] Guardar e testar retorno à versão 0.2.
 - [ ] Acompanhar uma impressão real para validar todas as transições e os controles de impressão.
+
+## Revisão 0.4.0
+
+- [x] Reduzir na AD5X 2 a consulta de inserção do IFS de 5 s para 1 s e configurar a pré-carga de 1.200 para 1.500 mm/min.
+- [ ] Medir a espera e o puxamento em uma inserção física de filamento.
+- [x] Acrescentar feedback de preparação e pré-carga na tela IFS.
+- [x] Validar Claro e Escuro após a recarga da interface e conferir o acesso ao idioma em Preferências.
+- [x] Aplicar o padrão visual Brasa ao painel de andamento e à tela de preferências.
+- [x] Testar retorno da interface à 0.3 e conferir a cópia do `local.cfg` para retorno independente do IFS.

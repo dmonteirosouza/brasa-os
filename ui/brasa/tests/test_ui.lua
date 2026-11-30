@@ -50,6 +50,9 @@ deliver({ifs={connected=false,loaded_channels={}}},false)
 assert(subjects.empty_slot4:get()==0 and subjects.short_slot4:get()=='4 · --','A missing IFS must not report an empty slot')
 deliver(snapshot,true)
 assert(subjects.empty_slot4:get()==0 and subjects.color4:get()==0xFFFFFF,'Reinsertion must restore the configured color')
+deliver({ifs_materials={slots={['2']={type='PETG',color='#FFFFFF'}}}},false)
+assert(subjects.material1:get()=='Sem tipo' and subjects.slot_state1:get()=='Disponível')
+deliver(snapshot,true)
 assert(subjects.fan_applied:get()=='45%' and subjects.fan_requested:get()=='Solicitado: 90%')
 handlers.select('3');assert(#commands==0,'Selection must not move filament')
 snapshot.print_stats.state='printing';deliver({print_stats={state='printing'}},false)
@@ -79,11 +82,15 @@ for _,timer in ipairs(timers)do if timer[1]==50 then timer[2]()end end
 assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.png' and subjects.has_thumbnail:get()==1)
 -- Preparation messages are actual firmware reports, not a simulated sequence.
 snapshot.print_stats.state='printing';snapshot.print_stats.info.current_layer=0
+snapshot.print_stats.print_duration=180;snapshot.virtual_sdcard.progress=.01
 snapshot.display_status={message='Homing'};deliver(snapshot,true);assert(subjects.stage:get()=='Referenciando eixos')
+assert(not subjects.job_detail:get():find('restantes',1,true),'Preparation cannot provide a layer-based estimate')
 deliver({display_status={message='Bed mesh: print area'}},false);assert(subjects.stage:get()=='Nivelando mesa')
 assert(subjects.step1:get():find('OK') and not subjects.step2:get():find('OK'),'Never mark unobserved heating steps done')
 snapshot.print_stats.info.current_layer=1;deliver({display_status={},print_stats={info={current_layer=1,total_layer=10}}},false)
 assert(subjects.stage:get()=='Imprimindo camadas','Null M117 must clear previous phase')
+deliver({print_stats={print_duration=225,info={current_layer=3,total_layer=10}},virtual_sdcard={progress=.12}},false)
+assert(subjects.job_detail:get():find('~6 min restantes',1,true),'Estimate must exclude time spent preparing')
 local network_timer;for _,timer in ipairs(timers)do if timer[1]==10000 then network_timer=timer[2]end end
 network_timer();assert(subjects.network:get()=='Test Wi-Fi')
 network_timer();network_timer();network_timer();assert(subjects.network:get()=='SSID indisponível','Stale bridge heartbeat must not masquerade as current SSID')

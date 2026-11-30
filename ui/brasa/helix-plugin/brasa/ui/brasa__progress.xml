@@ -2,6 +2,7 @@
 <component>
   <api>
     <prop name="title" type="string" default="Brasa OS" />
+    <prop name="phase_hint" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="16" style_pad_gap="12" flex_flow="row" scrollable="false" style_bg_opa="0" style_border_width="0">
@@ -86,7 +87,7 @@
           <icon src="print" size="xs" variant="secondary" align="left_mid" x="8" clickable="false" />
           <lv_label width="88%" align="left_mid" x="34" bind_text="brasa__step9" style_text_font="#font_small" style_text_color="#text" long_mode="dots" clickable="false" />
         </lv_obj>
-        <lv_label bind_text="brasa__t_phase_hint" style_text_font="#font_xs" style_text_color="#text" clickable="false" width="100%" height="38" long_mode="wrap" scrollable="false" />
+        <lv_label text="$phase_hint" style_text_font="#font_xs" style_text_color="#text" clickable="false" width="100%" height="38" long_mode="wrap" scrollable="false" />
       </ui_card>
     </lv_obj>
   </view>

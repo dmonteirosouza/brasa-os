@@ -4,19 +4,24 @@
     <prop name="materials" type="string" default="" />
     <prop name="temperatures" type="string" default="" />
     <prop name="title" type="string" default="Brasa OS" />
+    <prop name="color" type="string" default=""/>
+    <prop name="edit_hint" type="string" default=""/>
+    <prop name="handling_temp" type="string" default=""/>
+    <prop name="material" type="string" default=""/>
+    <prop name="save" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="16" style_pad_gap="10" flex_flow="column" scrollable="false" style_bg_opa="0" style_border_width="0">
       <lv_label bind_text="brasa__selection" width="100%" height="30" style_text_font="#font_heading" style_text_color="#text" scrollable="false" />
-      <lv_label bind_text="brasa__t_edit_hint" style_text_font="#font_small" style_text_color="#text" clickable="false" width="100%" height="26" scrollable="false" />
+      <lv_label text="$edit_hint" style_text_font="#font_small" style_text_color="#text" clickable="false" width="100%" height="26" scrollable="false" />
       <lv_obj width="100%" height="62" style_pad_all="0" style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
-        <lv_label bind_text="brasa__t_material" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
+        <lv_label text="$material" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
         <lv_dropdown width="360" height="52" options="$materials" bind_value="brasa__material_choice">
           <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__material_changed" />
         </lv_dropdown>
       </lv_obj>
       <lv_obj width="100%" height="62" style_pad_all="0" style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
-        <lv_label bind_text="brasa__t_color" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
+        <lv_label text="$color" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
         <lv_obj x="0" y="0" width="360" height="52" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__palette" />
           <lv_obj x="14" y="13" width="26" height="26" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
@@ -27,11 +32,11 @@
         </lv_obj>
       </lv_obj>
       <lv_obj width="100%" height="62" style_pad_all="0" style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
-        <lv_label bind_text="brasa__t_handling_temp" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
+        <lv_label text="$handling_temp" style_text_font="#font_body" style_text_color="#text" clickable="false" width="250" scrollable="false" />
         <lv_dropdown width="360" height="52" options="$temperatures" bind_value="brasa__temp_choice" />
       </lv_obj>
       <lv_obj width="240" height="48" style_pad_all="0" style_radius="12" style_bg_color="#primary" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label bind_text="brasa__t_save" style_text_font="#font_body" style_text_color="0xFFFFFF" clickable="false" align="center" scrollable="false" />
+        <lv_label text="$save" style_text_font="#font_body" style_text_color="0xFFFFFF" clickable="false" align="center" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__edit_save" />
       </lv_obj>
     </lv_obj>

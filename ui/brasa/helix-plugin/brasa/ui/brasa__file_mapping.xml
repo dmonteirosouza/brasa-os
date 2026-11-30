@@ -1,0 +1,52 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="project" type="string" default=""/>
+    <prop name="slot" type="string" default=""/>
+    <prop name="print" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="16" style_pad_gap="10" flex_flow="column"
+            style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_label width="100%" height="28" style_text_font="#font_small" style_text_color="#text"
+                bind_text="brasa__job_file" long_mode="scroll_circular"/>
+      <ui_card width="100%" height="112" style_pad_all="14" style_radius="14" style_border_color="#border"
+               flex_flow="row" style_pad_gap="14" scrollable="false">
+        <lv_obj width="49%" height="100%" flex_flow="column" style_pad_all="0" style_pad_gap="5"
+                 style_bg_opa="0" style_border_width="0" scrollable="false">
+          <lv_obj width="100%" height="23" flex_flow="row" style_pad_all="0" style_pad_gap="6" style_flex_cross_place="center"
+                   style_bg_opa="0" style_border_width="0" scrollable="false">
+            <lv_obj width="16" height="16" style_radius="8" style_pad_all="0" style_bg_opa="255" style_border_width="1"
+                    style_border_color="#border" clickable="false" scrollable="false">
+              <bind_style_prop prop="bg_color" subject="brasa__job_color"/>
+            </lv_obj>
+            <text_small text="$project"/>
+          </lv_obj>
+          <lv_dropdown width="100%" height="46" bind_options="brasa__job_tools" bind_value="brasa__job_tool">
+            <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__file_tool"/>
+          </lv_dropdown>
+        </lv_obj>
+        <lv_obj width="47%" height="100%" flex_flow="column" style_pad_all="0" style_pad_gap="5"
+                 style_bg_opa="0" style_border_width="0" scrollable="false">
+          <text_small text="$slot" height="23"/>
+          <lv_dropdown width="100%" height="46" bind_options="brasa__job_slots" bind_value="brasa__job_slot">
+            <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__file_slot"/>
+          </lv_dropdown>
+        </lv_obj>
+      </ui_card>
+      <ui_card width="100%" height="120" style_pad_all="14" style_radius="14" style_border_color="#border"
+               scrollable="false">
+        <lv_label width="100%" height="100%" bind_text="brasa__job_summary" style_text_font="#font_small"
+                  style_text_color="#text" long_mode="wrap"/>
+      </ui_card>
+      <lv_obj width="220" height="48" style_pad_all="0" style_radius="10" style_bg_color="#primary"
+              style_bg_opa="255" clickable="true" scrollable="false">
+        <lv_label text="$print" align="center" style_text_font="#font_small" style_text_color="0xFFFFFF" clickable="false"/>
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_start"/>
+        <bind_state_if_eq subject="brasa__job_locked" state="disabled" ref_value="1"/>
+        <style selector="disabled" opa="140"/>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

@@ -32,14 +32,17 @@ for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
 str('current_theme');str('current_language');str('theme_status','')
 int('dark_theme',-1)
 int('phase_index')
+for _,key in ipairs({'file_options','file_page','job_file','job_summary','job_tools','job_slots'}) do str(key) end
+for _,key in ipairs({'file_choice','job_tool','job_slot','job_color','job_locked'}) do int(key) end
 local current_theme
 local status,surface={},nil
-local edit_surface,palette_surface,language_surface,edit_slot
+local edit_surface,palette_surface,language_surface,preferences_surface,edit_slot
 local dragging_fan=false
 local applied_ring=helix.canvas("fan_ring")
 local last_ring_value
 local material_options,color_options,temp_options={},{},{}
 local phase,observed,last_file,last_state=nil,{},nil,nil
+local layer_start_duration,layer_start_progress
 local thumb_file,thumb_request='',0
 local preview_available=false
 local network_state={};local network_heartbeat,network_stale=nil,0
@@ -115,9 +118,20 @@ render=function()
  local file=p.filename or '';S.filename:set(file~='' and file:gsub('.*/','') or T('no_file'))
  local prog=round(((status.virtual_sdcard or {}).progress or 0)*100)
  S.progress:set(ok and prog or 0);S.progress_text:set(ok and (printing and prog..'%' or T(p.state=='complete' and 'done' or 'ready')) or '--')
- local info=p.info or {};local elapsed=round((p.print_duration or 0)/60)
+ local info=p.info or {};local seconds=p.print_duration or 0
+ local elapsed=round(seconds/60)
  local detail=elapsed..' min'
- if printing and prog>0 and prog<100 then detail=detail..' · '..T('remaining',round(elapsed*(100-prog)/prog)) end
+ if file~=last_file or (p.state=='printing' and last_state~='printing' and last_state~='paused') then
+  layer_start_duration,layer_start_progress=nil,nil
+ end
+ if printing and (info.current_layer or 0)>0 then
+  if not layer_start_duration then layer_start_duration,layer_start_progress=seconds,prog end
+  local layer_seconds=seconds-layer_start_duration
+  local layer_progress=prog-layer_start_progress
+  if layer_seconds>=30 and layer_progress>=5 and prog<100 then
+   detail=detail..' · '..T('remaining',round(layer_seconds*(100-prog)/layer_progress/60))
+  end
+ end
  if info.current_layer and info.total_layer then detail=detail..'\n'..T('layers',info.current_layer,info.total_layer) end
  S.job_detail:set(ok and detail or T('waiting'))
  S.job_action:set(T(p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'))
@@ -136,9 +150,10 @@ render=function()
   end
   local empty=presence_known and not present
   local m=material(n)
-  local color=type(m.color)=='string' and m.color:match('^#(%x%x%x%x%x%x)$')
+  local rgb=m.color or (i.colors or {})[n]
+  local color=type(rgb)=='string' and rgb:match('^#(%x%x%x%x%x%x)$')
   S['empty_slot'..n]:set(empty and 1 or 0)
-  S['material'..n]:set(not presence_known and '--' or empty and T('empty_short') or (m.type or T('undefined')))
+  S['material'..n]:set(not presence_known and '--' or empty and T('empty_short') or (m.type or T('material_unset')))
   S['color'..n]:set(presence_known and present and color and tonumber(color,16) or 0x85959D)
   S['color_name'..n]:set(not presence_known and T('no_data') or empty and '—' or color_name(color))
   S['short_slot'..n]:set(n..' · '..S['material'..n]:get())
@@ -188,7 +203,7 @@ render=function()
  if not ok then S.stage:set(T('disconnected'));S.raw_stage:set('') end
  if ok and file~=thumb_file then request_thumbnail(file) end
 end
-local objects={print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,display_status={'message'},extruder={'temperature','target'},heater_bed={'temperature','target'},virtual_sdcard={'progress'},['fan_generic fanM106']={'speed'},['heater_fan heat_fan']={'speed'},['fan_generic pcb_fan']={'speed'}}
+local objects={print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,display_status={'message'},extruder={'temperature','target'},heater_bed={'temperature','target'},virtual_sdcard={'progress','is_active'},['fan_generic fanM106']={'speed'},['heater_fan heat_fan']={'speed'},['fan_generic pcb_fan']={'speed'}}
 refresh=function()
  local r,err=helix.moonraker.query(objects)
  if not r then return false,err end
@@ -220,13 +235,17 @@ request_thumbnail=function(file)
   S.has_thumbnail:set(ready() and preview_available and 1 or 0);S.preview_hint:set(T('no_preview'))
  end)
 end
+local function localized_overlay(component, labels, attrs)
+ for _,key in ipairs(labels) do attrs[key]=T(key) end
+ return helix.ui.overlay('brasa__'..component,attrs)
+end
 local function open()if not surface or not surface:is_open() then surface=helix.ui.overlay('brasa__screen') end end
 helix.ui.on('open',open);helix.ui.on('close',function()if surface then surface:close() end end)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
 helix.ui.on('about',function()helix.ui.confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
-helix.ui.on('progress',function()helix.ui.overlay('brasa__progress',{title=T('preparation')})end)
+helix.ui.on('progress',function()localized_overlay('progress',{'phase_hint'},{title=T('preparation')})end)
 local function update_preferences()
  local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
@@ -265,10 +284,13 @@ helix.ui.on('network',function()
  network()
  helix.ui.overlay('brasa__network',{title=T('network_title'),printer=T('printer_status'),note=T('network_note')})
 end)
-helix.ui.on('preferences',function()
+local function open_preferences()
  update_preferences()
- helix.ui.overlay('brasa__preferences',{title=T('preferences'),note=T('theme_hint')})
-end)
+ preferences_surface=localized_overlay('preferences',{'appearance','language','theme_dark','theme_light'},{
+  title=T('preferences'),note=T('theme_hint'),on_close=function()preferences_surface=nil end
+ })
+end
+helix.ui.on('preferences',open_preferences)
 helix.ui.on('theme',function(mode)
  if mode~='light' and mode~='dark' then return end
  if mode==current_theme then
@@ -281,12 +303,16 @@ helix.ui.on('theme',function(mode)
 end)
 helix.ui.on('language',function()
  local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.language_choice:set(n-1) end end
- language_surface=helix.ui.overlay('brasa__language',{title=T('language'),options=table.concat(opts,'\n')})
+ language_surface=localized_overlay('language',{'apply','select_language'},{title=T('language'),options=table.concat(opts,'\n')})
 end)
 helix.ui.on('language_save',function()
  local locale=registry[S.language_choice:get()+1];if not locale then return end
  helix.settings.set('language',locale.code)
  if language_surface then language_surface:close() end
+ if preferences_surface then
+  preferences_surface:close()
+  helix.timer.after(150,open_preferences)
+ end
 end)
 helix.settings.on_change('language',function(code)
  if not catalogs[code] then return end
@@ -294,19 +320,13 @@ helix.settings.on_change('language',function(code)
  for _,key in ipairs(require('labels')) do S['t_'..key]:set(T(key)) end
  render();network_text();update_preferences()
 end)
+local saved_files=require('files')(S,T,guard,function() return status end,command,color_name)
 helix.ui.on('job',function()
  if not guard(false) then return end
  local p=status.print_stats or {}
- if p.state=='printing' then command('PAUSE') elseif p.state=='paused' then command('RESUME')
- elseif p.filename and p.filename~='' then
-  local filename=p.filename
-  helix.ui.confirm(T('reprint_title'),T('clear_bed',filename),{confirm_text=T('reprint'),on_confirm=function()
-   if not guard(false) then return end
-   local st=(status.print_stats or {}).state
-   if st=='printing' or st=='paused' then helix.ui.toast(T('already_printing'),'warning');return end
-   local ok,err=helix.moonraker.call('printer.print.start',{filename=filename});if not ok then helix.ui.toast(tostring(err),'error') end
-  end})
- end
+ if p.state=='printing' then command('PAUSE')
+ elseif p.state=='paused' then command('RESUME')
+ elseif p.filename and p.filename~='' then saved_files.choose(p.filename) end
 end)
 helix.ui.on('cancel',function()
  helix.ui.confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),on_confirm=function()
@@ -361,7 +381,7 @@ helix.ui.on('edit',function()
  for n=180,300,5 do temp_options[#temp_options+1]=n;temps[#temps+1]=n..'°C';if m.temp and round(m.temp)==n then temp_index=#temps-1 end end
  if m.temp and temp_index==0 and m.temp>=150 and m.temp<=350 then temp_options[#temp_options+1]=round(m.temp);temps[#temps+1]=round(m.temp)..'°C';temp_index=#temps-1 end
  S.temp_choice:set(temp_index)
- edit_surface=helix.ui.overlay('brasa__edit',{title=T('edit_ifs'),materials=table.concat(types,'\n'),temperatures=table.concat(temps,'\n')})
+ edit_surface=localized_overlay('edit',{'color','edit_hint','handling_temp','material','save'},{title=T('edit_ifs'),materials=table.concat(types,'\n'),temperatures=table.concat(temps,'\n')})
 end)
 helix.ui.on('palette',function()
  local attrs={title=T('color'),current_color=T('current_color')}

@@ -30,6 +30,11 @@
         <icon src="fan" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
         <lv_label x="0" y="39" width="64" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_fans" style_text_align="center" />
       </lv_obj>
+      <lv_obj x="4" y="282" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__files" />
+        <icon src="folder" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+        <lv_label x="0" y="39" width="64" height="19" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_file_title" style_text_align="center" long_mode="dots"/>
+      </lv_obj>
       <lv_obj x="4" y="355" width="64" height="58" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#screen_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__close" />
         <icon src="cog_outline" x="0" y="7" size="sm" variant="secondary" clickable="false" align="top_mid" />
@@ -230,8 +235,8 @@
             <icon src="filament_outline" x="0" y="0" size="xs" variant="secondary" clickable="false" align="center" />
           </lv_obj>
         </lv_obj>
-        <lv_label x="6" y="123" width="151" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material1" style_text_align="center" long_mode="dots" />
-        <lv_label x="6" y="160" width="151" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name1" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="123" width="151" height="34" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material1" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="160" width="151" height="24" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name1" style_text_align="center" long_mode="dots" />
         <lv_label x="6" y="189" width="151" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__slot_state1" style_text_align="center" long_mode="dots" />
       </lv_obj>
       <lv_obj x="177" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
@@ -254,8 +259,8 @@
             <icon src="filament_outline" x="0" y="0" size="xs" variant="secondary" clickable="false" align="center" />
           </lv_obj>
         </lv_obj>
-        <lv_label x="6" y="123" width="151" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material2" style_text_align="center" long_mode="dots" />
-        <lv_label x="6" y="160" width="151" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name2" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="123" width="151" height="34" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material2" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="160" width="151" height="24" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name2" style_text_align="center" long_mode="dots" />
         <lv_label x="6" y="189" width="151" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__slot_state2" style_text_align="center" long_mode="dots" />
       </lv_obj>
       <lv_obj x="354" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
@@ -278,8 +283,8 @@
             <icon src="filament_outline" x="0" y="0" size="xs" variant="secondary" clickable="false" align="center" />
           </lv_obj>
         </lv_obj>
-        <lv_label x="6" y="123" width="151" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material3" style_text_align="center" long_mode="dots" />
-        <lv_label x="6" y="160" width="151" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name3" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="123" width="151" height="34" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material3" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="160" width="151" height="24" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name3" style_text_align="center" long_mode="dots" />
         <lv_label x="6" y="189" width="151" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__slot_state3" style_text_align="center" long_mode="dots" />
       </lv_obj>
       <lv_obj x="531" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
@@ -302,8 +307,8 @@
             <icon src="filament_outline" x="0" y="0" size="xs" variant="secondary" clickable="false" align="center" />
           </lv_obj>
         </lv_obj>
-        <lv_label x="6" y="123" width="151" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material4" style_text_align="center" long_mode="dots" />
-        <lv_label x="6" y="160" width="151" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name4" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="123" width="151" height="34" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material4" style_text_align="center" long_mode="dots" />
+        <lv_label x="6" y="160" width="151" height="24" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name4" style_text_align="center" long_mode="dots" />
         <lv_label x="6" y="189" width="151" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__slot_state4" style_text_align="center" long_mode="dots" />
       </lv_obj>
       <lv_obj x="0" y="279" width="696" height="105" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="false" style_bg_color="#card_bg" style_border_color="#border">

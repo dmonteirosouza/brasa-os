@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-29. `[x]` significa implementado e conferido; etapas que
+Atualizado em 2026-11-30. `[x]` significa implementado e conferido; etapas que
 precisam de impressão real permanecem abertas até esse teste acontecer.
 
 ## Base 0.1.0 concluída
@@ -25,12 +25,12 @@ precisam de impressão real permanecem abertas até esse teste acontecer.
 - [x] Fazer backup da versão 0.1.0 antes de atualizar a AD5X 2.
 - [x] Instalar e conferir navegação, miniatura, SSID e troca de idioma na AD5X 2.
 - [x] Conferir rollback e documentar como voltar à versão 0.1.0 ou à interface original.
-- [ ] Validar as etapas acompanhando uma impressão real (não iniciar sem solicitação).
+- [x] Validar as etapas em impressão real autorizada na revisão 0.6.
 
 ## Próximas revisões
 
 - [ ] Avaliação do toque/legibilidade pelo operador durante uso normal.
-- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4, e Conexão na 0.5.
+- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4, Conexão na 0.5 e Arquivos na 0.6.
 
 ## Revisão 0.3.0
 
@@ -46,7 +46,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir na AD5X 2 o acesso às funções nativas pelo botão Mais.
 - [x] Validar o comando do slider com a impressora fria e restaurar a velocidade inicial.
 - [x] Guardar e testar retorno à versão 0.2.
-- [ ] Acompanhar uma impressão real para validar todas as transições e os controles de impressão.
+- [x] Acompanhar uma impressão real para validar as transições, Pausar e Continuar na revisão 0.6.
 
 ## Revisão 0.4.0
 
@@ -63,4 +63,19 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Diferenciar o slot vazio com um cartão âmbar, círculo cinza e texto “Vazio” na Inicial e no IFS.
 - [x] Conferir em teste a transição vazio/ocupado, a cor cadastrada e a distinção entre vazio e IFS desconectado.
 - [x] Revisar o painel de Conexão com SSID, IPv4 e estado ao vivo e conferir na AD5X 2.
-- [ ] Medir uma inserção física com a nova velocidade e conferir as cores dos slots no painel.
+- [x] Conferir as cores dos slots no painel com um slot fisicamente vazio.
+- [ ] Medir o tempo de uma inserção física. O operador já testou a pré-carga, sem cronometragem.
+
+## Revisão 0.6.0
+
+- [x] Reservar uma linha por informação no cartão IFS e distinguir slot presente sem tipo cadastrado.
+- [x] Conferir no painel da AD5X 2 PLA branco no slot 1, PETG preto no slot 2 e o cartão vazio do slot 4.
+- [x] Atualizar o agente do Orca para ler a presença diretamente do IFS e conferir A1 no seletor.
+- [x] Listar os G-code salvos e oferecer mapeamento por cor do projeto e material do slot.
+- [x] Guardar e verificar a cópia da interface 0.5.
+- [x] Iniciar pelo Brasa o G-code PETG salvo e conferir miniatura e aquecimento da mesa e do bico.
+- [x] Conferir a purga, estabilização, altura Z, limpeza, nivelamento e camadas.
+- [x] Confirmar Pausar e Continuar na camada 3 da impressão PETG.
+- [x] Confirmar o encerramento do teste PETG no slot 2, com 25 de 25 camadas e estado concluído.
+- [x] Corrigir a estimativa durante o preparo e testar o cálculo a partir das camadas.
+- [ ] Validar em impressão real a troca entre duas cores com slots escolhidos na tela Arquivos.

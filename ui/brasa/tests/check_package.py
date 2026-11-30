@@ -2,7 +2,7 @@ import json,re,xml.etree.ElementTree as E
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]/'helix-plugin/brasa'
 x=json.loads((p/'manifest.json').read_text());assert x['id']=='brasa'
-lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua))|{'load','eject'}
+lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua+' '+(p/'files.lua').read_text()))|{'load','eject'}
 assert any(s.get('callback')=='brasa__open' for s in x['settings'])
 for f in (p/'ui').glob('*.xml'):
  for e in E.parse(f).iter():
@@ -19,4 +19,9 @@ assert 'verify_heater' not in lua
 r=E.parse(p/'ui/brasa__screen.xml')
 logo=next(e for e in r.iter('lv_image') if e.get('bind_src')=='brasa__logo')
 assert logo.get('align')=='center' and not logo.get('x') and not logo.get('y')
+labels={e.get('bind_text'): e for e in r.iter('lv_label')}
+for slot in range(1, 5):
+ material=labels[f'brasa__material{slot}']
+ state=labels[f'brasa__slot_state{slot}']
+ assert int(material.get('y'))+int(material.get('height'))<int(state.get('y'))
 print('PASS: native XML, owned bindings, handlers, bounded IFS editors, centered image, protected fans')

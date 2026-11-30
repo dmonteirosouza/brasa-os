@@ -1,4 +1,4 @@
-# Brasa OS UI 0.5.0 — AD5X 2
+# Brasa OS UI 0.6.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -26,6 +26,11 @@ Home and wraps in job details. The native interface remains accessible through
   Heating is refined using actual heater targets/readings. Layer information
   identifies printing after preparation. The timeline highlights the current
   step and marks completion for observed steps.
+- **Arquivos / Files** lets you select a saved Kiln G-code, review each used tool's
+  material and project color, and choose a loaded slot of the same material.
+  Confirm the file and assignments before starting. Reprint uses the same
+  review. The file stays intact. More → Files opens the original library for
+  archives and files with their own filament routing or unsupported start macros.
 - **IFS:** real loaded/available slots; selection never moves filament. Load/eject
   require confirmation and fresh idle checks. Material, named color palette and
   handling temperature are bounded choices saved together. The color picker uses
@@ -34,7 +39,8 @@ Home and wraps in job details. The native interface remains accessible through
   the temperature choice to Automatic. Editing metadata does not heat/move.
   Empty slots use an amber card and gray swatch on Home and IFS. Connected
   slot readings drive this display, and the saved filament details remain available
-  in the editor. The configured color returns when the slot detects filament.
+  in the editor. The configured color returns when the slot detects filament,
+  with a separate single-line label for a present spool without a material type.
   The IFS screen shows when a slot is being selected or pre-fed after insertion.
 - **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
   an applied-speed ring, a requested-speed slider that sends on release, and
@@ -89,14 +95,22 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.4 plugin, cache, settings
+The installer validates printer state, backs up the 0.5 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
 mechanism (`S48brasa-ui`). It publishes `brasa-ui/network` in Moonraker's database
-and applies pending theme choices to the local HelixScreen settings.
+and applies pending theme choices to the local HelixScreen settings. It reads
+requested on-printer G-code files in a worker and returns the used tools through
+the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.5 snapshot:
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.5.sh
+```
 
 Return to the Brasa 0.4 snapshot:
 
@@ -128,7 +142,7 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2, 0.3 and 0.4 restorations recover their corresponding network companion.
+The 0.2 through 0.5 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
 snapshot. To return the IFS to its previous settings, use the saved
 `local.cfg.before-ifs-prefeed` as a reference for the two `[ifs]` entries, then
@@ -143,6 +157,7 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.4/local.cfg.before-ifs-prefeed`
 - `/data/ad5x/backups/brasa-before-0.5/interface-0.4.tar`
 - `/data/ad5x/backups/brasa-before-0.5/local.cfg.before-ifs-prefeed`
+- `/data/ad5x/backups/brasa-before-0.6/interface-0.5.tar`
 
 Do not publish those archives or printer settings.
 
@@ -154,7 +169,9 @@ From the repository root:
 python3 ui/brasa/tests/check_package.py
 python3 ui/brasa/tests/test_network_bridge.py
 python3 ui/brasa/tests/test_appearance.py
+python3 ui/brasa/tests/test_file_tools.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 ```
 
 Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker

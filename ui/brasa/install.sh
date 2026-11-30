@@ -57,9 +57,26 @@ if [ ! -s "$LAST/interface-0.4.tar" ] &&
  mv "$LAST/interface-0.4.tar.new" "$LAST/interface-0.4.tar"
  sha256sum "$LAST/interface-0.4.tar" > "$LAST/interface-0.4.sha256"
 fi
+LATEST=$D/backups/brasa-before-0.6
+mkdir -p "$LATEST"
+chmod 700 "$LATEST"
+if [ ! -s "$LATEST/interface-0.5.tar" ] &&
+   [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.5.0")' \
+    "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ (umask 077; tar -cf "$LATEST/interface-0.5.tar.new" -C "$D" \
+    helixscreen/config printer_data/config/helixscreen/plugins/brasa \
+    helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+ mv "$LATEST/interface-0.5.tar.new" "$LATEST/interface-0.5.tar"
+ sha256sum "$LATEST/interface-0.5.tar" > "$LATEST/interface-0.5.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
+ if [ -s "$LATEST/interface-0.5.tar" ]; then
+  sh "$HERE/restore-0.5.sh" --already-stopped
+  return
+ fi
  if [ -s "$LAST/interface-0.4.tar" ]; then
   sh "$HERE/restore-0.4.sh" --already-stopped
   return
@@ -103,7 +120,7 @@ mkdir -p "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d"
 if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
  sh "$D/plugins-root/init.d/S48brasa-ui" stop
 fi
-cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$D/plugins-root/brasa-ui/"
+cp "$HERE/bridge/network_status.py" "$HERE/bridge/appearance.py" "$HERE/bridge/file_tools.py" "$D/plugins-root/brasa-ui/"
 cp "$HERE/bridge/S48brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
 chown -R root:root "$D/plugins-root/brasa-ui"
 chown root:root "$D/plugins-root/init.d/S48brasa-ui"
@@ -113,4 +130,4 @@ python3 "$HERE/configure.py"
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Previous version: sh $HERE/restore-0.4.sh"
+echo "Brasa installed. Previous version: sh $HERE/restore-0.5.sh"

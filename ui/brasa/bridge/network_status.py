@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
 """Network metadata and a local appearance request handler for Brasa UI.
 
-Only its own Moonraker database key is published. No passwords or saved profiles
-are enumerated. Runs independently from Klipper's real-time process.
+Publishes network and saved-file information in Brasa's database namespace.
+Runs independently from Klipper's real-time process.
 """
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor
 import subprocess
 import time
 import urllib.request
 
 from appearance import apply_pending
+from file_tools import scan
 
 API = 'http://127.0.0.1:7125'
 
@@ -32,19 +34,50 @@ def read_network():
         result['unavailable'] = True
     return result
 
-def publish(value):
-    body = json.dumps({'namespace': 'brasa-ui', 'key': 'network', 'value': value}).encode()
+def publish(value, key='network'):
+    body = json.dumps({'namespace': 'brasa-ui', 'key': key, 'value': value}).encode()
     request = urllib.request.Request(API + '/server/database/item', data=body,
                                      headers={'Content-Type': 'application/json'}, method='POST')
     with urllib.request.urlopen(request, timeout=4) as response:
         response.read(4096)
 
+def file_requests(pool):
+    last, pending, job = None, None, None
+    while True:
+        try:
+            if pending is not None:
+                if pending.done():
+                    try:
+                        result = pending.result()
+                    except OSError:
+                        result = {'error': 'file'}
+                    except ValueError as error:
+                        result = {'error': str(error)}
+                    publish({**job, **result}, key='file_plan')
+                    pending = None
+                yield
+                continue
+            url = API + '/server/database/item?namespace=brasa-ui&key=file_request'
+            with urllib.request.urlopen(url, timeout=2) as response:
+                value = json.load(response)['result']['value']
+            if isinstance(value, dict) and value != last:
+                last = value
+                if isinstance(value.get('nonce'), int) and isinstance(value.get('filename'), str):
+                    job = {'nonce': value['nonce'], 'filename': value['filename']}
+                    pending = pool.submit(scan, job['filename'])
+        except (OSError, ValueError, KeyError):
+            pass
+        yield
+
 def main():
     log = logging.getLogger(__name__)
     next_network = 0
     last_mode = None
+    pool = ThreadPoolExecutor(max_workers=1)
+    requests = file_requests(pool)
     while True:
         try:
+            next(requests)
             mode = apply_pending()
             now = time.monotonic()
             if now >= next_network or mode != last_mode:

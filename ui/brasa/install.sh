@@ -44,9 +44,26 @@ if [ ! -s "$PREVIOUS/interface-0.3.tar" ] &&
  mv "$PREVIOUS/interface-0.3.tar.new" "$PREVIOUS/interface-0.3.tar"
  sha256sum "$PREVIOUS/interface-0.3.tar" > "$PREVIOUS/interface-0.3.sha256"
 fi
+LAST=$D/backups/brasa-before-0.5
+mkdir -p "$LAST"
+chmod 700 "$LAST"
+if [ ! -s "$LAST/interface-0.4.tar" ] &&
+   [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.4.0")' \
+    "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ (umask 077; tar -cf "$LAST/interface-0.4.tar.new" -C "$D" \
+    helixscreen/config printer_data/config/helixscreen/plugins/brasa \
+    helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+ mv "$LAST/interface-0.4.tar.new" "$LAST/interface-0.4.tar"
+ sha256sum "$LAST/interface-0.4.tar" > "$LAST/interface-0.4.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
+ if [ -s "$LAST/interface-0.4.tar" ]; then
+  sh "$HERE/restore-0.4.sh" --already-stopped
+  return
+ fi
  if [ -s "$PREVIOUS/interface-0.3.tar" ]; then
   sh "$HERE/restore-0.3.sh" --already-stopped
   return
@@ -96,4 +113,4 @@ python3 "$HERE/configure.py"
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Rollback: sh $HERE/rollback.sh"
+echo "Brasa installed. Previous version: sh $HERE/restore-0.4.sh"

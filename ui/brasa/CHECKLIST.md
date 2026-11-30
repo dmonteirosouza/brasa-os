@@ -30,7 +30,7 @@ precisam de impressão real permanecem abertas até esse teste acontecer.
 ## Próximas revisões
 
 - [ ] Avaliação do toque/legibilidade pelo operador durante uso normal.
-- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4.
+- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4, e Conexão na 0.5.
 
 ## Revisão 0.3.0
 
@@ -56,3 +56,11 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Validar Claro e Escuro após a recarga da interface e conferir o acesso ao idioma em Preferências.
 - [x] Aplicar o padrão visual Brasa ao painel de andamento e à tela de preferências.
 - [x] Testar retorno da interface à 0.3 e conferir a cópia do `local.cfg` para retorno independente do IFS.
+
+## Revisão 0.5.0
+
+- [x] Configurar e conferir na AD5X 2 a consulta a cada 0,5 s e a pré-carga a 1.800 mm/min.
+- [x] Diferenciar o slot vazio com um cartão âmbar, círculo cinza e texto “Vazio” na Inicial e no IFS.
+- [x] Conferir em teste a transição vazio/ocupado, a cor cadastrada e a distinção entre vazio e IFS desconectado.
+- [x] Revisar o painel de Conexão com SSID, IPv4 e estado ao vivo e conferir na AD5X 2.
+- [ ] Medir uma inserção física com a nova velocidade e conferir as cores dos slots no painel.

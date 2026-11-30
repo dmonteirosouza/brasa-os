@@ -136,6 +136,9 @@
         </lv_obj>
         <lv_obj x="12" y="53" width="122" height="80" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#screen_bg" style_border_color="#border">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:1" />
+          <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#warning">
+            <bind_flag_if_not_eq subject="brasa__empty_slot1" flag="hidden" ref_value="1" />
+          </lv_obj>
           <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="31" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="1" />
           </lv_obj>
@@ -150,6 +153,9 @@
         </lv_obj>
         <lv_obj x="140" y="53" width="122" height="80" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#screen_bg" style_border_color="#border">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:2" />
+          <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#warning">
+            <bind_flag_if_not_eq subject="brasa__empty_slot2" flag="hidden" ref_value="1" />
+          </lv_obj>
           <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="31" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="2" />
           </lv_obj>
@@ -164,6 +170,9 @@
         </lv_obj>
         <lv_obj x="12" y="141" width="122" height="80" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#screen_bg" style_border_color="#border">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:3" />
+          <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#warning">
+            <bind_flag_if_not_eq subject="brasa__empty_slot3" flag="hidden" ref_value="1" />
+          </lv_obj>
           <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="31" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="3" />
           </lv_obj>
@@ -178,6 +187,9 @@
         </lv_obj>
         <lv_obj x="140" y="141" width="122" height="80" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#screen_bg" style_border_color="#border">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:4" />
+          <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#warning">
+            <bind_flag_if_not_eq subject="brasa__empty_slot4" flag="hidden" ref_value="1" />
+          </lv_obj>
           <lv_obj x="0" y="0" width="120" height="78" style_pad_all="0" style_bg_opa="31" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="4" />
           </lv_obj>
@@ -200,6 +212,9 @@
       <lv_label x="373" y="10" width="323" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__ifs_state" style_text_align="right" long_mode="dots" />
       <lv_obj x="0" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:1" />
+        <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="13" scrollable="false" clickable="false" style_bg_color="#warning">
+          <bind_flag_if_not_eq subject="brasa__empty_slot1" flag="hidden" ref_value="1" />
+        </lv_obj>
         <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="29" style_border_width="1" style_radius="13" scrollable="false" clickable="false" style_bg_color="#primary" style_border_color="#primary">
           <bind_flag_if_not_eq subject="brasa__selected_slot" flag="hidden" ref_value="1" />
         </lv_obj>
@@ -221,6 +236,9 @@
       </lv_obj>
       <lv_obj x="177" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:2" />
+        <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="13" scrollable="false" clickable="false" style_bg_color="#warning">
+          <bind_flag_if_not_eq subject="brasa__empty_slot2" flag="hidden" ref_value="1" />
+        </lv_obj>
         <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="29" style_border_width="1" style_radius="13" scrollable="false" clickable="false" style_bg_color="#primary" style_border_color="#primary">
           <bind_flag_if_not_eq subject="brasa__selected_slot" flag="hidden" ref_value="2" />
         </lv_obj>
@@ -242,6 +260,9 @@
       </lv_obj>
       <lv_obj x="354" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:3" />
+        <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="13" scrollable="false" clickable="false" style_bg_color="#warning">
+          <bind_flag_if_not_eq subject="brasa__empty_slot3" flag="hidden" ref_value="1" />
+        </lv_obj>
         <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="29" style_border_width="1" style_radius="13" scrollable="false" clickable="false" style_bg_color="#primary" style_border_color="#primary">
           <bind_flag_if_not_eq subject="brasa__selected_slot" flag="hidden" ref_value="3" />
         </lv_obj>
@@ -263,6 +284,9 @@
       </lv_obj>
       <lv_obj x="531" y="47" width="165" height="218" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="14" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:4" />
+        <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="46" style_border_width="0" style_radius="13" scrollable="false" clickable="false" style_bg_color="#warning">
+          <bind_flag_if_not_eq subject="brasa__empty_slot4" flag="hidden" ref_value="1" />
+        </lv_obj>
         <lv_obj x="0" y="0" width="163" height="216" style_pad_all="0" style_bg_opa="29" style_border_width="1" style_radius="13" scrollable="false" clickable="false" style_bg_color="#primary" style_border_color="#primary">
           <bind_flag_if_not_eq subject="brasa__selected_slot" flag="hidden" ref_value="4" />
         </lv_obj>

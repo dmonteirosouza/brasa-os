@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Brasa OS 0.4: native HelixScreen XML/Lua. Rendering never heats or moves.
+-- Brasa OS: native HelixScreen XML/Lua. Rendering never heats or moves.
 local model = require('model')
 local registry = require('locales.index')
 local catalogs = {}
@@ -13,19 +13,20 @@ end
 local S={}
 local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
 local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
-for _,k in ipairs({'state_text','network','network_detail','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','adaptive_text','hotend_fan','pcb_fan','stage','raw_stage','thumbnail','preview_hint'}) do str(k) end
+for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','raw_stage','thumbnail','preview_hint'}) do str(k) end
 for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
 S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
 for i=1,4 do
  str('material'..i);str('slot_state'..i);str('color_name'..i);str('short_slot'..i)
  int('color'..i,0x808080)
+ int('empty_slot'..i)
 end
 for _,key in ipairs({'nozzle_state','bed_state','job_material','fan_nozzle','fan_draft_text',
                       'adaptive_badge','edit_color_name'}) do str(key) end
 for _,key in ipairs({'loaded_slot','printing_job','fan_draft','fan_locked','adaptive_on',
                       'adaptive_locked','edit_color_value','custom_color_value','has_custom_color'}) do int(key) end
 for i=1,#model.steps do str('step'..i) end
-int('state_color',0x70d5a1);int('network_color',0xa5bac4)
+int('state_color',0x70d5a1)
 str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
 for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
 str('current_theme');str('current_language');str('theme_status','')
@@ -127,14 +128,21 @@ render=function()
  local active_material=loaded_slot>0 and material(loaded_slot).type
  S.job_material:set(printing and active_material and T('job_material',active_material,loaded_slot) or '')
  local selected=S.selected_slot:get()
+ local presence_known=ok and i.connected==true and type(i.loaded_channels)=='table'
  for n=1,4 do
-  local m=material(n);S['material'..n]:set(ok and (m.type or T('undefined')) or '--')
+  local present=false
+  for _,c in ipairs(i.loaded_channels or {}) do
+   if c==n then present=true;break end
+  end
+  local empty=presence_known and not present
+  local m=material(n)
   local color=type(m.color)=='string' and m.color:match('^#(%x%x%x%x%x%x)$')
-  S['color'..n]:set(ok and color and tonumber(color,16) or 0x808080)
-  S['color_name'..n]:set(ok and color_name(color) or T('no_data'))
+  S['empty_slot'..n]:set(empty and 1 or 0)
+  S['material'..n]:set(not presence_known and '--' or empty and T('empty_short') or (m.type or T('undefined')))
+  S['color'..n]:set(presence_known and present and color and tonumber(color,16) or 0x85959D)
+  S['color_name'..n]:set(not presence_known and T('no_data') or empty and '—' or color_name(color))
   S['short_slot'..n]:set(n..' · '..S['material'..n]:get())
-  local present=false;for _,c in ipairs(i.loaded_channels or {}) do if c==n then present=true end end
-  S['slot_state'..n]:set(T(not ok and 'no_data' or i.channel==n and 'loaded' or present and 'available' or 'empty'))
+  S['slot_state'..n]:set(T(not presence_known and 'no_data' or empty and 'empty' or i.channel==n and 'loaded' or 'available'))
  end
  local ifs_state
  if not ok then
@@ -172,7 +180,6 @@ render=function()
  local reason='thermal_'..(tf.reason or 'inactive')
  if not catalogs.en[reason] then reason='thermal_active' end
  S.fan_reason:set(T(not ok and 'controls_offline' or reason))
- S.adaptive_text:set(T(tf.enabled==true and 'adaptive_on' or tf.enabled==false and 'adaptive_off' or 'adaptive_missing'))
  S.hotend_fan:set(ok and pct((status['heater_fan heat_fan'] or {}).speed) or '--%')
  S.pcb_fan:set(ok and pct((status['fan_generic pcb_fan'] or {}).speed) or '--%')
  S.preview_hint:set(T(preview_available and 'preparation' or 'no_preview'))
@@ -234,8 +241,8 @@ local function network_text()
  local ip=n.ip or '--'
  local ssid=n.ssid or ''
  S.network:set(not connected and T('network_offline') or n.wifi and (ssid~='' and ssid or T('ssid_unknown')) or n.ethernet and T('ethernet') or T('no_address'))
- S.network_detail:set(not connected and 'Moonraker' or n.wifi and T('wifi_connected') or n.ethernet and ip or T('network_offline'))
- S.network_color:set(not connected and 0xff9197 or (n.wifi or n.ethernet) and 0x70d5a1 or 0xecaa73)
+ S.network_detail:set(not connected and 'Moonraker' or n.wifi and T('wifi_connected') or n.ethernet and T('connected') or T('no_address'))
+ S.network_ip:set(connected and ip or '--')
 end
 network=function()
  if not helix.printer.get('connected') then network_state={};network_text();return end
@@ -255,7 +262,8 @@ network=function()
  update_preferences()
 end
 helix.ui.on('network',function()
- network();helix.ui.confirm(T('network_title'),T('network_info',S.network:get(),network_state.ip or '--',T(helix.printer.get('connected') and 'connected' or 'network_offline'),tostring(helix.printer.get('klippy_state') or '--')),{confirm_text=T('close')})
+ network()
+ helix.ui.overlay('brasa__network',{title=T('network_title'),printer=T('printer_status'),note=T('network_note')})
 end)
 helix.ui.on('preferences',function()
  update_preferences()

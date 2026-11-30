@@ -1,7 +1,7 @@
 local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
 package.path=root..'/?.lua;'..package.path
 local events,commands,requests={}, {}, {}
-local confirmation
+local confirmation,fail_rpc,refresh_state,refresh_action
 local s={
  print_stats={state='complete'},ifs={busy=false},virtual_sdcard={is_active=false},
  toolhead={homed_axes='xyz',position={100,100,10},axis_minimum={-20,-20,-10},axis_maximum={225,232,230}},
@@ -17,7 +17,7 @@ local drawn,progress_width={}
 local canvas={
  rect=function(_,_,y,w)if y==79 or y==105 then progress_width=w end end,
  circle=function()end,line=function()end,
- text=function(_,_,_,value)drawn[value]=true end,
+ text=function(_,_,_,value,opts)drawn[value]=opts.color end,
  clear=function()drawn={};progress_width=nil end,
  commit=function()end,
 }
@@ -35,12 +35,18 @@ helix={
  moonraker={call=function(method,parameters)
   assert(method=='printer.ad5x_setup.control')
   requests[#requests+1]=parameters
-  return {}
+  if not fail_rpc then return {} end
  end},
 }
 local locale=require('locales.pt')
 local function T(k,...)return select('#',...)>0 and locale[k]:format(...) or locale[k]end
-local refresh=require('maintenance')(T,function()return ready end,function()return ready end,
+local refresh=require('maintenance')(T,function()return ready end,function()
+ if refresh_state then s.ad5x_setup=refresh_state;refresh_state=nil end
+ local action=refresh_action
+ refresh_action=nil
+ if action then action() end
+ return ready
+end,
  function()return s end,function(gcode)commands[#commands+1]=gcode;return true end)
 events.motion()
 assert(open=='brasa__motion' and #commands==0)
@@ -90,8 +96,8 @@ confirmation()
 assert(requests[3].step=='finish')
 s.ad5x_setup={state='waiting_user',step='zoffset',action='printing_patch',zoffset=.1}
 refresh()
-assert(drawn['- 0,01 mm'] and drawn['+ 0,01 mm'] and not drawn['Altura Z atual 0,100 mm. Confira a amostra.'])
-assert(not drawn['Confirmar altura'])
+assert(drawn['- 0,01 mm'] and drawn['+ 0,01 mm'])
+assert(not drawn['Confirmar Z'] and not drawn['Nova amostra'])
 events.cal_primary()
 assert(#requests==3,'The offset cannot be accepted while the sample is printing')
 events.cal_left('down')
@@ -126,9 +132,9 @@ confirmation()
 assert(#requests==6 and requests[6].step=='pid')
 refresh()
 assert(#timers==0,'An older completed PID must not advance the routine')
-local function status(step,state,stamp,action,prompt)
+local function status(step,state,stamp,action,prompt,sample,offset)
  s.ad5x_setup={step=step,state=state,step_started=stamp,progress=state=='done' and 1 or .5,
-              pending_save=true,action=action,prompt=prompt}
+              pending_save=true,action=action,prompt=prompt,action_arg=sample,zoffset=offset}
  refresh()
 end
 status('pid','running',5,'pid_bed')
@@ -152,17 +158,37 @@ status('shaper','running',7,'shaper_x')
 status('shaper','done',7)
 timers[3].fire()
 assert(requests[9].step=='zoffset')
-status('zoffset','waiting_user',8,'waiting')
-events.cal_primary()
-assert(requests[10].action=='accept')
-status('zoffset','waiting_user',8,'waiting','clear_bed')
-events.cal_primary()
+status('zoffset','waiting_user',8,'printing_patch',nil,1,.1)
+status('zoffset','waiting_user',8,'waiting',nil,0,.08)
+assert(drawn['Amostra 1 · Z atual 0,080 mm. Confira a primeira camada.'] and drawn['Nova amostra']=='text')
+refresh_action=function()events.cal_primary('left')end
+events.cal_primary('left')
+assert(requests[10].step=='zoffset' and requests[10].action=='start')
+assert(#requests==10,'A second tap during the asynchronous status check must not submit a repeat')
+assert(drawn['Preparando outra amostra…'] and drawn['Confirmar Z']=='text_muted')
+events.cal_primary('left')
+events.cal_primary('right')
+events.cal_left('down')
+assert(#requests==10,'Only one repeat can be sent while waiting for the printer')
+status('zoffset','waiting_user',8,'printing_patch',nil,2,.08)
+assert(drawn['Imprimindo amostra 2 · Z 0,080 mm'] and not drawn['Confirmar Z'])
+status('zoffset','waiting_user',8,'waiting',nil,0,.08)
+events.cal_primary('right')
 assert(requests[11].action=='accept')
+events.cal_left('down')
+events.cal_primary('left')
+assert(#requests==11,'Accepting the offset must lock adjustments and reprints')
+status('zoffset','waiting_user',8,'waiting','clear_bed')
+assert(drawn['Retire as amostras da mesa.'] and drawn['Mesa limpa'])
+events.cal_primary('right')
+assert(#requests==11,'A second tap on Accept Z must not confirm cleanup')
+events.cal_primary('left')
+assert(requests[12].action=='accept')
 status('zoffset','done',8)
-assert(#requests==11 and drawn['Concluída · 100%'],'Finishing the routine must not save or restart on its own')
+assert(#requests==12 and drawn['Concluída · 100%'],'Finishing the routine must not save or restart on its own')
 events.cal_primary()
 confirmation()
-assert(requests[12].step=='finish')
+assert(requests[13].step=='finish')
 
 surfaces.brasa__cal_run.on_close()
 status('finish','done',9)
@@ -170,5 +196,48 @@ events.cal_start('full')
 confirmation()
 status('pid','running',10,'pid_nozzle')
 status('pid','failed',10)
-assert(#timers==3 and #requests==13,'A failed calibration must never start the next step')
-print('PASS: motion guards, complete calibration order, live timeline, pause, failure, Z prompts and explicit save')
+assert(#timers==3 and #requests==14,'A failed calibration must never start the next step')
+
+surfaces.brasa__cal_run.on_close()
+events.cal_start('zoffset')
+confirmation()
+assert(requests[15].step=='zoffset')
+status('zoffset','waiting_user',11,'waiting',nil,0,.08)
+events.cal_primary('left')
+assert(#requests==15 and drawn['Nova amostra']=='text_muted',
+       'Do not repeat after attaching mid-run with no known patch position')
+status('zoffset','waiting_user',11,'printing_patch',nil,4,.08)
+status('zoffset','waiting_user',11,'waiting',nil,0,.08)
+fail_rpc=true
+events.cal_primary('left')
+fail_rpc=false
+assert(#requests==16 and drawn['Nova amostra']=='text','Failed requests should allow a fresh attempt')
+events.cal_primary('left')
+assert(requests[17].action=='start')
+status('zoffset','waiting_user',11,'printing_patch',nil,5,.08)
+status('zoffset','waiting_user',11,'waiting',nil,0,.08)
+events.cal_primary('left')
+assert(#requests==17 and drawn['Z 0,080 mm · Limite de 5 amostras atingido.'])
+assert(drawn['Nova amostra']=='text_muted' and drawn['Confirmar Z']=='text')
+locale=require('locales.en')
+refresh()
+assert(drawn['Z 0.080 mm · Limit of 5 samples reached.'] and drawn['New sample']=='text_muted')
+status('zoffset','waiting_user',12,'printing_patch',nil,1,.08)
+status('zoffset','waiting_user',12,'waiting',nil,0,.08)
+assert(drawn['Sample 1 · Current Z 0.080 mm. Check the first layer.'])
+events.cal_primary('left')
+assert(requests[18].action=='start')
+ready=false
+refresh()
+ready=true
+refresh()
+assert(drawn['New sample']=='text_muted' and drawn['Accept Z']=='text',
+       'After losing the patch position, allow accepting its offset without risking overlap')
+events.cal_primary('left')
+assert(#requests==18)
+status('zoffset','waiting_user',12,'printing_patch',nil,2,.08)
+status('zoffset','waiting_user',12,'waiting',nil,0,.08)
+refresh_state={step='zoffset',state='done',step_started=12,pending_save=true}
+events.cal_primary('left')
+assert(#requests==18,'A changed session must not be started by a stale repeat button')
+print('PASS: movement, calibration order, live stages, repeat samples, prompt guards and explicit save')

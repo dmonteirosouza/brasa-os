@@ -3,6 +3,8 @@
 -- only run when the firmware needs them.
 local M={}
 M.sequence={'pid','mesh','shaper','zoffset'}
+-- One spot per patch before Kiln's PATCH_SPOTS cycles back to the center.
+M.sample_limit=5
 M.names={pid='cal_pid',mesh='cal_mesh',shaper='cal_shaper',zoffset='cal_zoffset',finish='cal_save'}
 M.stages={
  pid={{'home',true},{'pid_nozzle'},{'pid_bed'},{'results'}},
@@ -24,6 +26,11 @@ end
 function M.clear_bed_prompt(setup)
  return setup.step=='zoffset' and setup.prompt=='clear_bed'
         and (setup.state=='waiting_user' or setup.state=='failed' or setup.state=='aborted')
+end
+
+function M.review_sample(setup)
+ return setup.step=='zoffset' and setup.state=='waiting_user'
+        and setup.action=='waiting' and not setup.prompt
 end
 
 local function action_stage(setup)
@@ -53,6 +60,10 @@ function M.observe(previous,setup)
  end
  if M.active(setup) then
   local action=action_stage(setup)
+  if action=='printing_patch' then
+   local sample=tonumber(setup.action_arg)
+   if sample and sample>=1 then previous.sample=math.max(previous.sample or 0,sample) end
+  end
   for i,stage in ipairs(M.stages[setup.step] or {}) do
    if stage[1]==action then previous.current=i;previous.seen[i]=true end
   end

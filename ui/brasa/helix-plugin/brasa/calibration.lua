@@ -10,7 +10,7 @@ local row_status={todo='cal_todo',optional='cal_optional',done='cal_done',runnin
 local thermal_steps={pid=true,mesh=true,zoffset=true}
 
 return function(T,ready,guard,read_status,clear_to_work,activity,style)
- local menu,details,flow,observation,next_timer,accepted
+ local menu,details,flow,observation,next_timer,accepted,repeat_pending
  local menu_key,detail_key
  local menu_canvas=helix.canvas('calibration')
  local run_canvas=helix.canvas('cal_run')
@@ -26,9 +26,18 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
  local function accept_key(setup)
   if setup.step~='zoffset' or not belongs(setup) then return nil end
   if plan.clear_bed_prompt(setup) then return tostring(setup.step_started)..':clear_bed' end
-  if setup.state=='waiting_user' and setup.action=='waiting' and not setup.prompt then
+  if plan.review_sample(setup) then
    return tostring(setup.step_started)..':height'
   end
+ end
+ local function sample_number(setup)
+  if observation and observation.step==setup.step and observation.start==setup.step_started then
+   return observation.sample
+  end
+ end
+ local function can_repeat(setup)
+  local sample=sample_number(setup)
+  return plan.review_sample(setup) and sample and sample<plan.sample_limit
  end
  local function percentage(setup)
   return math.min(100,math.max(0,math.floor((tonumber(setup.progress) or 0)*100+.5)))
@@ -179,9 +188,21 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   if flow and flow.state=='unconfirmed' then return T('cal_request_failed') end
   if setup.state=='failed' then return (setup.message or ''):gsub('[%c]',' ') end
   if setup.state=='aborted' then return T('cal_aborted') end
-  if plan.sample_on_bed(setup) then return T('cal_remove_sample') end
-  if setup.step=='zoffset' and setup.action=='waiting' and not setup.prompt and tonumber(setup.zoffset) then
-   return T('cal_live_z',model.decimal(tonumber(setup.zoffset),3,T('decimal_separator')))
+  if plan.sample_on_bed(setup) then
+   return T((sample_number(setup) or 0)>1 and 'cal_remove_samples' or 'cal_remove_sample')
+  end
+  if repeat_pending and plan.review_sample(setup) then return T('cal_reprint_pending') end
+  local height=tonumber(setup.zoffset)
+  if height and (plan.review_sample(setup) or setup.step=='zoffset' and setup.action=='printing_patch') then
+   local value=model.decimal(height,3,T('decimal_separator'))
+   local sample=sample_number(setup)
+   if plan.review_sample(setup) then
+    if not sample then return T('cal_sample_unknown',value) end
+    if sample>=plan.sample_limit then return T('cal_sample_limit',value) end
+   end
+   if sample then
+    return T(plan.review_sample(setup) and 'cal_review_sample' or 'cal_printing_sample',sample,value)
+   end
   end
   if setup.state=='done' then
    return T(setup.step=='finish' and 'cal_applied' or setup.pending_save and 'cal_results_ready' or 'cal_done')
@@ -225,6 +246,9 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   local run_caption=caption(status_state)
   local subtitle=detail_text(current,shown)
   local confirmation_key=accept_key(current)
+  local reviewing=plan.review_sample(current)
+  local confirming=confirmation_key and accepted==confirmation_key
+  local can_adjust=ready() and not activity.busy and not confirming and not repeat_pending
   local show_temperatures=flow~=nil or thermal_steps[shown]
   local nozzle,bed,nozzle_active,bed_active
   if show_temperatures then
@@ -234,7 +258,7 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   end
   local key={shown or '',run_caption,subtitle,pct,tostring(setup.prompt),tostring(setup.pending_save),
              tostring(activity.busy),tostring(setup.zoffset),flow and flow.state or '',flow and flow.completed or 0,
-             nozzle or '',bed or '',accepted or ''}
+             nozzle or '',bed or '',accepted or '',tostring(reviewing),tostring(repeat_pending~=nil)}
   for _,phase in ipairs(steps) do key[#key+1]=phase.state end
   key=table.concat(key,'|')
   if detail_key==key then return end
@@ -288,14 +312,19 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   if current.step=='zoffset' and (current.state=='waiting_user' or plan.clear_bed_prompt(current)) then
    if setup.state=='waiting_user' and not setup.prompt then
     local increment=model.decimal(.01,2,T('decimal_separator'))
-    button(c,0,323,96,46,T('motion_position','- '..increment),false,true)
-    button(c,105,323,96,46,T('motion_position','+ '..increment),false,true)
+    button(c,0,323,96,46,T('motion_position','- '..increment),false,can_adjust)
+    button(c,105,323,96,46,T('motion_position','+ '..increment),false,can_adjust)
    end
-   if confirmation_key then
-    local confirming=accepted==confirmation_key
-    local caption_key=confirming and 'cal_confirming'
-                      or setup.prompt=='clear_bed' and 'cal_bed_cleared' or 'cal_accept_z'
-    button(c,218,323,244,46,T(caption_key),not confirming,not confirming)
+   if reviewing then
+    local reprint_enabled=can_adjust and can_repeat(current)
+    local color=reprint_enabled and 'secondary' or 'text_muted'
+    button(c,218,323,126,46,T('cal_another_sample'),false,reprint_enabled,18)
+    c:circle(231,347,5,{border=color,border_width=2})
+    c:line(227,342,232,341,{color=color,width=2})
+    c:line(232,341,231,337,{color=color,width=2})
+    button(c,347,323,115,46,T(confirming and 'cal_confirming' or 'cal_accept_z'),can_adjust,can_adjust)
+   elseif confirmation_key then
+    button(c,218,323,126,46,T(confirming and 'cal_confirming' or 'cal_bed_cleared'),can_adjust,can_adjust)
    end
   elseif flow and flow.state=='paused' then
    button(c,0,323,207,46,T('cal_resume'),true,ready())
@@ -311,8 +340,16 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
 
  update=function()
   local setup=setup_now()
-  if ready() and accepted~=accept_key(setup) then accepted=nil end
-  if ready() then observation=plan.observe(observation,setup) end
+  if ready() then
+   local key=accept_key(setup)
+   if repeat_pending~=key then repeat_pending=nil end
+   if accepted~=key then accepted=nil end
+   observation=plan.observe(observation,setup)
+  elseif observation then
+   -- A print may have finished while the panel could not see its position.
+   observation.sample=nil
+   repeat_pending=nil
+  end
   track(setup)
   draw_menu(setup)
   draw_details(setup)
@@ -369,22 +406,32 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
  helix.ui.on('cal_left',function(arg)
   if not details or activity.busy then return end
   if flow and flow.state=='paused' then advance();return end
-  if not guard(false) then return end
+  if repeat_pending or not guard(false) then return end
   local setup=setup_now()
   if not belongs(setup) or setup.step~='zoffset' or setup.state~='waiting_user' or setup.prompt then return end
+  if not details or activity.busy or accepted or repeat_pending then return end
   local delta=arg=='down' and -.01 or arg=='up' and .01
   if delta then rpc({action='adjust',delta=delta});update() end
  end)
- helix.ui.on('cal_primary',function()
-  if not details or activity.busy then return end
+ helix.ui.on('cal_primary',function(side)
+  if not details or activity.busy or repeat_pending then return end
   local setup=setup_now()
   local key=accept_key(setup)
+  if side=='right' and plan.clear_bed_prompt(setup) then return end
   if key and accepted~=key then
-   if guard(false) then
-    if accept_key(setup_now())==key and accepted~=key then
-     accepted=key
-     update()
-     if not rpc({action='accept'}) then accepted=nil end
+   if guard(false) and details and not activity.busy and not repeat_pending then
+    local current=setup_now()
+    if accept_key(current)==key and accepted~=key then
+     if plan.review_sample(setup) and side=='left' then
+      if not can_repeat(current) then return end
+      repeat_pending=key
+      update()
+      if not rpc({step='zoffset',action='start'}) then repeat_pending=nil end
+     else
+      accepted=key
+      update()
+      if not rpc({action='accept'}) then accepted=nil end
+     end
      update()
     end
    end

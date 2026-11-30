@@ -206,3 +206,13 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Preparar a macro que evita a linha de purga normal durante a calibração de altura Z. Guardar a versão anterior e preservar os resultados pendentes até a próxima inicialização do Klipper.
 - [x] Conferir na AD5X 2 que a sessão concluída passou para Aplicar e reiniciar, com a mensagem antiga de mesa limpa descartada.
 - [x] Guardar e conferir o backup da interface 0.14.1 na AD5X 2 e na cópia local privada.
+
+## Revisão 0.15
+
+- [x] Oferecer Nova amostra em português e inglês para repetir a primeira camada pelo painel, tanto na calibração isolada quanto na completa.
+- [x] Mostrar o número da amostra e a altura Z atual. Limitar a repetição às cinco posições que o Kiln reserva na mesa.
+- [x] Bloquear toques duplicados durante a preparação da próxima amostra e separar os alvos de toque de Confirmar Z e Mesa limpa.
+- [x] Testar em simulação a repetição no ajuste isolado e na calibração completa, incluindo toques simultâneos, reconexão e limite de posições.
+- [x] Instalar a interface 0.15 na AD5X 2. Conferir o resultado de altura Z a 0,080 mm e a opção Aplicar e reiniciar no painel.
+- [x] Guardar e conferir o backup da interface 0.14.2 na AD5X 2 e na cópia local privada.
+- [ ] Validar fisicamente a nova ação Nova amostra, com a mesa livre e a macro de purga carregada pelo Klipper.

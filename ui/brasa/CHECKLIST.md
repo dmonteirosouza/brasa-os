@@ -47,7 +47,12 @@ impressora.
 - [x] Fatiar uma amostra descartável no OrcaSlicer oficial 2.5.3, confirmar o destino e o nivelamento no diálogo de impressão e exportar a placa no formato 3MF fatiado.
 - [x] Validar a leitura ao vivo dos slots nas quatro AD5X e o transporte da amostra sem iniciar impressão pelo agente no Mac. A AD5X 2 recebeu o G-code do slot 4 com `LEVEL=1`, verificado no arquivo salvo. A AD5X 1 aceitou o pacote 3MF com mapeamento para o slot 3 e o sinal de nivelamento. A API da AD5X 1 lista os trabalhos recentes.
 - [x] Conferir o arquivo de teste na memória interna da AD5X 1. O painel o listou como `AD5X_Validacao_Sem_Imprimir_1_181213.gcode`. O agente enviou a placa em um pacote `.gcode.3mf`.
-- [ ] Iniciar uma impressão curta pelo diálogo do Orca oficial em cada firmware e validar o nivelamento na máquina.
+- [x] Iniciar o mesmo cupom de PLA pelo botão **Enviar** da janela **Imprimir placa** do OrcaSlicer oficial nas duas máquinas. A AD5X 1 recebeu o pacote 3MF com A1 e a AD5X 2 recebeu o G-code com A3. O seletor de nivelamento estava ligado nas duas.
+- [x] Conferir o nivelamento da AD5X 2 na mesma impressão. O G-code recebido tinha `LEVEL=1`, o painel mostrou **Nivelando mesa** e o Klipper registrou a conclusão da malha.
+- [x] Acompanhar os dois cupons de 12 × 12 × 1 mm até a conclusão. A AD5X 1 concluiu com A1 e registrou cinco camadas e 100%. A AD5X 2 carregou A3 e registrou a conclusão no histórico do Moonraker.
+- [x] Corrigir o acompanhamento no AD5X Universal 0.1.3. Validar com a placa real do Orca os cinco comandos de atualização de camada para o Brasa. Testar a conversão do progresso fracionário do firmware original para a porcentagem do Orca.
+- [ ] Confirmar a execução do nivelamento no painel da AD5X 1. O firmware original reporta o estado geral de impressão durante o preparo pela API.
+- [ ] Conferir o contador de camadas da AD5X 2 e a porcentagem da AD5X 1 durante novos trabalhos enviados com a versão 0.1.3 do plugin.
 
 ## Planejamento · 0.19.0 · Primeira configuração e controles do sistema
 

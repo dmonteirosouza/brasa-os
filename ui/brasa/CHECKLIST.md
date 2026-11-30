@@ -172,7 +172,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Testar em simulação a sequência, as confirmações da altura Z, a interrupção por falha ou saída do painel e o salvamento explícito.
 - [x] Conferir no painel da AD5X 2 o menu, a confirmação da rotina completa e a linha do tempo do último nivelamento.
 - [x] Guardar e conferir o backup da interface 0.13 na AD5X 2 e na cópia local privada.
-- [ ] Executar a rotina completa na AD5X 2 com a mesa livre e filamento para a amostra.
+- [x] Executar a rotina completa na AD5X 2 com a mesa livre e filamento para a amostra.
 
 ## Revisão 0.14.1
 
@@ -181,3 +181,14 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Formatar posições e incrementos de Z com o separador decimal do idioma.
 - [x] Conferir Movimento, Calibração e as etapas do nivelamento em português e inglês no painel da AD5X 2. Testar o toque em 1 mm e restaurar Português.
 - [x] Guardar e conferir o backup da interface 0.14.
+
+### Teste da calibração completa na AD5X 2
+
+- [x] Conferir no painel a linha do tempo do nivelamento isolado. As quatro calibrações isoladas usam a mesma tela de etapas.
+- [x] Iniciar a rotina completa pelo Brasa e conferir no painel os eixos referenciados, o PID do bico em andamento e as etapas seguintes.
+- [x] Concluir o PID do bico e da mesa e verificar a transição automática para o nivelamento. Durante a medição, o painel mostrou aquecimento, limpeza e referência do eixo Z concluídos, e a finalização a fazer.
+- [x] Concluir o nivelamento aquecido e verificar a transição automática para vibração. A rotina mediu uma malha de 5 × 5 pontos e iniciou a medição no eixo X.
+- [x] Concluir a medição de vibração em X e Y e verificar a transição automática para altura Z. O Kiln registrou MZV a 57,4 Hz em X e 50,6 Hz em Y.
+- [x] Conferir no painel a impressão da amostra de PLA, a pausa para confirmar a altura e a confirmação de mesa limpa.
+- [x] Conferir a sequência a 100% no painel, com os ajustes de calibração disponíveis para aplicação.
+- [ ] Validar a qualidade da primeira camada em uma nova amostra. Na primeira execução, a amostra a 0,100 mm apresentou linhas separadas ou falhas de aderência.

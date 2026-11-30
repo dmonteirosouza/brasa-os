@@ -1,7 +1,92 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. `[x]` significa implementado e conferido; etapas que
-precisam de impressão real permanecem abertas até esse teste acontecer.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.16.2**.
+
+`[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
+conferido. Uma função validada em simulação mantém seu teste físico em um
+item próprio. A cada versão, registrar o que foi entregue, a evidência dos
+testes, o resultado na AD5X 2 e o que ficou para a versão seguinte.
+
+## Próxima etapa · 0.17.0 · Avisos e diagnóstico
+
+Hoje o Brasa abre sobre a interface original e ainda oferece
+**Mais → Menus da impressora**. O primeiro trabalho é trazer os avisos da
+impressora para o Brasa. Assim podemos fechar a navegação principal depois
+que as operações que dependem das telas antigas tiverem um caminho próprio.
+
+- [x] Conferir a versão instalada e inventariar as telas da base acessíveis na AD5X 2. O Brasa já cobre Inicial, IFS, arquivos G-code comuns, histórico, andamento, ajustes, movimento, calibração, malha, rede e preferências. As próximas seções listam a cobertura que ainda falta.
+- [ ] Adicionar **Avisos** ao cabeçalho e um caminho para abrir o histórico de eventos. Identificar causa, hora, estado e ação disponível em cada aviso.
+- [ ] Mostrar estados de erro, pausa e reconexão no Brasa, incluindo falta de filamento, problema no IFS e indisponibilidade do Klipper. Distinguir aviso lido de falha resolvida.
+- [ ] Oferecer acesso a um diagnóstico de rede, sensores e componentes que o firmware já informa. Exibir a origem e a disponibilidade dos dados.
+- [ ] Validar o fluxo em português e inglês, nos dois temas, com texto longo, sem registros e com o dispositivo offline.
+- [ ] Instalar a revisão na AD5X 2 com backup. Conferir os caminhos de aviso e retorno à impressão com eventos existentes ou simulados.
+
+## Planejamento · 0.18.0 · Arquivos e fluxo de impressão
+
+- [ ] Conferir quais arquivos ainda exigem a biblioteca original, incluindo arquivos compactados, metadados diferentes e G-code com comandos específicos de um firmware.
+- [ ] Cobrir no Brasa as operações de arquivo usadas na produção, incluindo seleção de pasta e arquivo, prévia, reimpressão e gerenciamento dos arquivos salvos. Indicar no painel quando um formato ou comando precisa ser fatiado novamente.
+- [ ] Validar nomes longos, arquivos sem miniatura ou massa, erro de leitura, pasta vazia e retorno após conexão interrompida.
+- [ ] Testar seleção de material em arquivo mono e multicolorido. Conferir slots vazios, material incompatível e troca de bobina para projetos com mais cores lógicas que slots físicos.
+- [ ] Conferir pausa, retomada, cancelamento e reimpressão pelo painel, com a tela mostrando a etapa real e o motivo de indisponibilidade quando uma ação estiver bloqueada.
+- [ ] Revisar início, primeira camada, linha de purga, conclusão e histórico na mesma impressão. Conferir que uma falha ou cancelamento não aparece como conclusão.
+- [ ] Validar pelo OrcaSlicer oficial o envio via AD5X Universal para uma impressora com Brasa e outra com firmware original. Conferir o destino escolhido, os slots lidos e o nivelamento que chega a cada firmware.
+
+## Planejamento · 0.19.0 · Primeira configuração e controles do sistema
+
+- [ ] Trazer ao Brasa os passos de primeiro início, incluindo idioma, tela, rede e configuração inicial da impressora. Permitir retomar a etapa após reiniciar.
+- [ ] Ligar o primeiro início às rotinas existentes de autochecagem, IFS, aquecimento, compensação de vibração, malha e ajuste de altura. Mostrar o que foi concluído antes da próxima etapa.
+- [ ] Cobrir os ajustes do sistema que ainda levam aos menus originais, incluindo informações da máquina, diagnóstico, reinício e atualização. Manter ações destrutivas ou de manutenção com confirmação e indicação de consequências.
+- [ ] Revisar os controles de iluminação, sensores, câmera quando instalada e macros de uso comum. Registrar quais funções são suportadas pela AD5X e quais dependem de acessórios ou de outro hardware.
+- [ ] Conferir edição de materiais, temperatura de manuseio, escolha e troca de slot, carga e ejeção no fluxo completo de manutenção.
+- [ ] Validar persistência de tema, idioma e sons após reiniciar. Usar um seletor para opções, um controle deslizante para valores contínuos e um switch para preferências de liga/desliga.
+- [ ] Conferir na tela física de 800 × 480 a legibilidade e o tamanho de toque das telas de primeiro uso, manutenção e mensagens.
+
+## Planejamento · 0.20.0 · Brasa como interface principal
+
+- [ ] Integrar a tela inicial Brasa ao carregamento do painel. A máquina deve sair da tela de início ou configuração diretamente para o Brasa.
+- [ ] Conferir todas as rotas acessíveis no uso normal, incluindo voltar, fechar um diálogo, terminar uma impressão e reconectar ao Klipper. Cada rota deve permanecer no Brasa.
+- [ ] Substituir o atalho de volta aos menus originais depois que as funções necessárias estiverem acessíveis por rotas do Brasa.
+- [ ] Dar ao Brasa uma tela de inicialização e uma tela de conexão indisponível capazes de orientar o operador durante a espera.
+- [ ] Manter um caminho próprio para recuperação, com instruções executáveis mesmo quando o painel principal não abre.
+- [ ] Validar início a frio, reinício do painel, reinício do Klipper, troca de tema e retorno após desconexão. Conferir que a tela original não aparece por trás durante a operação normal.
+
+## Planejamento · 0.21.0 · Validação física do MVP
+
+- [ ] Medir na AD5X 2 o tempo desde a inserção até o início da pré-carga e até o filamento parar. Registrar o comportamento de carga, ejeção e troca com os materiais que usam o IFS na prática.
+- [ ] Conferir que mover, aquecer ou carregar filamento a partir de telas diferentes respeita os mesmos bloqueios durante impressão, calibração ou operação do IFS.
+- [ ] Validar calibração completa e procedimentos isolados pelo painel principal. Conferir as etapas observadas, o resultado salvo e o retorno após reiniciar com alterações pendentes.
+- [ ] Conferir ventoinhas automáticas e ventilação configurável durante aquecimento, impressão e resfriamento, preservando as proteções térmicas.
+- [ ] Validar busca de Wi-Fi repetida, troca de rede e reconexão. Repetir com a imagem candidata o teste de reconexão automática da rede salva que já passou na AD5X 2.
+- [ ] Repetir a matriz de impressão com PLA, PETG e uma peça com troca de cores. Registrar os resultados do painel e do Orca, incluindo a primeira camada e o consumo exibido.
+- [ ] Rever mensagens, ícones, alinhamento, estados vazios e contraste nos dois idiomas e temas. Registrar os problemas encontrados no uso normal da tela.
+- [ ] Fazer backup da imagem candidata e demonstrar o retorno a uma versão anterior na unidade de teste, com os dados da máquina restaurados.
+
+## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
+
+- [ ] Incluir o Brasa principal, a configuração inicial e a recuperação na imagem de teste. Gerar o ZIP com nome e versão coerentes com o sistema que inicia.
+- [ ] Validar o conteúdo do ZIP, o checksum e a estrutura que deve aparecer direto na pasta principal do pendrive FAT32.
+- [ ] Conferir a identificação do modelo e das versões de firmware de partida aceitas. Testar a mensagem exibida quando o pacote estiver incorreto ou incompleto.
+- [ ] Testar da forma que o usuário vai usar. Baixar o ZIP, extrair no pendrive, ligar uma AD5X de teste a partir do firmware original e acompanhar a tela.
+- [ ] Conferir o backup criado na instalação e o que permanece salvo, incluindo dados de impressora, rede e calibração quando compatíveis.
+- [ ] Testar o primeiro início, a atualização de uma versão Brasa anterior e o retorno por recuperação. Conferir o resultado de cada caminho na impressora.
+- [ ] Revisar os guias em português e inglês com as mensagens reais da tela. Pedir a alguém sem experiência com firmware que siga os passos com a unidade de teste.
+
+## Primeira versão pública
+
+- [x] Publicar guias curtos em português e inglês. Conferir que o pacote de teste inclui os dois textos.
+- [x] Conferir em disco a estrutura do ZIP a partir das imagens da base e validar os checksums. A instalação de uma imagem Brasa na impressora continua aberta na etapa 0.22.0.
+- [ ] Conferir a matriz física e o resultado da instalação e recuperação com a imagem que será distribuída.
+- [ ] Confirmar que o Brasa é a única interface no uso normal, desde o primeiro início.
+- [ ] Preparar as notas da versão, a lista de compatibilidade e o guia de instalação. Vincular as instruções de recuperação à mesma versão.
+- [ ] Publicar a primeira release com o ZIP numerado e seu SHA-256 após concluir os itens do MVP.
+
+## Evolução após o MVP
+
+- [ ] Avaliar notificações fora da impressora em um aplicativo compatível com Moonraker.
+- [ ] Ampliar a validação do Brasa para as demais AD5X com instalação, backup e retorno por impressora.
+- [ ] Documentar como contribuir com novos idiomas e conferir as traduções enviadas.
+
+## Histórico por versão
 
 ## Base 0.1.0 concluída
 
@@ -27,11 +112,6 @@ precisam de impressão real permanecem abertas até esse teste acontecer.
 - [x] Conferir rollback e documentar como voltar à versão 0.1.0 ou à interface original.
 - [x] Validar as etapas em impressão real autorizada na revisão 0.6.
 
-## Próximas revisões
-
-- [ ] Avaliação do toque/legibilidade pelo operador durante uso normal.
-- [ ] Integrar o padrão visual aos demais menus nativos. Preferências e Andamento foram revisados na 0.4, Conexão na 0.5 e Arquivos na 0.6.
-
 ## Revisão 0.3.0
 
 O teste físico da ventoinha aplicou 25% pela barra e voltou a 0%. A escolha de cor
@@ -51,7 +131,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 ## Revisão 0.4.0
 
 - [x] Reduzir na AD5X 2 a consulta de inserção do IFS de 5 s para 1 s e configurar a pré-carga de 1.200 para 1.500 mm/min.
-- [ ] Medir a espera e o puxamento em uma inserção física de filamento.
+- A medição física da espera e do puxamento ficou aberta. Acompanhe o teste na [validação física do MVP](#planejamento--0210--validação-física-do-mvp).
 - [x] Acrescentar feedback de preparação e pré-carga na tela IFS.
 - [x] Validar Claro e Escuro após a recarga da interface e conferir o acesso ao idioma em Preferências.
 - [x] Aplicar o padrão visual Brasa ao painel de andamento e à tela de preferências.
@@ -64,7 +144,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir em teste a transição vazio/ocupado, a cor cadastrada e a distinção entre vazio e IFS desconectado.
 - [x] Revisar o painel de Conexão com SSID, IPv4 e estado ao vivo e conferir na AD5X 2.
 - [x] Conferir as cores dos slots no painel com um slot fisicamente vazio.
-- [ ] Medir o tempo de uma inserção física. O operador já testou a pré-carga, sem cronometragem.
+- O operador testou a pré-carga. A medição continua no plano de validação física.
 
 ## Revisão 0.6.0
 
@@ -103,7 +183,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Cobrir em testes o mapeamento, o cálculo de peso, o início e fim de trabalho e os limites dos ajustes.
 - [x] Guardar o backup da 0.7 e a cópia privada dos parâmetros da AD5X 2.
 - [x] Configurar e verificar pré-carga a 2.100 mm/min e alimentação normal a 1.500 mm/min na AD5X 2.
-- [ ] Medir uma inserção física com a nova pré-carga a 2.100 mm/min.
+- A medição com a configuração de pré-carga em uso continua no plano de validação física.
 - [x] Repetir o cupom de duas cores na AD5X 2. Confirmar a troca do slot 1 (PLA laranja) para o 4 (PLA vermelho) na camada 5 e a conclusão das 8 camadas.
 - [x] Conferir 0,62 g na prévia e 1,28 g no relatório de conclusão, com miniatura e tempos total e do fatiador.
 - [x] Conferir o ajuste de velocidade durante a impressão ao aplicar 105% e voltar a 100%.
@@ -247,12 +327,3 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 
 - [x] Usar um controle deslizante de 0 a 100% com valor ao vivo, gravação ao soltar e restauração do valor anterior ao cancelar o toque.
 - [x] Validar o gesto no painel da AD5X 2. O valor persistido continuou em 75% durante o arraste. O Klipper gravou 51% ao soltar e gravou os 75% novamente no gesto de retorno.
-
-## Primeira versão pública
-
-- [x] Escrever guias curtos em português e inglês e incluí-los no ZIP do instalador.
-- [x] Montar e conferir localmente um ZIP de teste com as imagens da base. Os arquivos ficaram na raiz correta e os checksums coincidiram. Esse teste cobriu o empacotamento em disco.
-- [ ] Fazer o Brasa abrir como interface principal desde a configuração inicial. Levar ao Brasa os controles ainda usados nas telas atuais do Kiln, de modo que o painel antigo não fique atrás da tela Brasa. Manter a recuperação acessível por um fluxo próprio.
-- [ ] Gerar um ZIP numerado do Brasa com a interface e a recuperação incluídas. Testar a instalação do firmware original por pendrive, o primeiro início e a restauração.
-- [ ] Validar o MVP na AD5X, incluindo impressão por arquivo, envio pelo Orca, IFS, calibração, rede e preferências. Conferir os guias com os passos e as mensagens da versão testada.
-- [ ] Publicar a primeira release com a versão no nome do ZIP e o checksum SHA-256 depois de concluir os testes do MVP.

@@ -46,7 +46,8 @@ impressora.
 - [ ] Conferir fisicamente o acabamento da primeira camada e a posição da linha de purga. A AD5X 2 disponibiliza a captura do painel.
 - [x] Fatiar uma amostra descartável no OrcaSlicer oficial 2.5.3, confirmar o destino e o nivelamento no diálogo de impressão e exportar a placa no formato 3MF fatiado.
 - [x] Validar a leitura ao vivo dos slots nas quatro AD5X e o transporte da amostra sem iniciar impressão pelo agente no Mac. A AD5X 2 recebeu o G-code do slot 4 com `LEVEL=1`, verificado no arquivo salvo. A AD5X 1 aceitou o pacote 3MF com mapeamento para o slot 3 e o sinal de nivelamento. A API da AD5X 1 lista os trabalhos recentes.
-- [ ] Conferir o arquivo de teste na memória interna do firmware original e iniciar uma impressão curta pelo diálogo do Orca oficial em cada firmware, com validação do nivelamento na máquina.
+- [x] Conferir o arquivo de teste na memória interna da AD5X 1. O painel o listou como `AD5X_Validacao_Sem_Imprimir_1_181213.gcode`. O agente enviou a placa em um pacote `.gcode.3mf`.
+- [ ] Iniciar uma impressão curta pelo diálogo do Orca oficial em cada firmware e validar o nivelamento na máquina.
 
 ## Planejamento · 0.19.0 · Primeira configuração e controles do sistema
 

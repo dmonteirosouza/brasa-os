@@ -3,11 +3,12 @@
 local model = require('model')
 local placeholder = 'A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/file-placeholder.png'
 
-return function(S,T,guard,read_status,command,color_name)
+return function(S,T,guard,read_status,command,color_name,show_print)
  local files, page, page_size = {}, 1, 3
  local info_cache = {}
- local filename, plan, mapping, step, nonce, library, preview, detail
- local attempts, wait_timer = 0, nil
+ local filename, plan, mapping, selected_tool, nonce, library, preview, detail, preflight
+ local attempts, wait_timer, sending = 0, nil, false
+ local tools_canvas=helix.canvas("mapping_tools")
  local function rpc(method,params)
   local reply,err=helix.moonraker.call(method,params)
   return reply and (reply.result or reply),err
@@ -42,33 +43,43 @@ return function(S,T,guard,read_status,command,color_name)
   local hex=hex_color(color)
   return 'Slot '..slot..(hex and ' · '..color_name(hex) or '')
  end
- local function review()
-  local lines={}
-  local materials=(read_status().ifs_materials or {}).slots or {}
-  for _,tool in ipairs(plan.tools) do
-   local selected=mapping[tool.tool]
-   local m=materials[tostring(selected)] or {}
-   lines[#lines+1]=label(tool)..'  /  '..(selected and slot_label(selected,m.color) or T('file_choose_slot'))
-  end
-  S.job_summary:set(table.concat(lines,'\n'))
-  S.job_stage:set(2)
- end
- local function show_step()
+ local function update_mapping()
   if not plan then return end
-  local tool=plan.tools[step]
-  if not tool then review();return end
+  local materials=(read_status().ifs_materials or {}).slots or {}
+  local lines,complete={},true
+  tools_canvas:clear()
+  for n,tool in ipairs(plan.tools) do
+   local slot=mapping[tool.tool]
+   local m=materials[tostring(slot)] or {}
+   local name=label(tool)
+   local assigned=slot and slot_label(slot,m.color) or T('file_choose_slot')
+   if not slot then complete=false end
+   lines[#lines+1]=name..'  /  '..assigned
+   local x=(n-1)*171
+   tools_canvas:rect(x,0,162,64,{fill=n==selected_tool and 'elevated_bg' or 'card_bg',
+    border=n==selected_tool and 'primary' or 'border',border_width=1,radius=10})
+   local caption=name
+   if helix.ui.text_width(caption,'small')>142 then caption=tool.material..' · T'..tool.tool end
+   tools_canvas:text(x+10,8,caption,{font='small'})
+   tools_canvas:text(x+10,35,slot and ('Slot '..slot..'  ·  '..T('file_slot_selected')) or T('file_choose_slot'),
+                     {font='xs',color=slot and 'secondary' or 'text_muted'})
+  end
+  tools_canvas:commit()
+  S.job_summary:set(table.concat(lines,'\n'))
+  local tool=plan.tools[selected_tool]
   local hex=hex_color(tool.color)
   local selected=mapping[tool.tool]
   local available={}
   for _,item in ipairs(slots(tool)) do available[item.slot]=item end
   for slot=1,4 do
    local item=available[slot]
-   local state=not item and -1 or selected==slot and 1 or hex and hex_color(item.color)==hex and 2 or 0
-   S['job_slot'..slot]:set(state)
+   local value=not item and -1 or selected==slot and 1
+               or hex and hex_color(item.color)==hex and 2 or 0
+   S['job_slot'..slot]:set(value)
   end
   S.job_color:set(hex and tonumber(hex,16) or 0x85959D)
-  S.job_step:set(T('file_step',step,#plan.tools,label(tool)))
-  S.job_stage:set(1)
+  S.job_step:set(label(tool))
+  S.job_stage:set(complete and 2 or 1)
  end
  local function check_plan()
   attempts=attempts+1
@@ -76,7 +87,7 @@ return function(S,T,guard,read_status,command,color_name)
   if data and data.filename==filename and data.nonce==nonce then
    stop_wait()
    if type(data.tools)=='table' and #data.tools>0 then
-    plan=data;mapping={};step=1;show_step()
+    plan=data;mapping={};selected_tool=1;update_mapping()
    else S.job_summary:set(T('file_unsupported')) end
   elseif attempts>=25 then
    stop_wait();S.job_summary:set(T('file_analysis_failed'))
@@ -90,8 +101,8 @@ return function(S,T,guard,read_status,command,color_name)
   plan=nil;mapping={};attempts=0
   S.job_summary:set(T('file_reading'));S.job_stage:set(0)
   detail=helix.ui.overlay('brasa__file_mapping',{
-   title=T('file_mapping'),project=T('file_project_color'),review=T('file_review_slots'),
-   print=T('file_start'),back=T('file_back'),unavailable=T('file_slot_unavailable'),
+   title=T('file_mapping'),
+   print=T('file_review'),unavailable=T('file_slot_unavailable'),
    suggested=T('file_slot_suggested'),selected=T('file_slot_selected'),
    on_close=function() stop_wait();detail=nil end
   })
@@ -191,35 +202,41 @@ return function(S,T,guard,read_status,command,color_name)
   preview=helix.ui.overlay('brasa__file_detail',{
    title=T('file_preview'),name_text=title_lines(caption(file.path),306,3,'heading'),
    duration_label=T('file_estimate'),duration=time,layers_label=T('file_layers'),layers=layers,
+   material_label=T('file_material_estimate'),mass=model.weight_text(model.mass(info),helix.settings.get('language') or 'pt'),
    print=T('file_print'),on_close=function() preview=nil;preview_file=nil end
   })
  end)
  helix.ui.on('file_prepare',function() if preview_file then choose(preview_file.path) end end)
+ helix.ui.on('file_tool',function(arg)
+  local n=tonumber(arg)
+  if plan and n and plan.tools[n] then selected_tool=n;update_mapping() end
+ end)
  helix.ui.on('file_slot',function(arg)
-  if not plan or S.job_stage:get()~=1 then return end
+  if not plan or S.job_stage:get()==0 then return end
   local slot=tonumber(arg)
-  local tool=plan.tools[step]
+  local tool=plan.tools[selected_tool]
   for _,candidate in ipairs(slots(tool)) do
    if candidate.slot==slot then
-    mapping[tool.tool]=slot;step=step+1;show_step();return
+    if mapping[tool.tool]==slot then mapping[tool.tool]=nil else mapping[tool.tool]=slot end
+    update_mapping();return
    end
   end
  end)
- helix.ui.on('file_back',function()
-  if not plan or step<=1 then
-   if detail then detail:close() end
-   return
-  end
-  step=step-1;show_step()
- end)
- local function start()
+ helix.ui.on('file_start',function()
   if not plan or S.job_stage:get()~=2 or not guard(true) then return end
   if (read_status().ifs or {}).map_mode~='fixed' then
    helix.ui.toast(T('file_map_mode'),'warning');return
   end
-  helix.ui.confirm(T('file_start'),T('clear_bed',filename)..'\n\n'..S.job_summary:get(),{
-   confirm_text=T('file_start'),
-   on_confirm=function()
+  local info=metadata({path=filename})
+  S.file_preview_thumb:set(model.thumbnail(filename,info) or placeholder)
+  preflight=helix.ui.overlay('brasa__file_start',{
+   title=T('file_start'),name_text=title_lines(caption(filename),410,2,'heading'),
+   checks=T('file_bed_clear'),back=T('file_back'),print=T('file_start'),
+   on_close=function() preflight=nil end,
+  })
+ end)
+ helix.ui.on('file_edit_mapping',function() if preflight then preflight:close() end end)
+ local function send()
     if not guard(true) then return end
     local status=read_status()
     local ifs=status.ifs or {}
@@ -260,12 +277,18 @@ return function(S,T,guard,read_status,command,color_name)
      return
     end
     S.page:set(0)
+    if preflight then preflight:close() end
     if detail then detail:close() end
     if preview then preview:close() end
     if library then library:close() end
-   end
-  })
+    if show_print then show_print(filename) end
  end
- helix.ui.on('file_start',start)
+ helix.ui.on('file_send',function()
+  if sending or not preflight then return end
+  sending=true
+  local ok,err=pcall(send)
+  sending=false
+  if not ok then helix.ui.toast(T('unavailable',tostring(err)),'error') end
+ end)
  return {choose=choose}
 end

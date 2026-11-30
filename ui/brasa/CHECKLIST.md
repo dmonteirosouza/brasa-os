@@ -90,3 +90,22 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Iniciar pelo Brasa o cupom de duas cores e confirmar o mapeamento 1 e 4 ativo na impressora.
 - [x] Conferir a troca do slot 1 para o 4 na camada 5 e a conclusão das 8 camadas, sem erro registrado no IFS.
 - [x] Instalar e conferir o ajuste final dos nomes longos na galeria e a navegação entre páginas.
+
+
+## Revisão 0.8.0
+
+- [x] Mostrar o peso estimado na prévia. Usar gramas ou quilogramas de acordo com a quantidade.
+- [x] Exibir o material estimado no resumo de conclusão a partir do consumo informado pelo firmware e dos dados do fatiador.
+- [x] Fixar os títulos da galeria em duas linhas, com reticências para nomes longos e sem barra de rolagem.
+- [x] Mostrar todas as cores do projeto no mesmo painel e permitir selecionar ou desmarcar os slots em qualquer ordem.
+- [x] Confirmar o arquivo, a mesa e os slots na nova tela de início.
+- [x] Criar as telas Brasa de andamento, ajustes e conclusão, com miniaturas, etapas, valores ao vivo e ações de impressão.
+- [x] Cobrir em testes o mapeamento, o cálculo de peso, o início e fim de trabalho e os limites dos ajustes.
+- [x] Guardar o backup da 0.7 e a cópia privada dos parâmetros da AD5X 2.
+- [x] Configurar e verificar pré-carga a 2.100 mm/min e alimentação normal a 1.500 mm/min na AD5X 2.
+- [ ] Medir uma inserção física com a nova pré-carga a 2.100 mm/min.
+- [x] Repetir o cupom de duas cores na AD5X 2. Confirmar a troca do slot 1 (PLA laranja) para o 4 (PLA vermelho) na camada 5 e a conclusão das 8 camadas.
+- [x] Conferir 0,62 g na prévia e 1,28 g no relatório de conclusão, com miniatura e tempos total e do fatiador.
+- [x] Conferir o ajuste de velocidade durante a impressão ao aplicar 105% e voltar a 100%.
+- [x] Conferir o cartão com nome longo na galeria ao avançar e voltar de página.
+- [x] Comparar a duração observada da troca completa com o cupom anterior. As duas trocas ficaram em aproximadamente 1 min 20 s, sem redução mensurável nessa amostra.

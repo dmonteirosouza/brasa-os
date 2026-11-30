@@ -48,7 +48,7 @@ local layer_start_duration,layer_start_progress
 local thumb_file,thumb_request='',0
 local preview_available=false
 local network_state={};local network_heartbeat,network_stale=nil,0
-local render,refresh,network,request_thumbnail
+local render,refresh,network,request_thumbnail,print_view
 local function round(x)return math.floor((tonumber(x) or 0)+0.5)end
 local function pct(x)return tostring(round((tonumber(x) or 0)*100))..'%'end
 local function ready()return helix.printer.get('connected')==true and helix.printer.get('klippy_state')=='ready'end
@@ -89,7 +89,9 @@ local function stage_progress(file,p)
  end
  if p.state=='complete' and phase then observed[phase]='done' end
  local duration=current=='phase_soak' and ((status.display_status or {}).message or ''):match('%d+:%d%d')
- S.stage:set(T(current)..(duration and ' · '..duration or ''))
+ local ifs=status.ifs or {}
+ local swapping=p.state=='printing' and ifs.busy and ifs.operation=='swap' and (ifs.target_channel or 0)>0
+ S.stage:set(swapping and T('phase_swap',ifs.target_channel) or T(current)..(duration and ' · '..duration or ''))
  local phase_index=0
  if p.state=='printing' and current=='phase_both' then phase_index=10 end
  for n,key in ipairs(model.steps) do
@@ -118,11 +120,15 @@ render=function()
   S[q[1]..'_state']:set(T(ok and state or 'no_data'))
  end
  local file=p.filename or '';S.filename:set(file~='' and file:gsub('.*/','') or T('no_file'))
- local prog=round(((status.virtual_sdcard or {}).progress or 0)*100)
- S.progress:set(ok and prog or 0);S.progress_text:set(ok and (printing and prog..'%' or T(p.state=='complete' and 'done' or 'ready')) or '--')
  local info=p.info or {};local seconds=p.print_duration or 0
- local elapsed=round(seconds/60)
- local detail=elapsed..' min'
+ local preparing=p.state=='printing' and (info.current_layer or 0)==0
+ local reported=helix.printer.get('progress')
+ local prog=preparing and 0 or reported or round(((status.virtual_sdcard or {}).progress or 0)*100)
+ S.progress:set(ok and prog or 0)
+ local progress_text=preparing and T('preparing_short') or printing and prog..'%' or T(p.state=='complete' and 'done' or 'ready')
+ S.progress_text:set(ok and progress_text or '--')
+ local elapsed=math.floor((p.total_duration or seconds)/60)
+ local detail=T('elapsed_minutes',elapsed)
  if file~=last_file or (p.state=='printing' and last_state~='printing' and last_state~='paused') then
   layer_start_duration,layer_start_progress=nil,nil
  end
@@ -131,7 +137,7 @@ render=function()
   local layer_seconds=seconds-layer_start_duration
   local layer_progress=prog-layer_start_progress
   if layer_seconds>=30 and layer_progress>=5 and prog<100 then
-   detail=detail..' · '..T('remaining',round(layer_seconds*(100-prog)/layer_progress/60))
+   detail=T('remaining',round(layer_seconds*(100-prog)/layer_progress/60))
   end
  end
  if info.current_layer and info.total_layer then detail=detail..'\n'..T('layers',info.current_layer,info.total_layer) end
@@ -203,8 +209,22 @@ render=function()
  stage_progress(file,p)
  if not ok then S.stage:set(T('disconnected')) end
  if ok and file~=thumb_file then request_thumbnail(file) end
+ if print_view then print_view.update() end
 end
-local objects={print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,display_status={'message'},extruder={'temperature','target'},heater_bed={'temperature','target'},virtual_sdcard={'progress','is_active'},['fan_generic fanM106']={'speed'},['heater_fan heat_fan']={'speed'},['fan_generic pcb_fan']={'speed'}}
+local objects={
+ print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,
+ display_status={'message'},
+ extruder={'temperature','target','pressure_advance'},
+ heater_bed={'temperature','target'},
+ virtual_sdcard={'progress','is_active'},
+ gcode_move={'speed_factor','extrude_factor','homing_origin'},
+ motion_report={'live_velocity','live_extruder_velocity'},
+ toolhead={'homed_axes'},pause_resume={'is_paused'},
+ ['led chamber_led']={'color_data'},
+ ['fan_generic fanM106']={'speed'},
+ ['heater_fan heat_fan']={'speed'},
+ ['fan_generic pcb_fan']={'speed'},
+}
 refresh=function()
  local r,err=helix.moonraker.query(objects)
  if not r then return false,err end
@@ -246,7 +266,6 @@ helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 the
 helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
 helix.ui.on('about',function()helix.ui.confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
-helix.ui.on('progress',function()localized_overlay('progress',{'phase_hint'},{title=T('preparation')})end)
 local function update_preferences()
  local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
@@ -321,7 +340,10 @@ helix.settings.on_change('language',function(code)
  for _,key in ipairs(require('labels')) do S['t_'..key]:set(T(key)) end
  render();network_text();update_preferences()
 end)
-local saved_files=require('files')(S,T,guard,function() return status end,command,color_name)
+print_view=require('print_view')(T,guard,function()return status end,command,function()
+ return surface and surface:is_open()
+end)
+local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started)
 helix.ui.on('job',function()
  if not guard(false) then return end
  local p=status.print_stats or {}
@@ -457,6 +479,7 @@ helix.moonraker.subscribe(objects,function(delta,snapshot)
 end)
 helix.printer.watch('connected',function()render();network_text()end)
 helix.printer.watch('klippy_state',function()render()end)
+helix.printer.watch('progress',function()render()end)
 helix.timer.every(10000,network)
 helix.timer.after(1000,function()network();refresh()end)
 helix.timer.after(4000,open)

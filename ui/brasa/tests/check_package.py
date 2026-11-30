@@ -2,7 +2,7 @@ import json,re,xml.etree.ElementTree as E
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]/'helix-plugin/brasa'
 x=json.loads((p/'manifest.json').read_text());assert x['id']=='brasa'
-lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua+' '+(p/'files.lua').read_text()))|{'load','eject'}
+lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua+' '+(p/'files.lua').read_text()+' '+(p/'print_view.lua').read_text()))|{'load','eject'}
 assert any(s.get('callback')=='brasa__open' for s in x['settings'])
 for f in (p/'ui').glob('*.xml'):
  for e in E.parse(f).iter():

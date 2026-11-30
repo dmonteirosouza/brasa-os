@@ -11,7 +11,11 @@ if not saved.exists():
 x=json.loads(settings.read_text())
 x.setdefault('display',{})['theme']='brasa'
 x.setdefault('dark_mode',False)
-x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={'version':'0.4.0','permissions':['gcode','moonraker_write']}
+manifest=json.loads((Path(__file__).parent/'helix-plugin/brasa/manifest.json').read_text())
+x['completion_alert']=1  # Brasa renders the success report with material mass.
+x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={
+ 'version':manifest['version'],'permissions':manifest['permissions'],
+}
 p=x['printers']['default'];p['printer_name']='AD5X 2'
 # Keep every other native control, and expose a Brasa launcher in the former
 # unload tile. Unload remains in the native Filament screen and Brasa IFS.

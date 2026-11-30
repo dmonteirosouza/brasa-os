@@ -50,7 +50,7 @@
       <lv_obj x="128" y="29" width="8" height="8" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="false" style_bg_color="#primary">
         <bind_style_prop prop="bg_color" subject="brasa__state_color" />
       </lv_obj>
-      <lv_label x="144" y="23" width="206" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="scroll_circular" />
+      <lv_label x="144" y="23" width="206" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="dots" />
       <lv_obj x="366" y="9" width="222" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network" />
         <icon src="wifi" x="12" y="0" size="sm" variant="success" clickable="false" align="left_mid" />
@@ -87,7 +87,7 @@
         <lv_label x="184" y="13" width="207" style_text_font="#font_xs" style_text_color="#secondary" clickable="false" scrollable="false" bind_text="brasa__job_material" style_text_align="right" long_mode="dots" />
         <lv_obj x="16" y="42" width="376" height="32" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__progress" />
-          <lv_label x="0" y="0" width="376" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__filename" height="30" long_mode="scroll_circular" align="left_mid" />
+          <lv_label x="0" y="0" width="376" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__filename" height="30" long_mode="dots" align="left_mid" />
         </lv_obj>
         <lv_obj x="16" y="82" width="140" height="108" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="true" style_bg_color="0xEAF0F3">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__progress" />

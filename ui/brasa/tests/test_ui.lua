@@ -11,7 +11,7 @@ local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
  local s={v=v};function s:get()return self.v end;function s:set(x)self.v=x end;subjects[k]=s;return s
 end
-helix.canvas=function()return {circle=function()end,arc=function()end,commit=function()end}end
+helix.canvas=function()return {circle=function()end,arc=function()end,clear=function()end,text=function()end,rect=function()end,commit=function()end}end
 helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
 helix.ui.toast=function()end
@@ -89,6 +89,10 @@ deliver({display_status={message='Bed mesh: print area'}},false);assert(subjects
 assert(subjects.step1:get():find('OK') and not subjects.step2:get():find('OK'),'Never mark unobserved heating steps done')
 snapshot.print_stats.info.current_layer=1;deliver({display_status={},print_stats={info={current_layer=1,total_layer=10}}},false)
 assert(subjects.stage:get()=='Imprimindo camadas','Null M117 must clear previous phase')
+deliver({ifs={busy=true,operation='swap',target_channel=4}},false)
+assert(subjects.stage:get()=='Trocando para o slot 4')
+deliver({ifs={busy=false,operation='',target_channel=0}},false)
+
 deliver({print_stats={print_duration=225,info={current_layer=3,total_layer=10}},virtual_sdcard={progress=.12}},false)
 assert(subjects.job_detail:get():find('~6 min restantes',1,true),'Estimate must exclude time spent preparing')
 local network_timer;for _,timer in ipairs(timers)do if timer[1]==10000 then network_timer=timer[2]end end

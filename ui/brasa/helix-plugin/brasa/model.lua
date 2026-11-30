@@ -53,4 +53,22 @@ function M.thumbnail(filename, metadata)
  if #uri>1000 then return nil end
  return uri
 end
+function M.mass(metadata, actual_mm)
+ local grams=tonumber(metadata.filament_weight_total)
+ if not grams or grams<=0 then
+  grams=0
+  for _,weight in ipairs(type(metadata.filament_weights)=='table' and metadata.filament_weights or {}) do
+   grams=grams+math.max(0,tonumber(weight) or 0)
+  end
+ end
+ if grams<=0 or grams>=math.huge then return nil end
+ if actual_mm==nil then return grams end
+ local planned=tonumber(metadata.filament_total)
+ if planned and planned>0 and actual_mm>=0 then return actual_mm*grams/planned end
+end
+function M.weight_text(grams, language)
+ if not grams then return '—' end
+ local text=grams>=1000 and ('%.2f kg'):format(grams/1000) or ('%.2f g'):format(grams)
+ return language=='pt' and (text:gsub('%.',',')) or text
+end
 return M

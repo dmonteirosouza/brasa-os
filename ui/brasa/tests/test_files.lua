@@ -14,7 +14,7 @@ local status={
  virtual_sdcard={is_active=false},
 }
 local handlers,commands={},{}
-local timer,confirm,request,started,overlay,overlay_props,warning
+local timer,request,started,overlay,overlay_props,warning
 local last_params
 helix={ui={},timer={},moonraker={}}
 helix.ui.on=function(event,fn) handlers[event]=fn end
@@ -24,7 +24,8 @@ helix.ui.overlay=function(name,attributes)
  return {close=function()end}
 end
 helix.ui.toast=function(message) warning=message end
-helix.ui.confirm=function(_,_,options) confirm=options.on_confirm end
+helix.canvas=function() return {clear=function()end,rect=function()end,text=function()end,commit=function()end} end
+helix.settings={get=function()return 'pt' end}
 helix.timer.every=function(_,fn)
  timer=fn
  return {cancel=function() end}
@@ -43,7 +44,7 @@ helix.moonraker.call=function(method,params)
   }}}
  end
  if method=='server.files.metadata' then
-  return {size=9,modified=1,layer_count=8,estimated_time=284,
+  return {size=9,modified=1,layer_count=8,estimated_time=284,filament_weight_total=1.56,
           thumbnails={{relative_path='.thumbs/part.png',width=140,height=110}}}
  end
  if method=='printer.print.start' then started=params.filename;return {result='ok'} end
@@ -59,7 +60,7 @@ assert(overlay=='brasa__files' and S.file_name1:get()=='part' and S.file_count:g
 assert(S.file_name2:get():find('\n',1,true) and S.file_name2:get():sub(-3)=='…')
 assert(S.file_thumb1:get():find('.thumbs/part.png',1,true) and not request)
 handlers.file_choose('1')
-assert(overlay=='brasa__file_detail' and not request and overlay_props.duration=='file_minutes')
+assert(overlay=='brasa__file_detail' and not request and overlay_props.duration=='file_minutes' and overlay_props.mass=='1,56 g')
 handlers.file_prepare()
 assert(overlay=='brasa__file_mapping' and not started and request.filename=='part.gcode')
 timer()
@@ -67,20 +68,22 @@ assert(S.job_stage:get()==1 and S.job_slot3:get()==2 and S.job_slot2:get()==-1)
 handlers.file_slot('2')
 assert(S.job_stage:get()==1 and S.job_step:get():find('PLA',1,true))
 handlers.file_slot('1')
-assert(S.job_stage:get()==1 and S.job_slot2:get()==2 and S.job_step:get():find('PETG',1,true))
-handlers.file_back()
-assert(S.job_slot1:get()==1 and S.job_step:get():find('PLA',1,true))
-handlers.file_slot('3')
+assert(S.job_stage:get()==1 and S.job_slot1:get()==1 and S.job_step:get():find('PLA',1,true))
+handlers.file_slot('1')
+assert(S.job_slot1:get()==0,'Tap a marked slot again to unassign it')
+handlers.file_tool('2')
 handlers.file_slot('2')
+assert(S.job_slot2:get()==1 and S.job_step:get():find('PETG',1,true))
+handlers.file_tool('1')
+handlers.file_slot('3')
 assert(S.job_stage:get()==2 and S.job_summary:get():find('Slot 3',1,true) and S.job_summary:get():find('Slot 2',1,true))
 handlers.file_start()
-assert(confirm and not started)
+assert(overlay=='brasa__file_start' and not started)
 status.ifs.loaded_channels={1,2}
-confirm()
+handlers.file_send()
 assert(not started and #commands==0 and warning=='file_slot_changed','Recheck slot availability before mapping')
 status.ifs.loaded_channels={1,2,3}
-handlers.file_start()
-confirm()
+handlers.file_send()
 assert(commands[1]=='IFS_MAP_TOOL TOOL=0 SLOT=3' and started=='part.gcode',
        'Map the actual tool number before starting the original file')
 print('PASS: thumbnails, preview before mapping, visual slot choices, confirmation and live recheck')

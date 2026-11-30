@@ -1,4 +1,4 @@
-# Brasa OS UI 0.7.0 — AD5X 2
+# Brasa OS UI 0.8.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -13,8 +13,7 @@ SVG is rendered to PNG with librsvg and displayed as an image, without font base
 ## Implemented
 
 The light and dark palettes apply to Brasa and the native menus. Shared margins
-align the header, status cards and controls. The filename scrolls horizontally on
-Home and wraps in job details. The native interface remains accessible through
+align the header, status cards and controls. The filename is fixed on Home and wraps in job details. Gallery cards fit titles to two static lines. The native interface remains accessible through
 **Mais / More**, including files, notifications, motion, IFS maintenance and settings.
 
 - **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
@@ -25,14 +24,27 @@ Home and wraps in job details. The native interface remains accessible through
   heating bed/nozzle, bed stabilization, cleaning, Z check, leveling and purge.
   Heating is refined using actual heater targets/readings. Layer information
   identifies printing after preparation. The timeline highlights the current
-  step and marks completion for observed steps.
+  step and marks completion for observed steps. The Brasa job panel also shows
+  the thumbnail, current nozzle temperature, part fan and active IFS slot.
+  Pause, resume, light, cancel and tuning are available on that panel.
+- **Ajustes / Tuning:** speed multiplier, extrusion multiplier, pressure advance
+  and Z-offset. Live speed and volumetric flow are shown where Klipper reports
+  them. Adjustment commands require an active layer and an idle IFS. Reset
+  restores the speed and extrusion multipliers to 100%. Z changes use one of
+  four steps and are bounded to ±0.10 mm from the initial offset for the job.
 - **Arquivos / Files** shows saved Kiln G-code in a gallery with embedded previews.
-  Each file opens a larger preview with the slicer's estimate and layer count.
-  **Imprimir / Print** opens one slot selection step per project color, with
-  spool swatches, matching-color highlights and incompatible slots disabled.
-  Review the assignments before starting. Reprint opens the same selection flow.
+  Each file's preview lists slicer time, layer count and estimated material mass.
+  **Imprimir / Print** opens one mapping screen with tabs for each project
+  color, spool swatches and matching-color highlights. Tap a selected slot
+  again to clear its assignment. The final review shows the thumbnail and slot
+  assignments before starting. Reprint opens the same selection flow.
   The G-code stays intact. More → Files opens the original library for archives
   and files with their own filament routing or unsupported start macros.
+- **Conclusão / Completion:** total elapsed time, layers and estimated material
+  consumed in grams or kilograms. Consumption uses Klipper's measured filament
+  length and the slicer's ratio of mass to length. This can include additional
+  extrusion such as purging, so it can exceed the file estimate. Missing weight
+  or length metadata is shown as a dash.
 - **IFS:** real loaded/available slots; selection never moves filament. Load/eject
   require confirmation and fresh idle checks. Material, named color palette and
   handling temperature are bounded choices saved together. The color picker uses
@@ -81,12 +93,12 @@ never translated. Firmware-provided raw status/errors retain their original text
 
 ## IFS insertion on AD5X 2
 
-The device-local `[ifs]` override in `local.cfg` uses `status_interval: 0.5`
-(previously 1 second) and `prefeed_speed: 1800` (previously 1500 mm/min).
-The interval controls how often the IFS checks for a new insertion. The speed
-applies to the pre-feed routine, including its backoff. The selector movement,
-distance, sensors and print-time tool change settings retain their existing
-values. The UI installer leaves these per-printer settings alone.
+This AD5X 2 uses a device-local `[ifs]` override in `local.cfg`.
+The IFS checks for insertion every 0.5 s. Automatic pre-feed uses 2,100 mm/min,
+up from 1,800. The normal loading stage during manual loads and swaps uses
+1,500 mm/min, up from 1,200. The calibrated fast section still uses 2,700
+mm/min. The selector, distances, sensors, extrusion and unloading retain their
+existing settings. The UI installer leaves these per-printer settings alone.
 
 ## Install and return to previous versions
 
@@ -97,7 +109,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.6 plugin, cache, settings
+The installer validates printer state, backs up the 0.7 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
@@ -107,6 +119,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.7 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.7.sh
+```
 
 Return to the Brasa 0.6 snapshot.
 
@@ -150,11 +168,12 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2 through 0.6 restorations recover their corresponding network companion.
+The 0.2 through 0.7 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
-snapshot. To return the IFS to its previous settings, use the saved
-`local.cfg.before-ifs-prefeed` as a reference for the two `[ifs]` entries, then
-restart Klipper while the printer is idle and cold. Private backups (also copied
+snapshot. To return the IFS to its settings before 0.8, restore
+`prefeed_speed` and `load_speed` under `[ifs]` using
+`local.cfg.before-ifs-speed`, then restart Klipper while the printer is idle
+and cold. Private backups (also copied
 to the Mac):
 
 - `/data/ad5x/backups/brasa-before-20261129/interface.tar`
@@ -167,6 +186,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.5/local.cfg.before-ifs-prefeed`
 - `/data/ad5x/backups/brasa-before-0.6/interface-0.5.tar`
 - `/data/ad5x/backups/brasa-before-0.7/interface-0.6.tar`
+- `/data/ad5x/backups/brasa-before-0.8/interface-0.7.tar`
+- `/data/ad5x/backups/brasa-before-0.8/local.cfg.before-ifs-speed`
 
 Do not publish those archives or printer settings.
 
@@ -181,19 +202,16 @@ python3 ui/brasa/tests/test_appearance.py
 python3 ui/brasa/tests/test_file_tools.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
 ```
 
 Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker
 boundary: live slot data, print/IFS guards, confirmation races, selector bounds,
 language persistence/catalog parity, thumbnail path safety, phase history/null
-message clearing, stale SSID heartbeat and disconnect behavior. Structural tests
+message clearing, stale SSID heartbeat, disconnect behavior, per-color
+assignment and clearing, mass units, completion and bounded print tuning. Structural tests
 check plugin XML/bindings, actual image centering and protected fan isolation.
 Bridge tests verify disconnected/error behavior, the exact read-only nmcli calls,
 and deferred appearance changes during prints or IFS activity.
 
-Hardware validation: actual SSID, preview, progress panel, all IFS selectors,
-persistent PT/EN selection, scrolling filename, swatch draft and rollback to 0.2.
-The part fan was commanded to 25% through the slider and restored to 0% while cold.
-The full live preparation sequence still needs observation during a real print;
-no print, heating or extrusion is started just to test this UI. Check the checklist
-for the current completed/remaining items.
+See [CHECKLIST.md](CHECKLIST.md) for the on-printer checks and remaining tests.

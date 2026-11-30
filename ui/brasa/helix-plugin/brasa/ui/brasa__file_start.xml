@@ -1,0 +1,42 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="name_text" type="string" default=""/>
+    <prop name="checks" type="string" default=""/>
+    <prop name="back" type="string" default=""/>
+    <prop name="print" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="0" y="0" width="208" height="275" style_pad_all="0" style_radius="13"
+                style_bg_color="0xE5EDF0" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_image x="9" y="9" width="188" height="255" inner_align="contain" bind_src="brasa__file_preview_thumb" clickable="false"/>
+        </lv_obj>
+        <lv_obj x="224" y="0" width="452" height="275" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_label x="16" y="14" width="418" height="66" text="$name_text" style_text_font="#font_heading" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_obj x="14" y="84" width="422" height="55" style_pad_all="0" style_radius="13"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+            <icon src="check_circle" x="12" y="17" size="sm" variant="secondary" clickable="false"/>
+            <lv_label x="45" y="8" width="361" height="38" text="$checks" style_text_font="#font_small" style_text_color="#text" long_mode="wrap" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <lv_label x="16" y="153" width="418" height="112" bind_text="brasa__job_summary" style_text_font="#font_small" style_text_color="#text" long_mode="wrap" scrollable="false" clickable="false"/>
+        </lv_obj>
+        <lv_obj x="0" y="302" width="190" height="50" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
+          <icon src="chevron_left" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
+          <lv_label x="42" y="13" width="144" height="25" text="$back" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_edit_mapping"/>
+        </lv_obj>
+        <lv_obj x="416" y="302" width="260" height="50" style_pad_all="0" style_radius="13"
+                style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
+          <icon src="print" size="sm" x="12" align="left_mid" color="0xFFFFFF" clickable="false"/>
+          <lv_label x="42" y="13" width="214" height="25" text="$print" style_text_font="#font_small" style_text_color="0xFFFFFF" long_mode="clip" scrollable="false" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_send"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

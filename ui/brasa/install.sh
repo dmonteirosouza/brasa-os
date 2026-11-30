@@ -24,9 +24,23 @@ if [ ! -s "$UPGRADE/interface-0.1.tar" ] && [ -d "$D/printer_data/config/helixsc
  tar -cf "$UPGRADE/interface-0.1.tar" -C /data/ad5x helixscreen/config printer_data/config/helixscreen/plugins/brasa helixscreen/cache/plugins/default/brasa
  sha256sum "$UPGRADE/interface-0.1.tar" > "$UPGRADE/interface-0.1.sha256"
 fi
+HISTORY=$D/backups/brasa-before-0.3
+mkdir -p "$HISTORY"
+chmod 700 "$HISTORY"
+if [ ! -s "$HISTORY/interface-0.2.tar" ] &&
+   [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.2.0")'     "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ (umask 077; tar -cf "$HISTORY/interface-0.2.tar.new" -C "$D"    helixscreen/config printer_data/config/helixscreen/plugins/brasa    helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+ mv "$HISTORY/interface-0.2.tar.new" "$HISTORY/interface-0.2.tar"
+ sha256sum "$HISTORY/interface-0.2.tar" > "$HISTORY/interface-0.2.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
+ if [ -s "$HISTORY/interface-0.2.tar" ]; then
+  sh "$HERE/restore-0.2.sh" --already-stopped
+  return
+ fi
  if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
   sh "$D/plugins-root/init.d/S48brasa-ui" stop || true
  fi

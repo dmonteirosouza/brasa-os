@@ -11,6 +11,7 @@ local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
  local s={v=v};function s:get()return self.v end;function s:set(x)self.v=x end;subjects[k]=s;return s
 end
+helix.canvas=function()return {circle=function()end,arc=function()end,commit=function()end}end
 helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
 helix.ui.toast=function()end
@@ -50,10 +51,18 @@ snapshot.print_stats.state='complete';snapshot.ifs.busy=true;handlers.eject();as
 snapshot.ifs.busy=false;handlers.load();assert(confirm,'Loading needs confirmation')
 snapshot.print_stats.state='printing';confirm();assert(#commands==0,'Print-start race must refuse load')
 snapshot.print_stats.state='complete';handlers.load();confirm();assert(commands[1]=='IFS_LOAD SLOT=3 HOME=1')
-handlers.fan_delta('5');assert(commands[2]=='SET_FAN_SPEED FAN=fanM106 SPEED=0.950')
+handlers.fan_press();subjects.fan_draft:set(95);handlers.fan_change()
+assert(#commands==1 and subjects.fan_draft_text:get()=='95%','Dragging should only update the draft')
+handlers.fan_release()
+assert(commands[2]=='SET_FAN_SPEED FAN=fanM106 SPEED=0.950')
+handlers.fan_release();assert(#commands==2,'A duplicate release must not send again')
 handlers.edit();assert(last_overlay[1]=='brasa__edit' and last_overlay[2].materials:find('PETG'))
 subjects.material_choice:set(999);handlers.edit_save();assert(#commands==2,'Invalid dropdown index refused')
-handlers.edit();subjects.material_choice:set(1);subjects.color_choice:set(2);subjects.temp_choice:set(0);handlers.edit_save()
+handlers.edit();handlers.palette()
+assert(last_overlay[1]=='brasa__palette' and last_overlay[2].red=='Vermelho')
+handlers.choose_color('2')
+assert(subjects.edit_color_value:get()==0xFF0000 and #commands==2,'Color selection is a draft')
+subjects.material_choice:set(1);subjects.temp_choice:set(0);handlers.edit_save()
 assert(commands[3]=='IFS_SET_MATERIAL SLOT=3 TYPE=PETG COLOR=FF0000 TEMP=""','Selection must map to bounded values only')
 handlers.language();subjects.language_choice:set(1);handlers.language_save()
 assert(settings.language=='en' and subjects.t_home:get()=='Home')
@@ -73,7 +82,7 @@ network_timer();assert(subjects.network:get()=='Test Wi-Fi')
 network_timer();network_timer();network_timer();assert(subjects.network:get()=='SSID indisponível','Stale bridge heartbeat must not masquerade as current SSID')
 heartbeat=101;network_timer();assert(subjects.network:get()=='Test Wi-Fi')
 connected=false;watches.connected();assert(subjects.nozzle:get()=='--°C' and subjects.ifs_locked:get()==1 and subjects.has_thumbnail:get()==0)
-handlers.fan_delta('5');assert(#commands==3,'Disconnected commands refused')
+handlers.fan_press();subjects.fan_draft:set(5);handlers.fan_release();assert(#commands==3,'Disconnected commands refused')
 connected=true;klippy='shutdown';watches.klippy_state();assert(subjects.job_disabled:get()==1)
 klippy='ready';deliver({},true);assert(subjects.material2:get()=='Não definido','Snapshot replacement must clear missing material')
 local model=require('model')

@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Brasa OS 0.2: native HelixScreen XML/Lua. Rendering never heats or moves.
+-- Brasa OS 0.3: native HelixScreen XML/Lua. Rendering never heats or moves.
 local model = require('model')
 local registry = require('locales.index')
 local catalogs = {}
@@ -16,14 +16,23 @@ local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
 for _,k in ipairs({'state_text','network','network_detail','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','adaptive_text','hotend_fan','pcb_fan','stage','raw_stage','thumbnail','preview_hint'}) do str(k) end
 for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
 S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
-for i=1,4 do str('material'..i);str('slot_state'..i);int('color'..i,0x808080);int('slot_border'..i,0x304650) end
-for i=0,2 do int('nav_color'..i,0x304650) end
+for i=1,4 do
+ str('material'..i);str('slot_state'..i);str('color_name'..i);str('short_slot'..i)
+ int('color'..i,0x808080)
+end
+for _,key in ipairs({'nozzle_state','bed_state','job_material','fan_nozzle','fan_draft_text',
+                      'adaptive_badge','edit_color_name'}) do str(key) end
+for _,key in ipairs({'loaded_slot','printing_job','fan_draft','fan_locked','adaptive_on',
+                      'adaptive_locked','edit_color_value','custom_color_value','has_custom_color'}) do int(key) end
 for i=1,#model.steps do str('step'..i) end
 int('state_color',0x70d5a1);int('network_color',0xa5bac4)
 str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
 for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
 local status,surface={},nil
-local edit_surface,language_surface,edit_slot
+local edit_surface,palette_surface,language_surface,edit_slot
+local dragging_fan=false
+local applied_ring=helix.canvas("fan_ring")
+local last_ring_value
 local material_options,color_options,temp_options={},{},{}
 local phase,observed,last_file,last_state=nil,{},nil,nil
 local thumb_file,thumb_request='',0
@@ -38,6 +47,26 @@ local function busy()
  return p.state=='printing' or p.state=='paused' or i.busy==true or (i.operation and i.operation~='')
 end
 local function material(n)return ((status.ifs_materials or {}).slots or {})[tostring(n)] or {}end
+local function color_name(hex)
+ if not hex then return T('undefined') end
+ for _,color in ipairs(model.colors) do
+  if color[2]==hex:upper() then return T(color[1]) end
+ end
+ return '#'..hex:upper()
+end
+
+local function draw_fan_ring(percent)
+ if percent==last_ring_value then return end
+ last_ring_value=percent
+ applied_ring:circle(58,58,52,{border='border',border_width=7})
+ if percent==100 then
+  applied_ring:circle(58,58,52,{border='primary',border_width=7})
+ elseif percent>0 then
+  applied_ring:arc(58,58,52,270,270+percent*3.6,{color='primary',width=7})
+ end
+ applied_ring:commit()
+end
+
 local function stage_progress(file,p)
  if file~=last_file or (p.state=='printing' and last_state~='printing' and last_state~='paused') then observed={};phase=nil end
  last_file,last_state=file,p.state
@@ -61,12 +90,18 @@ render=function()
  local printing=p.state=='printing' or p.state=='paused'
  local state=({printing='printing',paused='paused',complete='idle_done',standby='ready',cancelled='idle_cancelled',error='print_error'})[p.state] or 'ready'
  S.state_text:set(T(ok and state or 'disconnected'))
- S.state_color:set(not ok and 0xff9197 or p.state=='paused' and 0xecaa73 or p.state=='printing' and 0x8cb8fc or p.state=='error' and 0xff9197 or 0x70d5a1)
+ S.state_color:set(not ok and 0xb43b45 or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
+ S.printing_job:set(ok and p.state=='printing' and 1 or 0)
  S.printing:set(ok and printing and 1 or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
  for _,q in ipairs({{'nozzle','extruder'},{'bed','heater_bed'}}) do
   local h=status[q[2]] or {}
   S[q[1]]:set(ok and h.temperature and string.format('%.1f°C',h.temperature) or '--°C')
-  S[q[1]..'_target']:set(ok and h.target and (h.target>0 and '/ '..round(h.target)..'°C' or T('off')) or T('no_data'))
+  S[q[1]..'_target']:set(ok and h.target and (h.target>0 and '/ '..round(h.target)..'°C' or '') or '')
+  local target=h.target or 0
+  local current=h.temperature
+  local state=target==0 and 'off' or current and math.abs(current-target)<=2 and 'stable'
+      or current and current>target and 'cooling' or 'heating'
+  S[q[1]..'_state']:set(T(ok and state or 'no_data'))
  end
  local file=p.filename or '';S.filename:set(file~='' and file:gsub('.*/','') or T('no_file'))
  local prog=round(((status.virtual_sdcard or {}).progress or 0)*100)
@@ -79,13 +114,17 @@ render=function()
  S.job_action:set(T(p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'))
  S.job_disabled:set((not ok or not printing and file=='') and 1 or 0)
  S.loaded:set(not ok and T('ifs_no_data') or i.channel and i.channel>0 and T('in_head',i.channel) or T('no_loaded'))
+ local loaded_slot=ok and tonumber(i.channel) or 0
+ S.loaded_slot:set(loaded_slot)
+ local active_material=loaded_slot>0 and material(loaded_slot).type
+ S.job_material:set(printing and active_material and T('job_material',active_material,loaded_slot) or '')
  local selected=S.selected_slot:get()
- for n=0,2 do S['nav_color'..n]:set(S.page:get()==n and 0x079e98 or 0x304650) end
  for n=1,4 do
-  S['slot_border'..n]:set(selected==n and 0x079e98 or 0x304650)
   local m=material(n);S['material'..n]:set(ok and (m.type or T('undefined')) or '--')
   local color=type(m.color)=='string' and m.color:match('^#(%x%x%x%x%x%x)$')
   S['color'..n]:set(ok and color and tonumber(color,16) or 0x808080)
+  S['color_name'..n]:set(ok and color_name(color) or T('no_data'))
+  S['short_slot'..n]:set(n..' · '..S['material'..n]:get())
   local present=false;for _,c in ipairs(i.loaded_channels or {}) do if c==n then present=true end end
   S['slot_state'..n]:set(T(not ok and 'no_data' or i.channel==n and 'loaded' or present and 'available' or 'empty'))
  end
@@ -93,8 +132,22 @@ render=function()
  local m=material(selected);S.selection:set(T('slot_material',selected,m.type or T('undefined'))..(m.temp and ' · '..round(m.temp)..'°C' or ''))
  S.ifs_hint:set(T(S.ifs_locked:get()==1 and 'ifs_locked_hint' or 'ifs_idle_hint'))
  local part=status['fan_generic fanM106'] or {}
- S.fan_applied:set(ok and pct(tf.applied_speed or part.speed) or '--%')
- S.fan_requested:set(T('requested',ok and pct(tf.requested_speed or part.speed) or '--'))
+ local applied=tf.applied_speed or part.speed
+ local requested=tf.requested_speed or part.speed
+ S.fan_applied:set(ok and applied and pct(applied) or '--%')
+ S.fan_requested:set(T('requested',ok and requested and pct(requested) or '--'))
+ local actual=S.nozzle:get()
+ local target=S.nozzle_target:get()
+ S.fan_nozzle:set(target~='' and actual..' '..target or actual)
+ draw_fan_ring(ok and math.max(0,math.min(100,round((applied or 0)*100))) or 0)
+ S.fan_locked:set(ok and part.speed~=nil and 0 or 1)
+ S.adaptive_locked:set(ok and tf.enabled~=nil and 0 or 1)
+ S.adaptive_on:set(ok and tf.enabled==true and 1 or 0)
+ S.adaptive_badge:set(T(ok and tf.enabled==true and 'adaptive_badge' or 'manual_badge'))
+ if not dragging_fan then
+  S.fan_draft:set(ok and round((requested or 0)*100) or 0)
+  S.fan_draft_text:set(ok and requested and pct(requested) or '--%')
+ end
  local reason='thermal_'..(tf.reason or 'inactive')
  if not catalogs.en[reason] then reason='thermal_active' end
  S.fan_reason:set(T(not ok and 'controls_offline' or reason))
@@ -121,8 +174,10 @@ local function guard(idle)
  return true
 end
 local function command(line)
- local ok,err=helix.gcode(line);if not ok then helix.ui.toast(tostring(err),'error') end
+ local ok,err=helix.gcode(line)
+ if not ok then helix.ui.toast(tostring(err),'error') end
  helix.timer.after(500,refresh)
+ return ok
 end
 request_thumbnail=function(file)
  thumb_file=file;thumb_request=thumb_request+1
@@ -223,25 +278,60 @@ helix.ui.on('edit',function()
   if not exists and m.type:match('^[%w%-]+$') then types[#types+1]=m.type;material_options[#material_options+1]=m.type;material_index=#types-1 end
  end
  S.material_choice:set(material_index)
- color_options={};local colors={};local color_index=0
- for n,c in ipairs(model.colors)do color_options[#color_options+1]=c[2];colors[#colors+1]=T(c[1]);if ('#'..c[2])==(m.color or ''):upper() then color_index=n-1 end end
+ color_options={}
+ local color_index=0
+ for n,color in ipairs(model.colors) do
+  color_options[n]=color[2]
+  if '#'..color[2]==(m.color or ''):upper() then color_index=n-1 end
+ end
  local current=(m.color or ''):match('^#(%x%x%x%x%x%x)$')
- if current then local found=false;for _,v in ipairs(color_options)do if v==current:upper() then found=true end end
-  if not found then color_options[#color_options+1]=current:upper();colors[#colors+1]=T('current_color');color_index=#colors-1 end
+ S.has_custom_color:set(0)
+ if current then
+  local found=false
+  for _,value in ipairs(color_options) do
+   if value==current:upper() then found=true;break end
+  end
+  if not found then
+   color_options[#color_options+1]=current:upper()
+   color_index=#color_options-1
+   S.custom_color_value:set(tonumber(current,16))
+   S.has_custom_color:set(1)
+  end
  end
  S.color_choice:set(color_index)
+ S.edit_color_value:set(tonumber(color_options[color_index+1],16))
+ S.edit_color_name:set(color_name(color_options[color_index+1]))
  temp_options={false};local temps={T('automatic')};local temp_index=0
  for n=180,300,5 do temp_options[#temp_options+1]=n;temps[#temps+1]=n..'°C';if m.temp and round(m.temp)==n then temp_index=#temps-1 end end
  if m.temp and temp_index==0 and m.temp>=150 and m.temp<=350 then temp_options[#temp_options+1]=round(m.temp);temps[#temps+1]=round(m.temp)..'°C';temp_index=#temps-1 end
  S.temp_choice:set(temp_index)
- edit_surface=helix.ui.overlay('brasa__edit',{title=T('edit_ifs'),materials=table.concat(types,'\n'),colors=table.concat(colors,'\n'),temperatures=table.concat(temps,'\n')})
+ edit_surface=helix.ui.overlay('brasa__edit',{title=T('edit_ifs'),materials=table.concat(types,'\n'),temperatures=table.concat(temps,'\n')})
+end)
+helix.ui.on('palette',function()
+ local attrs={title=T('color'),current_color=T('current_color')}
+ for _,color in ipairs(model.colors) do attrs[color[1]]=T(color[1]) end
+ palette_surface=helix.ui.overlay('brasa__palette',attrs)
+end)
+helix.ui.on('choose_color',function(arg)
+ local choice=tonumber(arg)
+ local hex=choice and color_options[choice+1]
+ if not hex then return end
+ S.color_choice:set(choice)
+ S.edit_color_value:set(tonumber(hex,16))
+ S.edit_color_name:set(color_name(hex))
+ if palette_surface then palette_surface:close() end
 end)
 helix.ui.on('material_changed',function()S.temp_choice:set(0)end)
 helix.ui.on('edit_save',function()
  if not guard(true) or not edit_slot then return end
  local typ=material_options[S.material_choice:get()+1];local color=color_options[S.color_choice:get()+1];local temperature=temp_options[S.temp_choice:get()+1]
  if not typ or not color or temperature==nil then helix.ui.toast(T('invalid_choice'),'warning');return end
- command('IFS_SET_MATERIAL SLOT='..edit_slot..' TYPE='..typ..' COLOR='..color..' TEMP='..(temperature and tostring(temperature) or '""'))
+ local existing=material(edit_slot)
+ local changes={}
+ if typ~=existing.type then changes[#changes+1]='TYPE='..typ end
+ if '#'..color~=(existing.color or ''):upper() then changes[#changes+1]='COLOR='..color end
+ if (temperature or nil)~=existing.temp then changes[#changes+1]='TEMP='..(temperature and tostring(temperature) or '""') end
+ if #changes>0 and not command('IFS_SET_MATERIAL SLOT='..edit_slot..' '..table.concat(changes,' ')) then return end
  if edit_surface then edit_surface:close() end
 end)
 helix.ui.on('temperature',function(arg)
@@ -252,9 +342,21 @@ helix.ui.on('temperature',function(arg)
  end})
 end)
 local function set_fan(n)if guard(false) then command('SET_FAN_SPEED FAN=fanM106 SPEED='..string.format('%.3f',math.max(0,math.min(100,n))/100))end end
-helix.ui.on('fan_delta',function(arg)
- if not guard(false) then return end
- local t=status.thermal_fan or {};local part=status['fan_generic fanM106'] or {};set_fan(round((t.requested_speed or part.speed or 0)*100)+(tonumber(arg) or 0))
+-- The live value updates the slider while idle. Dragging is only a draft,
+-- and releasing once sends a command after fetching fresh printer status.
+helix.ui.on('fan_press',function() dragging_fan=true end)
+helix.ui.on('fan_change',function()
+ if dragging_fan then S.fan_draft_text:set(S.fan_draft:get()..'%') end
+end)
+helix.ui.on('fan_release',function()
+ if not dragging_fan then return end
+ local requested=S.fan_draft:get()
+ dragging_fan=false
+ set_fan(requested)
+end)
+helix.ui.on('fan_abort',function()
+ dragging_fan=false
+ render()
 end)
 helix.ui.on('fan_set',function()
  if not guard(false) then return end

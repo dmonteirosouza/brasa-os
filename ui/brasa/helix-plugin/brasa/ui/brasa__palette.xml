@@ -1,0 +1,163 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default="Brasa OS" />
+    <prop name="white" type="string" default="white" />
+    <prop name="black" type="string" default="black" />
+    <prop name="red" type="string" default="red" />
+    <prop name="brown" type="string" default="brown" />
+    <prop name="beige" type="string" default="beige" />
+    <prop name="blue" type="string" default="blue" />
+    <prop name="green" type="string" default="green" />
+    <prop name="yellow" type="string" default="yellow" />
+    <prop name="orange" type="string" default="orange" />
+    <prop name="purple" type="string" default="purple" />
+    <prop name="pink" type="string" default="pink" />
+    <prop name="gray" type="string" default="gray" />
+    <prop name="silver" type="string" default="silver" />
+    <prop name="gold" type="string" default="gold" />
+    <prop name="navy" type="string" default="navy" />
+    <prop name="transparent" type="string" default="transparent" />
+    <prop name="current_color" type="string" default="Current color" />
+  </api>
+  <view extends="overlay_panel" title="$title" bg_color="#screen_bg">
+    <lv_obj x="0" y="0" width="696" height="396" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="false" align="top_mid">
+      <lv_obj x="9" y="12" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:0" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="0" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xFFFFFF" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$white" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="179" y="12" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:1" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="1" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x000000" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$black" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="349" y="12" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:2" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="2" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xFF0000" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$red" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="519" y="12" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:3" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="3" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x804000" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$brown" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="9" y="84" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:4" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="4" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xD9BA8C" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$beige" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="179" y="84" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:5" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="5" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x0066FF" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$blue" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="349" y="84" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:6" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="6" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x00A651" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$green" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="519" y="84" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:7" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="7" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xFFFF00" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$yellow" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="9" y="156" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:8" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="8" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xFF8000" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$orange" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="179" y="156" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:9" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="9" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x8000C0" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$purple" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="349" y="156" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:10" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="10" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xFF80B5" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$pink" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="519" y="156" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:11" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="11" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x808080" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$gray" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="9" y="228" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:12" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="12" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xC0C0C0" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$silver" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="179" y="228" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:13" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="13" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xD4AF37" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$gold" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="349" y="228" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:14" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="14" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0x153A66" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$navy" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="519" y="228" width="160" height="62" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:15" />
+        <lv_obj x="0" y="0" width="158" height="60" style_pad_all="0" style_bg_opa="38" style_border_width="0" style_radius="9" scrollable="false" clickable="false" style_bg_color="#primary">
+          <bind_flag_if_not_eq subject="brasa__color_choice" flag="hidden" ref_value="15" />
+        </lv_obj>
+        <lv_obj x="12" y="16" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="0xF3EEE3" style_border_color="#border" />
+        <lv_label x="50" y="0" width="102" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="$transparent" align="left_mid" long_mode="dots" />
+      </lv_obj>
+      <lv_obj x="9" y="304" width="330" height="54" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
+        <bind_flag_if_not_eq subject="brasa__has_custom_color" flag="hidden" ref_value="1" />
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__choose_color:16" />
+        <lv_obj x="12" y="12" width="28" height="28" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="15" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
+          <bind_style_prop prop="bg_color" subject="brasa__custom_color_value" />
+        </lv_obj>
+        <lv_label x="50" y="0" width="244" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="$current_color" align="left_mid" />
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

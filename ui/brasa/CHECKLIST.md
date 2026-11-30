@@ -31,3 +31,19 @@ precisam de impressão real permanecem abertas até esse teste acontecer.
 
 - [ ] Avaliação do toque/legibilidade pelo operador durante uso normal.
 - [ ] Integrar o mesmo padrão visual aos demais menus nativos.
+
+## Revisão 0.3.0
+
+O teste físico da ventoinha aplicou 25% pela barra e voltou a 0%. A escolha de cor
+foi conferida como rascunho, com o PETG preto do slot 2 preservado.
+
+- [x] Refazer Inicial, IFS e Ventoinhas com a hierarquia da proposta visual.
+- [x] Dar espaço ao cabeçalho, alinhar a conexão e padronizar margens dos cartões.
+- [x] Usar rolagem circular no nome do arquivo e exibi-lo também no andamento.
+- [x] Usar carretéis coloridos e escolhas com amostras e nomes na paleta IFS.
+- [x] Separar ventilação solicitada e aplicada com slider e mostrador circular.
+- [x] Confirmar aparência, rolagem e navegação no painel físico da AD5X 2.
+- [x] Conferir na AD5X 2 o acesso às funções nativas pelo botão Mais.
+- [x] Validar o comando do slider com a impressora fria e restaurar a velocidade inicial.
+- [x] Guardar e testar retorno à versão 0.2.
+- [ ] Acompanhar uma impressão real para validar todas as transições e os controles de impressão.

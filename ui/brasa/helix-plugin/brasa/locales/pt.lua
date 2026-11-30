@@ -1,5 +1,19 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
+  filaments = "Filamentos",
+  view_ifs = "Ver IFS",
+  selected_slot = "Slot selecionado",
+  job_material = "%s · Slot %d",
+  stable = "Estável",
+  heating = "Aquecendo",
+  cooling = "Resfriando",
+  adaptive_badge = "Adaptativa",
+  manual_badge = "Manual",
+  adaptive_control = "Adaptação térmica",
+  automatic_fan = "Automático",
+  hotend_desc = "Resfria o dissipador",
+  pcb_desc = "Protege a eletrônica",
+
   phase_zcheck = "Conferindo altura Z",
   ["home"] = "Inicial",
   ["fans"] = "Ventoinhas",
@@ -78,7 +92,7 @@ return {
   ["invalid_status"] = "Resposta de status inválida",
   ["confirm"] = "Confirmar",
   ["close"] = "Fechar",
-  ["about"] = "Brasa OS · 0.2.0",
+  ["about"] = "Brasa OS · 0.3.0",
   ["credits"] = "Interface Brasa OS para AD5X 2.\nSistema: Kiln OS (fork de djvalic/kiln-os).\nInterface base: HelixScreen, Preston Brown / 356C LLC.\nCódigo GPL-3.0-or-later e licenças preservados.\nMenus nativos completos: Mais.",
   ["network_loading"] = "Consultando rede local…",
   ["network_offline"] = "Sem conexão",

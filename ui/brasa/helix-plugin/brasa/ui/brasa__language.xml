@@ -9,7 +9,7 @@
       <lv_label bind_text="brasa__t_select_language" style_text_font="#font_body" style_text_color="#text" clickable="false" width="100%" scrollable="false" />
       <lv_dropdown width="420" height="60" options="$options" bind_value="brasa__language_choice" />
       <lv_obj width="240" height="48" style_pad_all="0" style_radius="12" style_bg_color="#primary" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label bind_text="brasa__t_apply" style_text_font="#font_body" style_text_color="#text" clickable="false" align="center" scrollable="false" />
+        <lv_label bind_text="brasa__t_apply" style_text_font="#font_body" style_text_color="0xFFFFFF" clickable="false" align="center" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__language_save" />
       </lv_obj>
     </lv_obj>

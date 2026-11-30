@@ -173,3 +173,11 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir no painel da AD5X 2 o menu, a confirmação da rotina completa e a linha do tempo do último nivelamento.
 - [x] Guardar e conferir o backup da interface 0.13 na AD5X 2 e na cópia local privada.
 - [ ] Executar a rotina completa na AD5X 2 com a mesa livre e filamento para a amostra.
+
+## Revisão 0.14.1
+
+- [x] Corrigir o ícone de estado e o espaçamento do seletor de passo em Movimento.
+- [x] Centralizar os ícones dos cartões e da linha do tempo de Calibração.
+- [x] Formatar posições e incrementos de Z com o separador decimal do idioma.
+- [x] Conferir Movimento, Calibração e as etapas do nivelamento em português e inglês no painel da AD5X 2. Testar o toque em 1 mm e restaurar Português.
+- [x] Guardar e conferir o backup da interface 0.14.

@@ -52,16 +52,17 @@ return function(T,ready,guard,read_status,command)
               or not has_home and 'motion_home_first' or not unlocked and 'motion_clear_first' or 'motion_ready'
   local values={}
   for n,axis in ipairs({'x','y','z'}) do
-   values[n]=ready() and axes:find(axis,1,true) and type(pos[n])=='number' and ('%.2f mm'):format(pos[n]) or '—'
+   values[n]=ready() and axes:find(axis,1,true) and type(pos[n])=='number'
+      and T('motion_position',model.decimal(pos[n],2,T('decimal_separator'))) or '—'
   end
-  local key=table.concat(values,'|')..'|'..hint..'|'..step
+  local key=table.concat(values,'|')..'|'..hint..'|'..step..'|'..T('motion_step')
   if key==motion_key then return end
   motion_key=key
   motion:clear()
-  tile(motion,0,0,676,42)
+  tile(motion,0,0,676,46)
   local status_color=hint=='motion_ready' and 'success' or 'secondary'
-  badge(motion,10,6,30,30,status_color)
-  label(motion,51,10,T(hint),'small',hint=='motion_ready' and 'success' or 'text')
+  badge(motion,10,7,32,32,status_color)
+  label(motion,55,12,T(hint),'small',hint=='motion_ready' and 'success' or 'text')
   for n,axis in ipairs({'X','Y','Z'}) do
    local x=(n-1)*229
    local accent=({'info','secondary','warning'})[n]
@@ -79,13 +80,13 @@ return function(T,ready,guard,read_status,command)
     if j==2 then motion:rect(center-1,172,2,14,{fill=jog_color,radius=1}) end
    end
   end
-  tile(motion,0,229,676,43)
-  label(motion,42,240,T('motion_step'),'small')
+  tile(motion,0,229,676,62)
+  label(motion,58,249,T('motion_step'),'small')
   for n,caption in ipairs({T('motion_tenth'),'1 mm','10 mm'}) do
-   button(motion,177+(n-1)*105,229,96,43,caption,n==step,true)
+   button(motion,250+(n-1)*138,239,124,42,caption,n==step,true)
   end
-  button(motion,0,285,220,52,T('motion_home_all'),true,allowed,20)
-  button(motion,456,285,220,52,T('motion_disable'),false,allowed,20)
+  button(motion,0,302,220,52,T('motion_home_all'),true,allowed,28)
+  button(motion,456,302,220,52,T('motion_disable'),false,allowed,28)
   motion:commit()
  end
 

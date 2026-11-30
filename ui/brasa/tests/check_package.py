@@ -32,4 +32,11 @@ for view in ('screen','progress'):
  layers=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_layers')
  assert time.get('long_mode')=='dots' and layers.get('long_mode')=='dots'
  assert int(time.get('y'))+int(time.get('height'))<=int(layers.get('y'))
-print('PASS: native XML, owned bindings, handlers, bounded IFS editors, centered image, protected fans')
+badge=E.parse(p/'ui/brasa__badge_icon.xml').find('./view/icon')
+assert badge.get('align')=='center'
+motion=E.parse(p/'ui/brasa__motion.xml')
+steps=[e for e in motion.iter('lv_obj') if any(cb.get('user_data','').startswith('brasa__motion_step:')
+                                            for cb in e.findall('event_cb'))]
+assert len(steps)==3 and {int(e.get('y')) for e in steps}=={239}
+assert all(int(b.get('x'))-int(a.get('x'))-int(a.get('width'))==14 for a,b in zip(steps,steps[1:]))
+print('PASS: native XML, owned bindings, handlers, centered icons, jog spacing and protected fans')

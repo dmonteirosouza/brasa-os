@@ -134,7 +134,8 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   local state=flow and flow.state or setup.state
   local has_step=flow or plan.names[setup.step]
   local enabled=not activity.busy and clear_to_work(read_status()) and state~='next' and state~='paused'
-  local key=table.concat({tostring(state),setup.step or '',tostring(enabled),tostring(setup.pending_save),tostring(ready())},'|')
+  local key=table.concat({tostring(state),setup.step or '',tostring(enabled),tostring(setup.pending_save),
+                          tostring(ready()),T('cal_full')},'|')
   if key==menu_key then return end
   menu_key=key
   local c=menu_canvas
@@ -172,7 +173,7 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
   if setup.state=='aborted' then return T('cal_aborted') end
   if plan.sample_on_bed(setup) then return T('cal_remove_sample') end
   if setup.step=='zoffset' and setup.state=='waiting_user' and tonumber(setup.zoffset) then
-   return T('cal_live_z',tonumber(setup.zoffset))
+   return T('cal_live_z',model.decimal(tonumber(setup.zoffset),3,T('decimal_separator')))
   end
   if setup.state=='done' then
    return T(setup.step=='finish' and 'cal_applied' or setup.pending_save and 'cal_results_ready' or 'cal_done')
@@ -244,14 +245,15 @@ return function(T,ready,guard,read_status,clear_to_work,activity,style)
    marker(c,x+23,y+9,phase.state)
    local status=T(row_status[phase.state])
    local status_x=660-helix.ui.text_width(status,'xs')
-   fit(c,x+41,y,T(phase.key),status_x-x-50,'small',color)
+   fit(c,x+41,y,T(phase.key),status_x-x-50,'small',phase.state=='done' and 'text' or color)
    label(c,status_x,y+2,status,'xs',color)
   end
 
   if current.step=='zoffset' and (current.state=='waiting_user' or current.prompt=='clear_bed') then
    if setup.state=='waiting_user' and not setup.prompt then
-    button(c,0,323,96,46,'−0.01 mm',false,true)
-    button(c,105,323,96,46,'+0.01 mm',false,true)
+    local increment=model.decimal(.01,2,T('decimal_separator'))
+    button(c,0,323,96,46,T('motion_position','−'..increment),false,true)
+    button(c,105,323,96,46,T('motion_position','+'..increment),false,true)
    end
    button(c,218,323,244,46,T(setup.prompt=='clear_bed' and 'cal_bed_cleared' or 'cal_accept_z'),true,true)
   elseif flow and flow.state=='paused' then

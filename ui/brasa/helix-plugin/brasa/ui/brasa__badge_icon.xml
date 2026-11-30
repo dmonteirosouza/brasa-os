@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="left" type="int" default="0"/>
+    <prop name="top" type="int" default="0"/>
+    <prop name="side" type="int" default="36"/>
+    <prop name="glyph" type="string" default="info"/>
+    <prop name="tone" type="string" default="secondary"/>
+  </api>
+  <view extends="lv_obj" x="$left" y="$top" width="$side" height="$side" style_pad_all="0"
+        style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
+    <icon src="$glyph" size="sm" variant="$tone" align="center" clickable="false"/>
+  </view>
+</component>

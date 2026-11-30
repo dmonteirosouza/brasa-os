@@ -5,7 +5,7 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__cal_run" width="676" height="374" clickable="false"/>
-        <icon x="23" y="21" src="progress_clock" size="sm" variant="secondary" clickable="false"/>
+        <brasa__badge_icon left="14" top="12" side="38" glyph="progress_clock"/>
         <lv_obj x="0" y="323" width="103" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_left:down"/>

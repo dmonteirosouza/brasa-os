@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
+  decimal_separator = ",",
   more_motion_detail = "Posição dos eixos e passos manuais",
   more_cal_detail = "Mesa, PID, vibração e altura Z",
   more_wifi_detail = "Buscar redes e conectar",
@@ -12,6 +13,7 @@ return {
   motion_ready = "Eixos referenciados",
   motion_step = "Passo por toque",
   motion_tenth = "0,1 mm",
+  motion_position = "%s mm",
   motion_axis_x = "Horizontal",
   motion_axis_y = "Profundidade",
   motion_axis_z = "Altura",
@@ -48,7 +50,7 @@ return {
   cal_next_named = "Próxima calibração · %s",
   cal_resume = "Continuar",
   cal_remove_sample = "Retire a amostra da mesa.",
-  cal_live_z = "Altura Z atual %.3f mm. Confira a amostra.",
+  cal_live_z = "Altura Z atual %s mm. Confira a amostra.",
   cal_results_ready = "Resultados prontos para aplicar.",
   cal_applied = "Resultados aplicados.",
   cal_phase_home = "Referenciar eixos",
@@ -302,7 +304,7 @@ return {
   ["invalid_status"] = "Resposta de status inválida",
   ["confirm"] = "Confirmar",
   ["close"] = "Fechar",
-  ["about"] = "Brasa OS · 0.14.0",
+  ["about"] = "Brasa OS · 0.14.1",
   ["credits"] = "Interface Brasa OS para AD5X 2.\nSistema: Kiln OS (fork de djvalic/kiln-os).\nInterface base: HelixScreen, Preston Brown / 356C LLC.\nCódigo GPL-3.0-or-later e licenças preservados.\nMenus nativos completos: Mais.",
   ["network_loading"] = "Consultando rede local…",
   ["network_offline"] = "Sem conexão",

@@ -1,4 +1,4 @@
-# Brasa OS UI 0.14.0 — AD5X 2
+# Brasa OS UI 0.14.1 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -139,7 +139,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.13 plugin, cache, settings
+The installer validates printer state, backs up the 0.14 plugin, cache, settings
 and local companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The installer registers the Brasa Wi-Fi component
@@ -152,6 +152,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.14 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.14.sh
+```
 
 Return to the Brasa 0.13 snapshot.
 
@@ -269,6 +275,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.13/interface-0.12.tar`
 
 - `/data/ad5x/backups/brasa-before-0.14/interface-0.13.tar`
+
+- `/data/ad5x/backups/brasa-before-0.14.1/interface-0.14.tar`
 
 Do not publish those archives or printer settings.
 

@@ -1,5 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return {
+  decimal_separator = ".",
   more_motion_detail = "Axis positions and manual jog",
   more_cal_detail = "Bed, PID, vibration and Z offset",
   more_wifi_detail = "Find and join networks",
@@ -12,6 +13,7 @@ return {
   motion_ready = "Axes homed",
   motion_step = "Step per tap",
   motion_tenth = "0.1 mm",
+  motion_position = "%s mm",
   motion_axis_x = "Horizontal",
   motion_axis_y = "Depth",
   motion_axis_z = "Height",
@@ -48,7 +50,7 @@ return {
   cal_next_named = "Next calibration · %s",
   cal_resume = "Continue",
   cal_remove_sample = "Remove the sample from the build plate.",
-  cal_live_z = "Current Z offset %.3f mm. Check the sample.",
+  cal_live_z = "Current Z offset %s mm. Check the sample.",
   cal_results_ready = "Results ready to apply.",
   cal_applied = "Results applied.",
   cal_phase_home = "Home axes",
@@ -302,7 +304,7 @@ return {
   ["invalid_status"] = "Invalid status response",
   ["confirm"] = "Confirm",
   ["close"] = "Close",
-  ["about"] = "Brasa OS · 0.14.0",
+  ["about"] = "Brasa OS · 0.14.1",
   ["credits"] = "Brasa OS interface for AD5X 2.\nSystem: Kiln OS (fork of djvalic/kiln-os).\nUI runtime: HelixScreen, Preston Brown / 356C LLC.\nOriginal GPL-3.0-or-later code and licenses retained.\nComplete native menus: More.",
   ["network_loading"] = "Reading local network…",
   ["network_offline"] = "Disconnected",

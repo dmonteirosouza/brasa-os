@@ -66,6 +66,9 @@ function M.mass(metadata, actual_mm)
  local planned=tonumber(metadata.filament_total)
  if planned and planned>0 and actual_mm>=0 then return actual_mm*grams/planned end
 end
+function M.decimal(number,digits,separator)
+ return (('%.'..digits..'f'):format(number):gsub('%.',separator))
+end
 function M.weight_text(grams, language)
  if not grams then return '—' end
  local text=grams>=1000 and ('%.2f kg'):format(grams/1000) or ('%.2f g'):format(grams)

@@ -5,13 +5,13 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__calibration" width="676" height="374" clickable="false"/>
-        <icon x="24" y="28" src="tune" size="md" variant="secondary" clickable="false"/>
-        <icon x="636" y="29" src="chevron_right" size="sm" variant="secondary" clickable="false"/>
-        <icon x="20" y="114" src="layers" size="sm" variant="secondary" clickable="false"/>
-        <icon x="364" y="114" src="thermometer_lines" size="sm" variant="warning" clickable="false"/>
-        <icon x="20" y="187" src="vibrate" size="sm" variant="secondary" clickable="false"/>
-        <icon x="364" y="187" src="axis_z_arrow" size="sm" variant="secondary" clickable="false"/>
-        <icon x="645" y="265" src="chevron_right" size="sm" variant="secondary" clickable="false"/>
+        <brasa__badge_icon left="14" top="18" side="44" glyph="tune"/>
+        <brasa__badge_icon left="626" top="22" glyph="chevron_right"/>
+        <brasa__badge_icon left="12" top="106" glyph="layers"/>
+        <brasa__badge_icon left="356" top="106" glyph="thermometer_lines" tone="warning"/>
+        <brasa__badge_icon left="12" top="179" glyph="vibrate"/>
+        <brasa__badge_icon left="356" top="179" glyph="axis_z_arrow"/>
+        <brasa__badge_icon left="638" top="258" glyph="chevron_right"/>
         <lv_obj x="0" y="0" width="676" height="80" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:full"/>

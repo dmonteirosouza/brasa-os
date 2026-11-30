@@ -1,0 +1,84 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default="Brasa OS"/>
+    <prop name="heading" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+    <prop name="note" type="string" default=""/>
+    <prop name="language" type="string" default=""/>
+    <prop name="language_status" type="string" default=""/>
+    <prop name="language_icon" type="string" default="translate"/>
+    <prop name="language_tone" type="string" default="muted"/>
+    <prop name="theme" type="string" default=""/>
+    <prop name="theme_status" type="string" default=""/>
+    <prop name="theme_icon" type="string" default="palette"/>
+    <prop name="theme_tone" type="string" default="muted"/>
+    <prop name="wifi" type="string" default="Wi-Fi"/>
+    <prop name="wifi_status" type="string" default=""/>
+    <prop name="wifi_icon" type="string" default="wifi"/>
+    <prop name="wifi_tone" type="string" default="muted"/>
+    <prop name="left_title" type="string" default=""/>
+    <prop name="left_detail" type="string" default=""/>
+    <prop name="left_icon" type="string" default="translate"/>
+    <prop name="left_mark" type="string" default="check_circle"/>
+    <prop name="left_border" type="string" default="#border"/>
+    <prop name="left_clickable" type="string" default="true"/>
+    <prop name="right_title" type="string" default=""/>
+    <prop name="right_detail" type="string" default=""/>
+    <prop name="right_icon" type="string" default="translate"/>
+    <prop name="right_mark" type="string" default="chevron_right"/>
+    <prop name="right_border" type="string" default="#border"/>
+    <prop name="action" type="string" default=""/>
+    <prop name="back" type="string" default=""/>
+    <prop name="later" type="string" default=""/>
+    <prop name="hide_later" type="string" default="true"/>
+  </api>
+  <view extends="overlay_panel" title="$title" bg_color="#screen_bg">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="398" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <brasa__setup_step x="0" y="0" title="$language" detail="$language_status" glyph="$language_icon" tone="$language_tone"/>
+        <brasa__setup_step x="230" y="0" title="$theme" detail="$theme_status" glyph="$theme_icon" tone="$theme_tone"/>
+        <brasa__setup_step x="460" y="0" title="$wifi" detail="$wifi_status" glyph="$wifi_icon" tone="$wifi_tone"/>
+        <lv_label x="0" y="75" width="676" height="32" text="$heading" style_text_font="#font_heading"
+                  style_text_color="#text" long_mode="dots" scrollable="false"/>
+        <lv_label x="0" y="111" width="676" height="28" text="$detail" style_text_font="#font_body"
+                  style_text_color="#text_muted" long_mode="dots" scrollable="false"/>
+        <lv_obj x="0" y="150" width="330" height="137" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="2" style_border_color="$left_border"
+                scrollable="false" clickable="$left_clickable">
+          <brasa__setup_option glyph="$left_icon" mark="$left_mark" title="$left_title" detail="$left_detail"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_choice:left"/>
+        </lv_obj>
+        <lv_obj x="346" y="150" width="330" height="137" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="2" style_border_color="$right_border"
+                scrollable="false" clickable="true">
+          <brasa__setup_option glyph="$right_icon" mark="$right_mark" title="$right_title" detail="$right_detail"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_choice:right"/>
+        </lv_obj>
+        <lv_label x="0" y="298" width="676" height="25" text="$note" style_text_font="#font_xs"
+                  style_text_color="#text_muted" long_mode="dots" scrollable="false"/>
+        <lv_obj x="0" y="334" width="160" height="54" style_pad_all="0" style_radius="12"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                clickable="true" scrollable="false">
+          <icon src="chevron_left" size="sm" variant="secondary" align="left_mid" x="12" clickable="false"/>
+          <lv_label x="42" y="15" width="108" height="25" text="$back" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_back"/>
+        </lv_obj>
+        <lv_obj x="174" y="334" width="158" height="54" style_pad_all="0" style_radius="12" style_bg_opa="0"
+                style_border_width="0" clickable="true" scrollable="false" hidden="$hide_later">
+          <lv_label align="center" text="$later" style_text_font="#font_body" style_text_color="#text_muted"
+                    clickable="false" scrollable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_later"/>
+        </lv_obj>
+        <lv_obj x="458" y="334" width="218" height="54" style_pad_all="0" style_radius="12"
+                style_bg_color="#primary" style_bg_opa="255" style_border_width="0" clickable="true" scrollable="false">
+          <lv_label align="center" x="-8" text="$action" style_text_font="#font_body" style_text_color="0xFFFFFF"
+                    clickable="false" scrollable="false"/>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-16" color="0xFFFFFF" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_next"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

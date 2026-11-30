@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Enable Brasa UI on this AD5X only. Run after stopping HelixScreen."""
-import json, os, shutil
+import json, os, shutil, sys
 from pathlib import Path
 root=Path('/data/ad5x'); settings=root/'helixscreen/config/settings.json'
 backup=root/'backups/brasa-before-20261129'
@@ -16,6 +16,8 @@ x['completion_alert']=1  # Brasa renders the success report with material mass.
 x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={
  'version':manifest['version'],'permissions':manifest['permissions'],
 }
+if '--first-run' in sys.argv[1:]:
+ x['plugins'].setdefault('settings',{}).setdefault('brasa',{}).setdefault('setup_step','language')
 p=x['printers']['default'];p['printer_name']='AD5X 2'
 # Keep every other native control, and expose a Brasa launcher in the former
 # unload tile. Unload remains in the native Filament screen and Brasa IFS.

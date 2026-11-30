@@ -136,17 +136,20 @@ return function(T,confirm)
   draw()
  end
  local enter_password=require('wifi_password')(T,connect)
- helix.ui.on('wifi',function()
+ local function open(on_close)
   if view or syncing or submitting then return end
   networks,page,operation,message,target,phase,misses={},1,'idle','',nil,nil,0
   view=helix.ui.overlay('brasa__wifi',{title=T('wifi_title'),on_close=function()
    if timer then timer:cancel();timer=nil end
    view=nil
+   if on_close then on_close() end
   end})
   if not view then return end
   timer=helix.timer.every(850,update)
   list(false)
- end)
+  return true
+ end
+ helix.ui.on('wifi',function()open()end)
  helix.ui.on('wifi_scan',function()list(true)end)
  helix.ui.on('wifi_page',function(direction)
   if not view then return end
@@ -170,4 +173,5 @@ return function(T,confirm)
   end
   enter_password(entry)
  end)
+ return open
 end

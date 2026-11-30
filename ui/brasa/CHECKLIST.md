@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.18.0**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.19.0**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -55,15 +55,19 @@ impressora.
 - [ ] Confirmar a execução do nivelamento no painel da AD5X 1. O firmware original reporta o estado geral de impressão durante o preparo pela API.
 - [ ] Conferir o contador de camadas da AD5X 2 e a porcentagem da AD5X 1 durante novos trabalhos enviados com a versão 0.1.3 do plugin.
 
-## Planejamento · 0.19.0 · Primeira configuração e controles do sistema
+## Revisão · 0.19.0 · Configuração inicial
 
-- [ ] Trazer ao Brasa os passos de primeiro início, incluindo idioma, tela, rede e configuração inicial da impressora. Permitir retomar a etapa após reiniciar.
+- [x] Implementar o assistente de idioma, tema e Wi-Fi em PT e EN, com ícones, etapas concluídas e ação **Mais tarde** em **Mais → Configuração inicial**.
+- [x] Validar na tela de 800 × 480 da AD5X 2 a troca entre PT e EN, os temas claro e escuro, a seleção salva ao adiar e a retomada automática na etapa de Wi-Fi após recarregar o painel.
+- [x] Validar na AD5X 2 a rede atual, a lista de redes salvas e o retorno ao assistente. Ao concluir, comparar o perfil ativo, o IPv4, os arquivos de calibração, a malha e a altura Z com os valores anteriores ao teste.
+- [x] Guardar a versão 0.18.0 na AD5X 2 e no Mac e conferir o SHA-256 das duas cópias.
+- [ ] Validar o primeiro início a partir de uma instalação limpa e a conexão a uma nova rede pelo assistente.
 - [ ] Ligar o primeiro início às rotinas existentes de autochecagem, IFS, aquecimento, compensação de vibração, malha e ajuste de altura. Mostrar o que foi concluído antes da próxima etapa.
 - [ ] Cobrir os ajustes do sistema que ainda levam aos menus originais, incluindo informações da máquina, diagnóstico, reinício e atualização. Manter ações destrutivas ou de manutenção com confirmação e indicação de consequências.
 - [ ] Revisar os controles de iluminação, sensores, câmera quando instalada e macros de uso comum. Registrar quais funções são suportadas pela AD5X e quais dependem de acessórios ou de outro hardware.
 - [ ] Conferir edição de materiais, temperatura de manuseio, escolha e troca de slot, carga e ejeção no fluxo completo de manutenção.
-- [ ] Validar persistência de tema, idioma e sons após reiniciar. Usar um seletor para opções, um controle deslizante para valores contínuos e um switch para preferências de liga/desliga.
-- [ ] Conferir na tela física de 800 × 480 a legibilidade e o tamanho de toque das telas de primeiro uso, manutenção e mensagens.
+- [ ] Validar a persistência das preferências, incluindo sons, após desligar e ligar a impressora.
+- [ ] Conferir na tela física de 800 × 480 a legibilidade e o tamanho de toque das telas de manutenção e mensagens.
 
 ## Planejamento · 0.20.0 · Brasa como interface principal
 

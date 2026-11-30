@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="glyph" type="string" default="check_circle"/>
+    <prop name="mark" type="string" default="chevron_right"/>
+    <prop name="title" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+  </api>
+  <view extends="lv_obj" width="100%" height="100%" style_pad_all="0" style_bg_opa="0"
+        style_border_width="0" scrollable="false" clickable="false">
+    <lv_obj x="15" y="14" width="45" height="45" style_pad_all="0" style_radius="11"
+            style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
+      <icon src="$glyph" size="sm" variant="secondary" align="center" clickable="false"/>
+    </lv_obj>
+    <icon x="282" y="19" src="$mark" size="sm" variant="secondary" clickable="false"/>
+    <lv_label x="15" y="67" width="290" height="28" text="$title" style_text_font="#font_heading"
+              style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+    <lv_label x="15" y="100" width="290" height="24" text="$detail" style_text_font="#font_body"
+              style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+  </view>
+</component>

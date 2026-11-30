@@ -253,6 +253,7 @@ case "$INSTALLED_VERSION" in
  0.16.0) RECENT_VERSION=0.16.0; RECENT_UI=$D/backups/brasa-before-0.16.1 ;;
  0.16.1) RECENT_VERSION=0.16.1; RECENT_UI=$D/backups/brasa-before-0.16.2 ;;
  0.16.2) RECENT_VERSION=0.16.2; RECENT_UI=$D/backups/brasa-before-0.17 ;;
+ 0.18.0|0.19.0) RECENT_VERSION=0.18.0; RECENT_UI=$D/backups/brasa-before-0.19 ;;
  *) RECENT_VERSION=0.17.0; RECENT_UI=$D/backups/brasa-before-0.18 ;;
 esac
 if [ "$INSTALLED_VERSION" = "$RECENT_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
@@ -376,7 +377,11 @@ chown -R root:root "$D/plugins-root/brasa-ui"
 chown root:root "$D/plugins-root/init.d/S48brasa-ui"
 chmod 700 "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
 chmod 600 "$D/plugins-root/brasa-ui/"*.py
-python3 "$HERE/configure.py"
+if [ -z "$INSTALLED_VERSION" ]; then
+ python3 "$HERE/configure.py" --first-run
+else
+ python3 "$HERE/configure.py"
+fi
 sh "$HERE/wifi_component.sh" install
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start

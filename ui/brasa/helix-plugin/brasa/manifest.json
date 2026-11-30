@@ -1,7 +1,7 @@
 {
   "id": "brasa",
   "name": "Brasa OS",
-  "version": "0.18.0",
+  "version": "0.19.0",
   "author": "Danilo Monteiro e colaboradores",
   "description": "Interface Brasa OS para AD5X 2, sobre Kiln OS e HelixScreen.",
   "permissions": [
@@ -46,6 +46,18 @@
       "key": "appearance_request",
       "type": "string",
       "label": "Appearance request",
+      "default": "none"
+    },
+    {
+      "key": "setup_step",
+      "type": "string",
+      "label": "Setup progress",
+      "default": "not_started"
+    },
+    {
+      "key": "setup_theme",
+      "type": "string",
+      "label": "Theme selected during setup",
       "default": "none"
     }
   ]

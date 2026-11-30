@@ -279,6 +279,7 @@ helix.ui.on('more',function()
   cal=T('cal_title'),cal_detail=T('more_cal_detail'),
   wifi=T('wifi_title'),wifi_detail=T('more_wifi_detail'),
   preferences=T('preferences'),preferences_detail=T('more_preferences_detail'),
+  setup=T('setup_title'),setup_detail=T('more_setup_detail'),
   native=T('more_native'),native_detail=T('more_native_detail'),
   on_close=function()more_surface=nil end,
  })
@@ -289,7 +290,7 @@ helix.ui.on('close',function()
 end)
 require('bed_mesh')(T)
 refresh_maintenance=require('maintenance')(T,ready,guard,function()return status end,command,confirm)
-require('wifi')(T,confirm)
+local wifi=require('wifi')(T,confirm)
 require('sound')(T,ready,S.preference_choice,S.sound_enabled)
 require('alerts')(T,function()return status end,function()return S.network:get(),S.network_ip:get() end)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
@@ -342,7 +343,7 @@ local function open_preferences()
  })
 end
 helix.ui.on('preferences',open_preferences)
-helix.ui.on('theme',function(mode)
+local function apply_theme(mode)
  if mode~='light' and mode~='dark' then return end
  if mode==current_theme then
   helix.settings.set('appearance_request','none')
@@ -351,6 +352,13 @@ helix.ui.on('theme',function(mode)
  end
  helix.settings.set('appearance_request',mode)
  S.theme_status:set(T(busy() and 'theme_pending' or 'theme_applying'))
+end
+helix.ui.on('theme',apply_theme)
+local resume_setup=require('setup')(T,function()return current_theme end,apply_theme,function()
+ network()
+ return network_state
+end,wifi,function()
+ if more_surface then more_surface:close() end
 end)
 helix.ui.on('language',function()
  local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.preference_choice:set(n-1) end end
@@ -528,5 +536,11 @@ helix.printer.watch('klippy_state',function()render()end)
 helix.printer.watch('progress',function()render()end)
 helix.timer.every(10000,network)
 helix.timer.after(1000,function()network();refresh()end)
-helix.timer.after(4000,open)
+helix.timer.after(4000,function()
+ open()
+ local state=(status.ad5x_setup or {}).state
+ if not busy() and state~='running' and state~='waiting_user' then
+  helix.timer.after(150,resume_setup)
+ end
+end)
 render();network_text();update_preferences()

@@ -191,6 +191,18 @@ the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
 
+In 0.19, the guided setup opens on a fresh installation. On an upgrade, start it
+from **More → Getting started**. The panel saves the active step in
+`setup_step` and resumes it on restart while the printer is idle. Selecting
+**Finish** on Wi-Fi keeps the current connection. **View networks** opens the
+existing Brasa Wi-Fi screen.
+
+Return from 0.19 to the Brasa 0.18.0 snapshot while the printer is idle.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.19/restore-0.18.0.sh
+```
+
 Return from 0.18 to the Brasa 0.17.0 snapshot while the printer is idle.
 
 ```sh

@@ -1,4 +1,4 @@
-# Brasa OS UI 0.11.0 — AD5X 2
+# Brasa OS UI 0.12.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -69,7 +69,8 @@ align the header, status cards and controls. The filename is fixed on Home and w
   when requested.
   It publishes one Moonraker database key every 10s. The UI rejects a stale
   heartbeat rather than presenting an old SSID as current. Local connectivity
-  does not mean Internet availability; no signal strength is claimed.
+  does not mean Internet availability. The Wi-Fi picker shows signal strength
+  from NetworkManager for each listed network.
   Tap the connection in the header to see the network, IPv4 and printer state.
 - **Preferences:** the Home header opens theme and language settings. Choose
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
@@ -77,16 +78,18 @@ align the header, status cards and controls. The filename is fixed on Home and w
   **Português / English** to switch Brasa screens and dialogs immediately.
 - **Mais / More:** shortcuts to Motion, Calibration, Wi-Fi networks, Bed mesh,
   preferences and native printer menus. The Brasa home tile returns to Brasa.
-- **Movimento / Motion:** display X/Y/Z positions and move a referenced axis
-  by 0.1, 1 or 10 mm. Homing and disabling the motors require confirmation.
+- **Movimento / Motion:** show individual X/Y/Z cards with positions, movement
+  controls and a shared 0.1, 1 or 10 mm selector. Homing and disabling the motors require confirmation.
   Brasa checks the current job, calibration, IFS activity and the machine
   limits before sending a manual movement.
 - **Calibração / Calibration:** use Kiln's bed leveling, thermal PID, vibration
-  and Z-offset workflows. The panel displays progress and supports stopping
+  and Z-offset workflows. Each action has an icon and a description. The panel
+  shows progress and localized leveling phases, and supports stopping
   a running calibration, adjusting the Z-offset test patch and confirming
   bed cleanup. Apply and restart saves results that Kiln marks as pending.
 - **Redes Wi-Fi / Wi-Fi networks:** show the current connection and detected
-  networks, refresh on request and join open or personal WPA networks. The
+  networks with signal bars and security labels. Refresh on request and join
+  open or personal WPA networks. The
   masked keyboard sends credentials to a local-only Moonraker component.
   The root companion uses NetworkManager D-Bus to try the connection under
   a checkpoint, save it once it has connected, and roll back on failure.
@@ -132,7 +135,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.10 plugin, cache, settings
+The installer validates printer state, backs up the 0.11 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The installer registers the Brasa Wi-Fi component and restarts Moonraker while
@@ -144,6 +147,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.11 snapshot, including its Wi-Fi controls.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.11.sh
+```
 
 Return to the Brasa 0.10 snapshot.
 
@@ -237,6 +246,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.10/interface-0.9.tar`
 
 - `/data/ad5x/backups/brasa-before-0.11/interface-0.10.tar`
+
+- `/data/ad5x/backups/brasa-before-0.12/interface-0.11.tar`
 
 Do not publish those archives or printer settings.
 

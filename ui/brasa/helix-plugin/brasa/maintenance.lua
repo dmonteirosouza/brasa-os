@@ -7,6 +7,7 @@ return function(T,ready,guard,read_status,command)
  local motion=helix.canvas('motion')
  local calibration=helix.canvas('calibration')
  local setup_names={mesh='cal_mesh',pid='cal_pid',shaper='cal_shaper',zoffset='cal_zoffset',finish='cal_save'}
+ local mesh_phases={heating='cal_mesh_heating',cleaning='cal_mesh_cleaning',homing='cal_mesh_homing',probing='cal_mesh_probing'}
  local setup_states={idle='cal_idle',running='cal_running',waiting_user='cal_waiting',done='cal_done',failed='cal_failed',aborted='cal_aborted'}
  local steps={0.1,1,10}
  local axis_indices={X=1,Y=2,Z=3}
@@ -36,9 +37,12 @@ return function(T,ready,guard,read_status,command)
   canvas:rect(x,y,w,h,{fill=primary and 'elevated_bg' or 'card_bg',
                        border=primary and 'secondary' or 'border',border_width=1,radius=11})
  end
- local function button(canvas,x,y,w,h,name,selected,enabled)
+ local function badge(canvas,x,y,w,h,color)
+  canvas:rect(x,y,w,h,{fill=color,opa=44,radius=9})
+ end
+ local function button(canvas,x,y,w,h,name,selected,enabled,inset)
   tile(canvas,x,y,w,h,selected)
-  label(canvas,x+(w-helix.ui.text_width(name,'small'))/2,y+(h-20)/2,name,'small',
+  label(canvas,x+(w+(inset or 0)-helix.ui.text_width(name,'small'))/2,y+(h-20)/2,name,'small',
         enabled and 'text' or 'text_muted')
  end
 
@@ -60,21 +64,33 @@ return function(T,ready,guard,read_status,command)
   motion_key=key
   motion:clear()
   tile(motion,0,0,676,42)
-  label(motion,14,10,T(hint),'small',hint=='motion_ready' and 'secondary' or 'text_muted')
+  local status_color=hint=='motion_ready' and 'success' or 'secondary'
+  badge(motion,10,6,30,30,status_color)
+  label(motion,51,10,T(hint),'small',hint=='motion_ready' and 'success' or 'text')
   for n,axis in ipairs({'X','Y','Z'}) do
    local x=(n-1)*229
+   local accent=({'info','secondary','warning'})[n]
    tile(motion,x,55,218,162)
-   label(motion,x+15,67,axis,'body','secondary')
-   label(motion,x+15,101,values[n],'heading')
-   button(motion,x+15,156,90,47,axis..' -',false,allowed and has_home)
-   button(motion,x+113,156,90,47,axis..' +',false,allowed and has_home)
+   badge(motion,x+15,67,32,32,accent)
+   label(motion,x+31-helix.ui.text_width(axis,'body')/2,71,axis,'body',accent)
+   label(motion,x+57,72,T('motion_axis_'..axis:lower()),'small','text_muted')
+   label(motion,x+15,109,values[n],'heading')
+   local jog_color=allowed and has_home and 'text' or 'text_muted'
+   for j=1,2 do
+    local left=x+15+(j-1)*98
+    tile(motion,left,156,90,47)
+    local center=left+45
+    motion:rect(center-7,178,14,2,{fill=jog_color,radius=1})
+    if j==2 then motion:rect(center-1,172,2,14,{fill=jog_color,radius=1}) end
+   end
   end
-  label(motion,0,242,T('motion_step'),'small','text_muted')
+  tile(motion,0,229,676,43)
+  label(motion,42,240,T('motion_step'),'small')
   for n,caption in ipairs({T('motion_tenth'),'1 mm','10 mm'}) do
    button(motion,177+(n-1)*105,229,96,43,caption,n==step,true)
   end
-  button(motion,0,285,220,52,T('motion_home_all'),true,allowed)
-  button(motion,456,285,220,52,T('motion_disable'),false,allowed)
+  button(motion,0,285,220,52,T('motion_home_all'),true,allowed,20)
+  button(motion,456,285,220,52,T('motion_disable'),false,allowed,20)
   motion:commit()
  end
 
@@ -86,27 +102,45 @@ return function(T,ready,guard,read_status,command)
   local state=setup.state or 'idle'
   local active=setup_active(setup)
   local can_start=clear_to_work(s) and s.ad5x_setup and not working
-  local percent=math.floor((tonumber(setup.progress) or 0)*100+.5)
+  local percent=math.max(0,math.min(100,math.floor((tonumber(setup.progress) or 0)*100+.5)))
   local caption=not ready() and T('motion_offline') or not s.ad5x_setup and T('cal_unavailable')
       or T(setup_states[state] or 'cal_idle')
   local detail=not ready() and '' or setup.message or ''
+  if current=='mesh' and ready() then
+   if state=='done' then
+    detail=T('cal_mesh_saved_next')
+   elseif active and mesh_phases[setup.action] then
+    local bed,bed_target,nozzle,nozzle_target=detail:match('^Heating: bed (%d+)/(%d+) C, nozzle (%d+)/(%d+) C$')
+    detail=bed and T('cal_mesh_heat_targets',bed,bed_target,nozzle,nozzle_target) or T(mesh_phases[setup.action])
+   end
+  end
   local prompt=setup.prompt
   local key=table.concat({caption,detail,current,percent,tostring(setup.pending_save),tostring(can_start),tostring(prompt)},'|')
   if key==cal_key then return end
   cal_key=key
   calibration:clear()
-  tile(calibration,0,0,676,116,true)
+  tile(calibration,0,0,676,116,active)
+  local accent=state=='failed' and 'danger' or state=='done' and 'success' or 'secondary'
+  badge(calibration,14,14,40,40,accent)
   local name=setup_names[current] and T(setup_names[current]) or T('cal_printer')
-  label(calibration,14,12,name,'body')
-  label(calibration,14,43,caption..(active and (' · %d%%'):format(percent) or ''),'small','secondary')
-  local lines=model.title_lines(detail:gsub('[%c]',' '),642,2,'xs')
+  label(calibration,67,12,name,'body')
+  local status_text=caption..(active and (' · %d%%'):format(percent) or '')
+  label(calibration,659-helix.ui.text_width(status_text,'small'),17,status_text,'small',accent)
+  local lines=model.title_lines(detail:gsub('[%c]',' '),592,2,'small')
   for n,line in ipairs({lines:match('([^\n]*)\n?(.*)')}) do
-   label(calibration,14,71+(n-1)*17,line,'xs','text_muted')
+   label(calibration,67,43+(n-1)*21,line,'small','text_muted')
+  end
+  if active or state=='done' then
+   calibration:rect(14,94,648,7,{fill='border',radius=3})
+   if percent>0 then calibration:rect(14,94,648*percent/100,7,{fill=accent,radius=3}) end
   end
   for n,kind in ipairs({'mesh','pid','shaper','zoffset'}) do
    local x=(n-1)%2*344
    local y=n<=2 and 128 or 201
-   button(calibration,x,y,332,62,T(setup_names[kind]),current==kind,not not can_start)
+   tile(calibration,x,y,332,62,active and current==kind)
+   badge(calibration,x+12,y+13,36,36,current==kind and accent or 'secondary')
+   label(calibration,x+61,y+8,T(setup_names[kind]),'body',can_start and 'text' or 'text_muted')
+   label(calibration,x+61,y+35,T(setup_names[kind]..'_detail'),'xs','text_muted')
   end
   if current=='zoffset' and (state=='waiting_user' or prompt=='clear_bed') then
    if state=='waiting_user' and not prompt then
@@ -119,7 +153,10 @@ return function(T,ready,guard,read_status,command)
   else
    label(calibration,0,294,T('cal_tip'),'small','text_muted')
   end
-  if active then button(calibration,477,281,199,51,T('cal_abort'),false,ready()) end
+  if active then
+   button(calibration,477,281,199,51,T('cal_abort'),false,ready(),16)
+   calibration:rect(495,301,10,10,{fill='danger',radius=2})
+  end
   calibration:commit()
  end
 

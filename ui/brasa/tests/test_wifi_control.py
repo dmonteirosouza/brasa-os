@@ -39,6 +39,15 @@ class WifiTests(unittest.TestCase):
             'WEBSOCKET Received::{"method":"server.brasa_wifi.join","params":{"password":"test-only"}}', (), None)
         self.assertFalse(component.HideCredentials().filter(log))
 
+    def test_fresh_scan_allows_longer_than_cached_lookup(self):
+        with mock.patch.object(wifi_control.subprocess, 'check_output', return_value='') as nmcli:
+            wifi_control.scan(False)
+            self.assertEqual(nmcli.call_args.args[0][-2:], ['--rescan', 'no'])
+            self.assertEqual(nmcli.call_args.kwargs['timeout'], 14)
+            wifi_control.scan(True)
+            self.assertEqual(nmcli.call_args.args[0][-2:], ['--rescan', 'yes'])
+            self.assertEqual(nmcli.call_args.kwargs['timeout'], 35)
+
     def test_no_join_during_print(self):
         manager = wifi_control.Wifi()
         with mock.patch.object(wifi_control, 'idle', return_value=False):

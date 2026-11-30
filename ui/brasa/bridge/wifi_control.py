@@ -73,7 +73,7 @@ def scan(rescan):
     output = subprocess.check_output(
         ['nmcli', '-t', '-e', 'yes', '-f', 'IN-USE,SSID,SECURITY,SIGNAL',
          'device', 'wifi', 'list', 'ifname', IFACE, '--rescan', 'yes' if rescan else 'no'],
-        text=True, errors='replace', timeout=14, stderr=subprocess.DEVNULL)
+        text=True, errors='replace', timeout=35 if rescan else 14, stderr=subprocess.DEVNULL)
     return parse_networks(output)
 
 

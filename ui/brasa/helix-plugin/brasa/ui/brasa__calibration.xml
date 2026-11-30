@@ -5,6 +5,11 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__calibration" width="676" height="374" clickable="false"/>
+        <icon x="22" y="22" src="tune" size="md" variant="secondary" clickable="false"/>
+        <icon x="20" y="149" src="layers" size="sm" variant="secondary" clickable="false"/>
+        <icon x="364" y="149" src="thermometer_lines" size="sm" variant="warning" clickable="false"/>
+        <icon x="20" y="222" src="vibrate" size="sm" variant="secondary" clickable="false"/>
+        <icon x="364" y="222" src="axis_z_arrow" size="sm" variant="secondary" clickable="false"/>
         <lv_obj x="0" y="128" width="332" height="62" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cal_start:mesh"/>

@@ -5,11 +5,16 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__wifi" width="676" height="374" clickable="false"/>
-        <lv_obj x="414" y="0" width="120" height="43" style_bg_opa="0"
+        <icon x="13" y="12" src="wifi" size="sm" variant="secondary" clickable="false"/>
+        <icon x="386" y="12" src="info" size="sm" variant="secondary" clickable="false"/>
+        <icon x="525" y="12" src="refresh" size="sm" variant="secondary" clickable="false"/>
+        <icon x="13" y="341" src="chevron_left" size="xs" variant="muted" clickable="false"/>
+        <icon x="644" y="341" src="chevron_right" size="xs" variant="muted" clickable="false"/>
+        <lv_obj x="374" y="0" width="125" height="43" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network"/>
         </lv_obj>
-        <lv_obj x="546" y="0" width="130" height="43" style_bg_opa="0"
+        <lv_obj x="511" y="0" width="165" height="43" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_scan"/>
         </lv_obj>

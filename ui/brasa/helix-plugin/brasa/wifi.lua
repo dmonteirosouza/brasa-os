@@ -20,9 +20,10 @@ return function(T)
   canvas:rect(x,y,w,h,{fill=active and 'elevated_bg' or 'card_bg',
                        border=active and 'secondary' or 'border',border_width=1,radius=10})
  end
- local function button(x,y,w,h,label,enabled)
-  card(x,y,w,h,false)
-  text(x+(w-helix.ui.text_width(label,'small'))/2,y+(h-20)/2,label,'small',enabled and 'text' or 'text_muted')
+ local function button(x,y,w,h,label,enabled,inset,primary)
+  card(x,y,w,h,primary and enabled)
+  text(x+(w+(inset or 0)-helix.ui.text_width(label,'small'))/2,y+(h-20)/2,label,'small',
+       enabled and 'text' or 'text_muted')
  end
  local function pages()
   return math.max(1,math.ceil(#networks/page_size))
@@ -33,28 +34,44 @@ return function(T)
   local hint=(operation=='scan' or operation=='cached') and 'wifi_scanning'
       or (operation=='join' or submitting) and 'wifi_joining'
       or outcomes[message] or 'wifi_select_hint'
-  text(0,10,model.title_lines(T(hint),397,1,'small'),'small','text_muted')
-  button(414,0,120,43,T('wifi_details'),true)
-  button(546,0,130,43,T('wifi_scan'),operation=='idle' and not submitting)
+  card(0,0,362,43,false)
+  text(42,11,model.title_lines(T(hint),309,1,'small'),'small',hint=='wifi_joined' and 'success' or 'text')
+  button(374,0,125,43,T('wifi_details'),true,18)
+  button(511,0,165,43,T('wifi_scan'),operation=='idle' and not submitting,24,true)
   for i=1,page_size do
    local entry=networks[(page-1)*page_size+i]
    if entry then
     local y=54+(i-1)*53
     card(0,y,676,46,entry.active)
-    text(15,y+11,model.title_lines(entry.ssid,392,1,'body'),'body')
+    local strength=math.max(0,math.min(100,tonumber(entry.signal) or 0))
+    local bars=math.ceil(strength/25)
+    local signal_color=entry.active and 'success' or 'secondary'
+    canvas:rect(11,y+7,38,32,{fill=signal_color,opa=38,radius=8})
+    for bar=1,4 do
+     local height=4+bar*3
+     canvas:rect(17+(bar-1)*7,y+32-height,4,height,
+                 {fill=bar<=bars and signal_color or 'text_muted',opa=bar<=bars and 100 or 35,radius=2})
+    end
+    text(61,y+11,model.title_lines(entry.ssid,343,1,'body'),'body')
     local security=entry.security=='open' and 'wifi_open' or entry.security=='unsupported' and 'wifi_unsupported' or 'wifi_secure'
-    text(424,y+13,T(entry.active and 'connected' or security),'small',entry.active and 'secondary' or 'text_muted')
-    text(596,y+13,tostring(entry.signal)..'%','xs','text_muted')
+    local tag=T(entry.active and 'connected' or security)
+    local tag_width=helix.ui.text_width(tag,'xs')
+    local tag_color=entry.active and 'success' or security=='wifi_unsupported' and 'warning' or 'text_muted'
+    canvas:rect(578-tag_width-20,y+10,tag_width+20,26,{fill=tag_color,opa=36,radius=8})
+    text(568-tag_width,y+14,tag,'xs',tag_color)
+    local signal_text=('%d%%'):format(strength)
+    text(629-helix.ui.text_width(signal_text,'small'),y+11,signal_text,'small','text_muted')
     canvas:line(647,y+18,652,y+23,{color='secondary',width=2})
     canvas:line(652,y+23,647,y+28,{color='secondary',width=2})
    end
   end
-  if #networks==0 then
+  if #networks==0 and operation=='idle' then
    card(0,54,676,100,false)
-   text(16,91,T(operation~='idle' and 'wifi_scanning' or 'wifi_no_networks'),'body','text_muted')
+   local placeholder=T('wifi_no_networks')
+   text((676-helix.ui.text_width(placeholder,'body'))/2,91,placeholder,'body','text_muted')
   end
-  button(0,329,153,42,T('file_previous'),page>1)
-  button(523,329,153,42,T('file_next'),page<pages())
+  button(0,329,153,42,T('file_previous'),page>1,14)
+  button(523,329,153,42,T('file_next'),page<pages(),-14)
   local pagination=T('wifi_page',page,pages())
   text((676-helix.ui.text_width(pagination,'small'))/2,340,pagination,'small','text_muted')
   canvas:commit()

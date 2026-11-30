@@ -66,7 +66,7 @@ return function(T)
 
  local function lighter_button(x,width,label,selected)
   panel(x,0,width,43,selected and 'elevated_bg' or 'card_bg')
-  centered(x+width/2,11,label,'small',selected and 'secondary' or 'text')
+  centered(x+(width+20)/2,11,label,'small',selected and 'secondary' or 'text')
  end
 
  local function decimal(value,digits)

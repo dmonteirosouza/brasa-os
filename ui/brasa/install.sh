@@ -7,10 +7,11 @@ D=/data/ad5x
 B=$D/backups/brasa-before-20261129
 python3 - <<'PY'
 import json,urllib.request
-s=json.load(urllib.request.urlopen('http://127.0.0.1:7125/printer/objects/query?print_stats&extruder&heater_bed&ifs'))['result']['status']
+s=json.load(urllib.request.urlopen('http://127.0.0.1:7125/printer/objects/query?print_stats&extruder&heater_bed&ifs&ad5x_setup'))['result']['status']
 assert s['print_stats']['state'] not in ('printing','paused'), 'Printer is busy'
 assert s['extruder']['target']==0 and s['heater_bed']['target']==0, 'Heaters active'
 assert not s['ifs'].get('busy'), 'IFS is busy'
+assert s.get('ad5x_setup', {}).get('state') not in ('running', 'waiting_user'), 'Calibration is active'
 PY
 mkdir -p "$B"
 if [ ! -s "$B/interface.tar" ]; then
@@ -135,9 +136,28 @@ if [ ! -s "$MAINTENANCE_UI/interface-0.10.tar" ] &&
  mv "$MAINTENANCE_UI/interface-0.10.tar.new" "$MAINTENANCE_UI/interface-0.10.tar"
  sha256sum "$MAINTENANCE_UI/interface-0.10.tar" > "$MAINTENANCE_UI/interface-0.10.sha256"
 fi
+DETAILS_UI=$D/backups/brasa-before-0.12
+if [ -f "$D/plugins-root/init.d/S48brasa-ui" ] &&
+   python3 -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["version"] != "0.11.0")' \
+    "$D/printer_data/config/helixscreen/plugins/brasa/manifest.json"; then
+ mkdir -p "$DETAILS_UI"
+ chmod 700 "$DETAILS_UI"
+ if [ ! -s "$DETAILS_UI/interface-0.11.tar" ]; then
+  (umask 077; tar -cf "$DETAILS_UI/interface-0.11.tar.new" -C "$D" \
+     helixscreen/config printer_data/config/helixscreen/plugins/brasa \
+     helixscreen/cache/plugins/default/brasa plugins-root/brasa-ui plugins-root/init.d/S48brasa-ui)
+  mv "$DETAILS_UI/interface-0.11.tar.new" "$DETAILS_UI/interface-0.11.tar"
+  sha256sum "$DETAILS_UI/interface-0.11.tar" > "$DETAILS_UI/interface-0.11.sha256"
+ fi
+ sha256sum -c "$DETAILS_UI/interface-0.11.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
+ if [ -s "$DETAILS_UI/interface-0.11.tar" ]; then
+  sh "$HERE/restore-0.11.sh" --already-stopped
+  return
+ fi
  if [ -s "$MAINTENANCE_UI/interface-0.10.tar" ]; then
   sh "$HERE/restore-0.10.sh" --already-stopped
   return
@@ -216,4 +236,4 @@ sh "$HERE/wifi_component.sh" install
 /etc/init.d/S70helixscreen start
 sh "$D/plugins-root/init.d/S48brasa-ui" start
 trap - EXIT
-echo "Brasa installed. Previous version: sh $HERE/restore-0.10.sh"
+echo "Brasa installed. Previous version: sh $HERE/restore-0.11.sh"

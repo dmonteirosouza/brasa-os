@@ -142,5 +142,15 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir que a API de Wi-Fi recusa chamadas de outro endereço na LAN.
 - [x] Validar com um serviço D-Bus isolado na AD5X 2 a ativação, a persistência após sucesso e a reversão da tentativa recusada.
 - [x] Guardar e verificar a cópia da interface 0.10.
-- [ ] Executar movimentos manuais e uma calibração real com a mesa livre.
-- [ ] Conectar fisicamente a uma segunda rede e confirmar a reconexão após reiniciar.
+- [x] Referenciar X, Y e Z na AD5X 2 e confirmar, pela telemetria do Klipper, um movimento de 1 mm em cada sentido de cada eixo com retorno à coordenada inicial.
+- [x] Executar o nivelamento aquecido pelo menu Calibração na AD5X 2. A rotina concluiu a malha de 5 × 5 pontos e desligou os aquecedores. O resultado ficou disponível para salvar.
+- [ ] Conectar fisicamente a uma segunda rede pelo Brasa, obter um IPv4 e confirmar a reconexão após reiniciar.
+
+## Revisão 0.12.0
+
+- [x] Padronizar os cartões de Movimento, Calibração, Redes Wi-Fi, Malha da mesa e Detalhes da conexão com ícones, espaçamento e estados coerentes com o Brasa.
+- [x] Mostrar progresso e traduzir as etapas do nivelamento em português e inglês.
+- [x] Mostrar intensidade do sinal, proteção da rede e conexão atual no seletor Wi-Fi.
+- [x] Conferir Movimento, Calibração, Malha da mesa, Redes Wi-Fi e Detalhes da conexão na AD5X 2.
+- [x] Ampliar o tempo de espera da busca manual e confirmar que o Brasa lista as redes encontradas sem interromper a conexão atual.
+- [x] Guardar e conferir o backup da interface 0.11 na AD5X 2 e na cópia local privada.

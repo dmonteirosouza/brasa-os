@@ -10,7 +10,13 @@ local s={
 }
 local open
 local ready=true
-local canvas={rect=function()end,text=function()end,clear=function()end,commit=function()end}
+local drawn,progress_width={}
+local canvas={
+ rect=function(_,_,y,w)if y==94 then progress_width=w end end,
+ text=function(_,_,_,value)drawn[value]=true end,
+ clear=function()drawn={};progress_width=nil end,
+ commit=function()end,
+}
 helix={
  canvas=function()return canvas end,
  ui={on=function(name,fn) events[name]=fn end,text_width=function(text)return #text*8 end,
@@ -24,7 +30,7 @@ helix={
 }
 local locale=require('locales.pt')
 local function T(k,...)return select('#',...)>0 and locale[k]:format(...) or locale[k]end
-require('maintenance')(T,function()return ready end,function()return ready end,
+local refresh=require('maintenance')(T,function()return ready end,function()return ready end,
  function()return s end,function(gcode)commands[#commands+1]=gcode;return true end)
 events.motion()
 assert(open=='brasa__motion' and #commands==0)
@@ -48,7 +54,10 @@ events.cal_start('mesh')
 assert(#requests==0)
 confirmation()
 assert(requests[1].step=='mesh' and requests[1].action=='start')
-s.ad5x_setup={state='running',step='mesh'}
+s.ad5x_setup={state='running',step='mesh',action='heating',progress=.25,
+              message='Heating: bed 52/60 C, nozzle 140/140 C'}
+refresh()
+assert(drawn['Em andamento · 25%'] and drawn['Mesa 52/60 °C    ·    Bico 140/140 °C'] and progress_width==162)
 events.cal_abort()
 assert(requests[2].action=='abort')
 s.ad5x_setup={state='done',step='mesh',pending_save=true}

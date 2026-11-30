@@ -5,6 +5,10 @@
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__motion" width="676" height="374" clickable="false"/>
+        <icon x="16" y="12" src="move" size="sm" variant="secondary" clickable="false"/>
+        <icon x="14" y="241" src="ruler" size="sm" variant="secondary" clickable="false"/>
+        <icon x="17" y="302" src="home_outline" size="sm" variant="secondary" clickable="false"/>
+        <icon x="472" y="302" src="power" size="sm" variant="muted" clickable="false"/>
         <lv_obj x="15" y="156" width="90" height="47" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:X-"/>

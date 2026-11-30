@@ -24,12 +24,20 @@
               style_bg_opa="0" style_border_width="0" scrollable="false">
         <ui_card flex_grow="1" height="100%" style_pad_all="18" style_radius="14" style_border_color="#border"
                  flex_flow="column" style_pad_gap="8" scrollable="false">
-          <text_small text="IPv4"/>
+          <lv_obj width="100%" height="24" flex_flow="row" style_flex_cross_place="center"
+                  style_pad_all="0" style_pad_gap="8" style_bg_opa="0" style_border_width="0" scrollable="false">
+            <icon src="lan" size="sm" variant="secondary" clickable="false"/>
+            <text_small text="IPv4"/>
+          </lv_obj>
           <text_body bind_text="brasa__network_ip"/>
         </ui_card>
         <ui_card flex_grow="1" height="100%" style_pad_all="18" style_radius="14" style_border_color="#border"
                  flex_flow="column" style_pad_gap="8" scrollable="false">
-          <text_small text="$printer"/>
+          <lv_obj width="100%" height="24" flex_flow="row" style_flex_cross_place="center"
+                  style_pad_all="0" style_pad_gap="8" style_bg_opa="0" style_border_width="0" scrollable="false">
+            <icon src="print" size="sm" variant="secondary" clickable="false"/>
+            <text_small text="$printer"/>
+          </lv_obj>
           <text_body bind_text="brasa__state_text"/>
         </ui_card>
       </lv_obj>

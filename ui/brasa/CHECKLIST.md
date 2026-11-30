@@ -73,7 +73,9 @@ impressora.
 
 - [x] Criar a aba Brasa em PT e EN no Orca original. Conferir na AD5X 2 temperaturas, progresso, quatro slots do IFS e abertura do Fluidd dentro da aba.
 - [x] Anunciar a AD5X com Brasa pelo Bonjour. Validar na AD5X 2 a descoberta por nome e a leitura do IFS com a lista manual vazia, preservando a rede e a calibração.
-- [ ] Conferir no Orca o primeiro uso da busca após o ajuste dos avisos de permissão e o envio com seleção de slots para uma máquina descoberta.
+- [x] Consultar o estado e os quatro slots das AD5X 1, 3 e 4 com firmware original, incluindo impressões em andamento.
+- [x] Reabrir o Orca após corrigir os avisos repetidos de auditoria. Autorizar a busca local e conferir a AD5X 2 conectada na aba Brasa.
+- [ ] Enviar uma impressão pelo Orca com seleção de slots para uma máquina presente apenas pela descoberta.
 - [ ] Validar a descoberta com duas AD5X usando Brasa na mesma rede e a instalação pelo pacote público.
 
 ## Planejamento · 0.20.0 · Brasa como interface principal

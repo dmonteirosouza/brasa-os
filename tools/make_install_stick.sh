@@ -99,32 +99,51 @@ echo "$VERSION" > "$B/VERSION"
 python3 "$REPO/tools/make_install_screens.py" "$B/screens" >/dev/null
 (cd "$B" && find . -type f ! -name SHA256SUMS | sed 's|^\./||' | sort | xargs sha256sum > SHA256SUMS)
 cat > "$OUT/README.txt" <<TXT
-Kiln OS $VERSION, install stick. See docs/install.md.
-1. Copy everything here into the top folder of a FAT32 USB stick.
-2. Printer off. Stick in. Printer on. The screen shows the steps (a few
-   minutes; with enough room it first copies the eMMC to the stick, about
-   1.3 GB). "Done, restarting": take the stick out. It restarts into Kiln OS
-   by itself. If the screen says "Switch off and on", take the stick out
-   and switch the printer off and on: that is safe then.
-   The first start of Kiln OS can show "Installing Kiln OS" for a few
-   minutes: don't switch the printer off then.
-3. Log: ad5x-install.log on the stick.
-"Not installed", "An earlier install didn't finish starting": to try again,
-put an empty file named ad5x-install-retry next to flashforge_init.sh and
-switch the printer off and on with the stick in.
-Nothing happens (stock starts as usual, no ad5x-install.log)? The stick must
-be FAT32 (not exFAT or NTFS), these files in its top folder (not in a
-subfolder), no other USB drive plugged in, no AD5X-*.tgz on the stick.
-Works on the stock firmware, with or without zMod. Never put an AD5X-*.tgz on
-this stick. Back to stock later: ad5x-restore-stock over SSH (docs/install.md).
+Instalador da Flashforge AD5X · $VERSION
+English instructions: README.en.txt
+
+1. Extraia o ZIP direto no pendrive FAT32. Os arquivos da instalação
+   devem aparecer assim que você abrir o pendrive.
+2. Desligue a impressora, coloque o pendrive e ligue a impressora.
+3. Aguarde as etapas na tela. Se houver espaço, o instalador faz uma
+   cópia do sistema da impressora no pendrive.
+4. Retire o pendrive quando a tela mandar. Se aparecer "Switch off and
+   on", retire o pendrive e desligue e ligue a impressora.
+5. Aguarde a configuração inicial com a impressora ligada.
+
+Se o instalador não aparecer, confira se o pendrive usa FAT32,
+se os arquivos estão fora de uma subpasta e se há um só pendrive
+conectado. Use um pendrive dedicado, sem arquivos AD5X-*.tgz.
+Se aparecer um erro, guarde o arquivo ad5x-install.log para pedir ajuda.
 TXT
-[ -n "$PRIVATE" ] && echo "PRIVATE build: contains Flashforge/Ingenic files. Never share it." >> "$OUT/README.txt"
+cat > "$OUT/README.en.txt" <<TXT
+Flashforge AD5X installer · $VERSION
+Instruções em português: README.txt
+
+1. Extract the ZIP directly to a FAT32 USB drive. The installer files
+   should appear as soon as you open the drive.
+2. Switch off the printer, insert the drive, and switch it back on.
+3. Wait for the on-screen steps. If there is room on the drive, the
+   installer backs up the printer system to it.
+4. Remove the drive when the screen tells you to. If it says "Switch
+   off and on", remove the drive, then switch the printer off and on.
+5. Keep the printer powered on while the initial setup finishes.
+
+If the installer does not appear, check that the drive uses FAT32,
+the files are outside any subfolder, and only one drive is plugged in.
+Use a dedicated drive with no AD5X-*.tgz files on it.
+If there is an error, keep ad5x-install.log for support.
+TXT
+if [ -n "$PRIVATE" ]; then
+ printf '\nCompilação privada com arquivos da Flashforge/Ingenic. Uso local.\n' >> "$OUT/README.txt"
+ printf '\nPrivate build with Flashforge/Ingenic files. For local use only.\n' >> "$OUT/README.en.txt"
+fi
 ls "$OUT" | grep -qi '^AD5X-.*\.tgz$' && die "an AD5X-*.tgz ended up in $OUT"
 echo "make_install_stick: $OUT ($(du -sh "$OUT" | cut -f1))"
 
 if [ -n "$ZIPOUT" ]; then
-	rm -f "$ZIPOUT"
-	(cd "$OUT" && zip -q -r -0 "$(realpath -m "$ZIPOUT")" .)
+	(cd "$OUT" && zip -q -r -0 "$W/install.zip" .)
+	mv -f "$W/install.zip" "$ZIPOUT"
 	echo "make_install_stick: $ZIPOUT"
 fi
 

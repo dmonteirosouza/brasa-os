@@ -250,7 +250,8 @@ PY_VERSION
 )
 case "$SOUND_PREVIOUS" in
  0.15.1) SOUND_VERSION=0.15.1; SOUND_UI=$D/backups/brasa-before-0.16 ;;
- *) SOUND_VERSION=0.16.0; SOUND_UI=$D/backups/brasa-before-0.16.1 ;;
+ 0.16.0) SOUND_VERSION=0.16.0; SOUND_UI=$D/backups/brasa-before-0.16.1 ;;
+ *) SOUND_VERSION=0.16.1; SOUND_UI=$D/backups/brasa-before-0.16.2 ;;
 esac
 if [ "$SOUND_PREVIOUS" = "$SOUND_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
  mkdir -p "$SOUND_UI"

@@ -145,7 +145,7 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Referenciar X, Y e Z na AD5X 2 e confirmar, pela telemetria do Klipper, um movimento de 1 mm em cada sentido de cada eixo com retorno à coordenada inicial.
 - [x] Executar o nivelamento aquecido pelo menu Calibração na AD5X 2. A rotina concluiu a malha de 5 × 5 pontos e desligou os aquecedores. O resultado ficou disponível para salvar.
 - [x] Conectar a uma segunda rede pelo painel e voltar à rede principal na AD5X 2. O teste de troca foi confirmado pelo usuário. O acesso remoto voltou com o IPv4 original.
-- [ ] Confirmar que uma rede salva continua disponível depois de reiniciar a AD5X 2.
+- [x] Confirmar após uma reinicialização real que a AD5X 2 volta à rede Wi-Fi salva sem pedir senha e que o Klipper fica pronto.
 
 ## Revisão 0.12.0
 
@@ -242,3 +242,17 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Validar em simulação a seleção, o switch, a persistência do valor, os limites e a interface sem conexão.
 - [x] Validar os controles na AD5X 2 e preservar a interface 0.16.0 para restauração. O switch desligou e religou os alertas. O seletor alterou o volume de 75% para 80% e restaurou os 75% com persistência.
 - [x] Publicar o AD5X Universal e migrar o repositório do Brasa OS, preservando a atribuição ao projeto original e os READMEs em português e inglês.
+
+## Revisão 0.16.2 — Controle deslizante de volume
+
+- [x] Usar um controle deslizante de 0 a 100% com valor ao vivo, gravação ao soltar e restauração do valor anterior ao cancelar o toque.
+- [x] Validar o gesto no painel da AD5X 2. O valor persistido continuou em 75% durante o arraste. O Klipper gravou 51% ao soltar e gravou os 75% novamente no gesto de retorno.
+
+## Primeira versão pública
+
+- [x] Escrever guias curtos em português e inglês e incluí-los no ZIP do instalador.
+- [x] Montar e conferir localmente um ZIP de teste com as imagens da base. Os arquivos ficaram na raiz correta e os checksums coincidiram. Esse teste cobriu o empacotamento em disco.
+- [ ] Fazer o Brasa abrir como interface principal desde a configuração inicial. Levar ao Brasa os controles ainda usados nas telas atuais do Kiln, de modo que o painel antigo não fique atrás da tela Brasa. Manter a recuperação acessível por um fluxo próprio.
+- [ ] Gerar um ZIP numerado do Brasa com a interface e a recuperação incluídas. Testar a instalação do firmware original por pendrive, o primeiro início e a restauração.
+- [ ] Validar o MVP na AD5X, incluindo impressão por arquivo, envio pelo Orca, IFS, calibração, rede e preferências. Conferir os guias com os passos e as mensagens da versão testada.
+- [ ] Publicar a primeira release com a versão no nome do ZIP e o checksum SHA-256 depois de concluir os testes do MVP.

@@ -45,5 +45,7 @@ assert len(steps)==3 and {int(e.get('y')) for e in steps}=={239}
 assert all(int(b.get('x'))-int(a.get('x'))-int(a.get('width'))==14 for a,b in zip(steps,steps[1:]))
 sounds=E.parse(p/'ui/brasa__sounds.xml')
 assert next(sounds.iter('lv_switch')).find('event_cb').get('trigger')=='value_changed'
-assert next(sounds.iter('lv_dropdown')).get('bind_value')=='brasa__preference_choice'
+volume=next(sounds.iter('lv_slider'))
+assert volume.get('bind_value')=='brasa__preference_choice'
+assert sorted(cb.get('trigger') for cb in volume.findall('event_cb'))==['press_lost','pressed','released']
 print('PASS: native XML, owned bindings, handlers, centered icons, jog spacing and protected fans')

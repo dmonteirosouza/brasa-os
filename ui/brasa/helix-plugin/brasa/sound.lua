@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
 return function(T, ready, choice, enabled)
  local view
- local levels={}
+ local dragging=false
  local function read()
   if not ready() then return nil end
   local response=helix.moonraker.query({ad5x_sound={'speaker','enabled','volume'}})
@@ -14,27 +14,16 @@ return function(T, ready, choice, enabled)
  end
  local function sync(sound)
   enabled:set(not sound and -1 or (sound.enabled and 1 or 0))
-  if not sound then return end
-  for i,level in ipairs(levels) do
-   if level==sound.volume then choice:set(i-1);return end
-  end
+  choice:set(sound and sound.volume or 0)
  end
  local function open()
   if view and view:is_open() then return end
   local sound=read()
-  levels={}
-  for level=0,100,5 do levels[#levels+1]=level end
-  if sound and sound.volume%5~=0 then
-   levels[#levels+1]=sound.volume
-   table.sort(levels)
-  end
-  local labels={}
-  for i,level in ipairs(levels) do labels[i]=('%d%%'):format(level) end
   sync(sound)
   view=helix.ui.overlay('brasa__sounds',{
    title=T('sounds'),alerts=T('sound_alerts'),volume=T('sound_volume'),
    test=T('sound_test'),hint=T(sound and 'sound_hint' or 'sound_unavailable'),
-   options=table.concat(labels,'\n'),on_close=function()view=nil end,
+   on_close=function()view=nil;dragging=false end,
   })
  end
  local function send(line)
@@ -53,10 +42,19 @@ return function(T, ready, choice, enabled)
   end
   if view and view:is_open() then sync(read()) end
  end)
- helix.ui.on('sound_volume',function()
+ helix.ui.on('sound_volume_press',function()
+  dragging=view~=nil and view:is_open() and enabled:get()>=0
+ end)
+ helix.ui.on('sound_volume_abort',function()
+  dragging=false
+  if view and view:is_open() then sync(read()) end
+ end)
+ helix.ui.on('sound_volume_release',function()
+  if not dragging then return end
+  dragging=false
   local sound=current()
-  local volume=levels[choice:get()+1]
-  if sound and volume and volume~=sound.volume then
+  local volume=choice:get()
+  if sound and volume>=0 and volume<=100 and volume~=sound.volume then
    send(('SOUND_SETUP VOLUME=%d'):format(volume))
   end
   if view and view:is_open() then sync(read()) end

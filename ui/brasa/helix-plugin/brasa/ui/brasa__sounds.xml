@@ -6,7 +6,6 @@
     <prop name="volume" type="string" default=""/>
     <prop name="test" type="string" default=""/>
     <prop name="hint" type="string" default=""/>
-    <prop name="options" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
@@ -21,14 +20,27 @@
           <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__sound_toggle"/>
         </lv_switch>
       </ui_card>
-      <ui_card width="100%" height="84" style_pad_all="16" style_radius="14" style_border_color="#border"
-               flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">
-        <icon src="tune" size="sm" variant="secondary" clickable="false"/>
-        <text_body text="$volume" flex_grow="1" clickable="false"/>
-        <lv_dropdown width="180" height="48" options="$options" bind_value="brasa__preference_choice">
+      <ui_card width="100%" height="116" style_pad_all="16" style_radius="14" style_border_color="#border"
+               flex_flow="column" style_pad_gap="18" scrollable="false">
+        <lv_obj width="100%" height="30" flex_flow="row" style_flex_cross_place="center"
+                style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <icon src="tune" size="sm" variant="secondary" clickable="false"/>
+          <text_body text="$volume" flex_grow="1" clickable="false"/>
+          <lv_obj width="64" height="100%" flex_flow="row" style_flex_main_place="end" style_flex_cross_place="center"
+                  style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
+            <bind_flag_if_eq subject="brasa__sound_enabled" flag="hidden" ref_value="-1"/>
+            <lv_label bind_text="brasa__preference_choice" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+            <lv_label text="%" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+          </lv_obj>
+        </lv_obj>
+        <lv_slider width="100%" height="12" ext_click_area="14" clickable="true" style_radius="6"
+                   min_value="0" max_value="100" bind_value="brasa__preference_choice">
           <bind_state_if_eq subject="brasa__sound_enabled" state="disabled" ref_value="-1"/>
-          <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__sound_volume"/>
-        </lv_dropdown>
+          <style selector="disabled" opa="140"/>
+          <event_cb trigger="pressed" callback="plugin_event" user_data="brasa__sound_volume_press"/>
+          <event_cb trigger="released" callback="plugin_event" user_data="brasa__sound_volume_release"/>
+          <event_cb trigger="press_lost" callback="plugin_event" user_data="brasa__sound_volume_abort"/>
+        </lv_slider>
       </ui_card>
       <ui_card width="100%" height="80" style_pad_all="16" style_radius="14" style_border_color="#border"
                flex_flow="row" style_flex_cross_place="center" style_pad_gap="12" scrollable="false">

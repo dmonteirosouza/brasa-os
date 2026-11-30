@@ -24,8 +24,9 @@ from PIL import Image, ImageDraw, ImageFont
 
 W, H = 800, 480
 # Noto Sans: Arch's path, then Debian's (fonts-noto-core, the builder)
-FONTS = next((d for d in ("/usr/share/fonts/noto", "/usr/share/fonts/truetype/noto")
-              if os.path.isfile(d + "/NotoSans-Regular.ttf")), "/usr/share/fonts/noto")
+FONTS = os.environ.get("AD5X_NOTO_FONTS") or next(
+    (d for d in ("/usr/share/fonts/noto", "/usr/share/fonts/truetype/noto")
+     if os.path.isfile(d + "/NotoSans-Regular.ttf")), "/usr/share/fonts/noto")
 # Brand colours (docs/brand/README.md; HelixScreen's Nord theme tokens in
 # brackets), contrast on GROUND. Also used by make_install_screens.py and,
 # as C_* in recovery-ui/src/ui.c, by the recovery touch UI.

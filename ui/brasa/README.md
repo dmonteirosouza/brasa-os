@@ -1,4 +1,4 @@
-# Brasa OS UI 0.8.0 — AD5X 2
+# Brasa OS UI 0.9.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -19,7 +19,7 @@ align the header, status cards and controls. The filename is fixed on Home and w
 - **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
   thumbnail, progress, elapsed time/layers, approximate remaining time, confirmed
   reprint, pause/resume/cancel and IFS summary. Tap the preview or phase line for
-  the progress panel. A file with no thumbnail says so instead of showing another job.
+  the progress panel. A file with no thumbnail shows a fallback icon.
 - **Progress:** firmware `display_status.message` (M117) identifies homing,
   heating bed/nozzle, bed stabilization, cleaning, Z check, leveling and purge.
   Heating is refined using actual heater targets/readings. Layer information
@@ -40,6 +40,10 @@ align the header, status cards and controls. The filename is fixed on Home and w
   assignments before starting. Reprint opens the same selection flow.
   The G-code stays intact. More → Files opens the original library for archives
   and files with their own filament routing or unsupported start macros.
+- **Histórico / History:** open from **Arquivos → Histórico** to page through
+  Moonraker's print records. A record shows its result, start time (UTC),
+  elapsed and estimated time, and estimated material based on the original
+  job metadata. Historical previews are shown when the original file is available.
 - **Conclusão / Completion:** total elapsed time, layers and estimated material
   consumed in grams or kilograms. Consumption uses Klipper's measured filament
   length and the slicer's ratio of mass to length. This can include additional
@@ -109,7 +113,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.7 plugin, cache, settings
+The installer validates printer state, backs up the 0.8 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
@@ -119,6 +123,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.8 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.8.sh
+```
 
 Return to the Brasa 0.7 snapshot.
 
@@ -168,7 +178,7 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2 through 0.7 restorations recover their corresponding network companion.
+The 0.2 through 0.8 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
 snapshot. To return the IFS to its settings before 0.8, restore
 `prefeed_speed` and `load_speed` under `[ifs]` using
@@ -189,6 +199,8 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.8/interface-0.7.tar`
 - `/data/ad5x/backups/brasa-before-0.8/local.cfg.before-ifs-speed`
 
+- `/data/ad5x/backups/brasa-before-0.9/interface-0.8.tar`
+
 Do not publish those archives or printer settings.
 
 ## Validation
@@ -203,6 +215,7 @@ python3 ui/brasa/tests/test_file_tools.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_history.lua
 ```
 
 Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker

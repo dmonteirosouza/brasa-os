@@ -1,0 +1,67 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="filename" type="string" default=""/>
+    <prop name="start" type="string" default=""/>
+    <prop name="status" type="string" default=""/>
+    <prop name="time_label" type="string" default=""/>
+    <prop name="elapsed" type="string" default=""/>
+    <prop name="material_label" type="string" default=""/>
+    <prop name="material" type="string" default=""/>
+    <prop name="estimate_label" type="string" default=""/>
+    <prop name="estimate" type="string" default=""/>
+    <prop name="file_state" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="0" y="0" width="218" height="222" style_pad_all="0" style_radius="13"
+                style_bg_color="0xE5EDF0" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_image width="198" height="202" align="center" inner_align="contain" bind_src="brasa__file_preview_thumb" clickable="false" scrollable="false"/>
+        </lv_obj>
+        <lv_obj x="230" y="0" width="446" height="222" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_label x="16" y="17" width="414" height="70" text="$filename" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_obj x="16" y="91" width="414" height="42" style_pad_all="0" style_radius="10"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false">
+            <icon src="print" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
+            <lv_label x="46" width="355" align="left_mid" text="$status" style_text_font="#font_small"
+                      style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <icon src="clock" size="xs" x="16" y="149" variant="secondary" clickable="false"/>
+          <lv_label x="41" y="145" width="382" height="24" text="$start" style_text_font="#font_small"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <icon src="folder" size="xs" x="16" y="180" variant="secondary" clickable="false"/>
+          <lv_label x="41" y="176" width="382" height="24" text="$file_state" style_text_font="#font_small"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+        </lv_obj>
+        <lv_obj x="0" y="236" width="218" height="110" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <icon src="clock" size="sm" x="14" y="16" variant="secondary" clickable="false"/>
+          <lv_label x="45" y="17" width="161" height="26" text="$time_label" style_text_font="#font_small"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="15" y="54" width="188" height="34" text="$elapsed" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+        </lv_obj>
+        <lv_obj x="230" y="236" width="216" height="110" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <icon src="progress_clock" size="sm" x="14" y="16" variant="secondary" clickable="false"/>
+          <lv_label x="45" y="17" width="160" height="26" text="$estimate_label" style_text_font="#font_small"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="15" y="54" width="185" height="34" text="$estimate" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+        </lv_obj>
+        <lv_obj x="458" y="236" width="218" height="110" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <icon src="filament_outline" size="sm" x="14" y="16" variant="secondary" clickable="false"/>
+          <lv_label x="45" y="17" width="161" height="26" text="$material_label" style_text_font="#font_small"
+                    style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="15" y="54" width="188" height="34" text="$material" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

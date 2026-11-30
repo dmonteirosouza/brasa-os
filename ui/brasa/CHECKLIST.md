@@ -109,3 +109,14 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Conferir o ajuste de velocidade durante a impressão ao aplicar 105% e voltar a 100%.
 - [x] Conferir o cartão com nome longo na galeria ao avançar e voltar de página.
 - [x] Comparar a duração observada da troca completa com o cupom anterior. As duas trocas ficaram em aproximadamente 1 min 20 s, sem redução mensurável nessa amostra.
+
+## Revisão 0.9.0
+
+- [x] Separar tempo e camada em linhas próprias no cartão Inicial e em Andamento.
+- [x] Usar rótulos e ícones que cabem no botão em impressão ativa, pausa e reimpressão.
+- [x] Verificar a estimativa restante e a camada em teste de impressão simulada.
+- [x] Conferir o texto e o acesso à seleção de filamentos por Reimprimir na AD5X 2.
+- [x] Integrar o Histórico de impressões e os detalhes dos registros à tela Arquivos.
+- [x] Conferir a paginação, as miniaturas e os estados reais de conclusão e interrupção na AD5X 2.
+- [x] Validar os casos sem estimativa, sem consumo, com arquivo indisponível e sem registros.
+- [x] Guardar e conferir a cópia da interface 0.8.

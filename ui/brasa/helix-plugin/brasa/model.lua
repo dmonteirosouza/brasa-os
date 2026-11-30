@@ -71,4 +71,36 @@ function M.weight_text(grams, language)
  local text=grams>=1000 and ('%.2f kg'):format(grams/1000) or ('%.2f g'):format(grams)
  return language=='pt' and (text:gsub('%.',',')) or text
 end
+function M.title_lines(text,width,rows,font)
+ local lines={}
+ for row=1,rows do
+  if helix.ui.text_width(text,font)<=width then
+   lines[row]=text
+   break
+  end
+  local suffix=row==rows and '…' or ''
+  local ending,space=0,nil
+  for offset in utf8.codes(text) do
+   local prefix=text:sub(1,offset-1)
+   if helix.ui.text_width(prefix..suffix,font)>width then break end
+   ending=offset-1
+   if text:sub(offset,offset)==' ' then space=ending end
+  end
+  if row<rows and space and space>0 then ending=space end
+  lines[row]=text:sub(1,ending)..suffix
+  text=text:sub(ending+1):gsub('^ +','')
+ end
+ return table.concat(lines,'\n')
+end
+function M.minutes(minutes)
+ if minutes>=60 then return ('%d h %02d min'):format(math.floor(minutes/60),minutes%60) end
+ return ('%d min'):format(minutes)
+end
+function M.duration(seconds,T)
+ seconds=tonumber(seconds)
+ if not seconds or seconds<0 or seconds>=math.huge then return '—' end
+ local minutes=math.floor(seconds/60)
+ if minutes>=60 then return M.minutes(minutes) end
+ return T('report_duration',minutes,math.floor(seconds%60))
+end
 return M

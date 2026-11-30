@@ -76,7 +76,7 @@ subjects.material_choice:set(1);subjects.temp_choice:set(0);handlers.edit_save()
 assert(commands[3]=='IFS_SET_MATERIAL SLOT=3 TYPE=PETG COLOR=FF0000 TEMP=""','Selection must map to bounded values only')
 handlers.language();subjects.language_choice:set(1);handlers.language_save()
 assert(settings.language=='en' and subjects.t_home:get()=='Home')
-assert(subjects.job_action:get()=='Reprint last' and subjects.loaded:get()=='In nozzle: slot 2')
+assert(subjects.job_action:get()=='Reprint' and subjects.loaded:get()=='In nozzle: slot 2')
 subjects.language_choice:set(0);handlers.language_save();assert(subjects.t_home:get()=='Inicial')
 for _,timer in ipairs(timers)do if timer[1]==50 then timer[2]()end end
 assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.png' and subjects.has_thumbnail:get()==1)
@@ -84,7 +84,7 @@ assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.
 snapshot.print_stats.state='printing';snapshot.print_stats.info.current_layer=0
 snapshot.print_stats.print_duration=180;snapshot.virtual_sdcard.progress=.01
 snapshot.display_status={message='Homing'};deliver(snapshot,true);assert(subjects.stage:get()=='Referenciando eixos')
-assert(not subjects.job_detail:get():find('restantes',1,true),'Preparation cannot provide a layer-based estimate')
+assert(subjects.job_time:get()=='Decorridos 3 min' and subjects.job_layers:get()=='','Preparation has no layer number or ETA')
 deliver({display_status={message='Bed mesh: print area'}},false);assert(subjects.stage:get()=='Nivelando mesa')
 assert(subjects.step1:get():find('OK') and not subjects.step2:get():find('OK'),'Never mark unobserved heating steps done')
 snapshot.print_stats.info.current_layer=1;deliver({display_status={},print_stats={info={current_layer=1,total_layer=10}}},false)
@@ -94,7 +94,7 @@ assert(subjects.stage:get()=='Trocando para o slot 4')
 deliver({ifs={busy=false,operation='',target_channel=0}},false)
 
 deliver({print_stats={print_duration=225,info={current_layer=3,total_layer=10}},virtual_sdcard={progress=.12}},false)
-assert(subjects.job_detail:get():find('~6 min restantes',1,true),'Estimate must exclude time spent preparing')
+assert(subjects.job_time:get()=='Restam 6 min' and subjects.job_layers:get()=='Camada 3/10','ETA and layers need separate rows')
 local network_timer;for _,timer in ipairs(timers)do if timer[1]==10000 then network_timer=timer[2]end end
 network_timer();assert(subjects.network:get()=='Test Wi-Fi')
 network_timer();network_timer();network_timer();assert(subjects.network:get()=='SSID indisponível','Stale bridge heartbeat must not masquerade as current SSID')

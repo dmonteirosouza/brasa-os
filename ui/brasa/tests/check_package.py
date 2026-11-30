@@ -2,7 +2,9 @@ import json,re,xml.etree.ElementTree as E
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]/'helix-plugin/brasa'
 x=json.loads((p/'manifest.json').read_text());assert x['id']=='brasa'
-lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua+' '+(p/'files.lua').read_text()+' '+(p/'print_view.lua').read_text()))|{'load','eject'}
+lua=(p/'main.lua').read_text()
+controller_sources=' '.join(path.read_text() for path in sorted(p.glob('*.lua')))
+handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',controller_sources))|{'load','eject'}
 assert any(s.get('callback')=='brasa__open' for s in x['settings'])
 for f in (p/'ui').glob('*.xml'):
  for e in E.parse(f).iter():
@@ -24,4 +26,10 @@ for slot in range(1, 5):
  material=labels[f'brasa__material{slot}']
  state=labels[f'brasa__slot_state{slot}']
  assert int(material.get('y'))+int(material.get('height'))<int(state.get('y'))
+for view in ('screen','progress'):
+ root=E.parse(p/f'ui/brasa__{view}.xml')
+ time=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_time')
+ layers=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_layers')
+ assert time.get('long_mode')=='dots' and layers.get('long_mode')=='dots'
+ assert int(time.get('y'))+int(time.get('height'))<=int(layers.get('y'))
 print('PASS: native XML, owned bindings, handlers, bounded IFS editors, centered image, protected fans')

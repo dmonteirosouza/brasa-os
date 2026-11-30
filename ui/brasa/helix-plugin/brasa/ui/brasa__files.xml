@@ -5,6 +5,7 @@
     <prop name="previous" type="string" default=""/>
     <prop name="next" type="string" default=""/>
     <prop name="empty" type="string" default=""/>
+    <prop name="history" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" scrollbar_mode="off">
@@ -48,16 +49,24 @@
           <icon src="folder" size="lg" y="-30" align="center" variant="secondary" clickable="false" scrollable="false" scrollbar_mode="off"/>
           <lv_label text="$empty" align="center" y="25" style_text_font="#font_body" style_text_color="#text_muted" scrollable="false" scrollbar_mode="off"/>
         </lv_obj>
-        <lv_obj x="0" y="282" width="150" height="52" style_pad_all="0" style_radius="12"
+        <lv_obj x="0" y="300" width="150" height="52" style_pad_all="0" style_radius="12"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false" scrollbar_mode="off">
           <icon src="chevron_left" size="sm" align="left_mid" x="13" variant="secondary" clickable="false" scrollable="false" scrollbar_mode="off"/>
           <lv_label text="$previous" x="43" y="0" width="101" align="left_mid" style_text_font="#font_small"
                     style_text_color="#text" long_mode="clip" clickable="false" scrollable="false" scrollbar_mode="off"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_page:-1"/>
         </lv_obj>
-        <lv_label x="174" y="298" width="328" height="26" bind_text="brasa__file_page"
+        <lv_label x="174" y="269" width="328" height="24" bind_text="brasa__file_page"
                   style_text_align="center" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" scrollable="false" scrollbar_mode="off"/>
-        <lv_obj x="526" y="282" width="150" height="52" style_pad_all="0" style_radius="12"
+        <lv_obj x="241" y="300" width="194" height="52" style_pad_all="0" style_radius="12"
+                style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                clickable="true" scrollable="false">
+          <icon src="clock" size="sm" align="left_mid" x="14" variant="secondary" clickable="false"/>
+          <lv_label text="$history" x="45" width="136" align="left_mid" style_text_font="#font_small"
+                    style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__history"/>
+        </lv_obj>
+        <lv_obj x="526" y="300" width="150" height="52" style_pad_all="0" style_radius="12"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false" scrollbar_mode="off">
           <icon src="chevron_right" size="sm" align="left_mid" x="13" variant="secondary" clickable="false" scrollable="false" scrollbar_mode="off"/>
           <lv_label text="$next" x="43" y="0" width="101" align="left_mid" style_text_font="#font_small"

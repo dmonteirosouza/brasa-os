@@ -13,7 +13,7 @@ end
 local S={}
 local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
 local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
-for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','thumbnail','preview_hint'}) do str(k) end
+for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_time','job_layers','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','thumbnail'}) do str(k) end
 for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
 S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
 for i=1,4 do
@@ -128,7 +128,7 @@ render=function()
  local progress_text=preparing and T('preparing_short') or printing and prog..'%' or T(p.state=='complete' and 'done' or 'ready')
  S.progress_text:set(ok and progress_text or '--')
  local elapsed=math.floor((p.total_duration or seconds)/60)
- local detail=T('elapsed_minutes',elapsed)
+ local time_text=T('elapsed_short',model.minutes(elapsed))
  if file~=last_file or (p.state=='printing' and last_state~='printing' and last_state~='paused') then
   layer_start_duration,layer_start_progress=nil,nil
  end
@@ -137,11 +137,13 @@ render=function()
   local layer_seconds=seconds-layer_start_duration
   local layer_progress=prog-layer_start_progress
   if layer_seconds>=30 and layer_progress>=5 and prog<100 then
-   detail=T('remaining',round(layer_seconds*(100-prog)/layer_progress/60))
+   time_text=T('remaining_short',model.minutes(round(layer_seconds*(100-prog)/layer_progress/60)))
   end
  end
- if info.current_layer and info.total_layer then detail=detail..'\n'..T('layers',info.current_layer,info.total_layer) end
- S.job_detail:set(ok and detail or T('waiting'))
+ local current_layer,total_layers=tonumber(info.current_layer),tonumber(info.total_layer)
+ S.job_time:set(ok and file~='' and time_text or T('no_data'))
+ S.job_layers:set(ok and file~='' and current_layer and current_layer>0 and total_layers and total_layers>0
+                  and T('layers',current_layer,total_layers) or '')
  S.job_action:set(T(p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'))
  S.job_disabled:set((not ok or not printing and file=='') and 1 or 0)
  S.loaded:set(not ok and T('ifs_no_data') or i.channel and i.channel>0 and T('in_head',i.channel) or T('no_loaded'))
@@ -204,7 +206,6 @@ render=function()
  S.fan_reason:set(T(not ok and 'controls_offline' or reason))
  S.hotend_fan:set(ok and pct((status['heater_fan heat_fan'] or {}).speed) or '--%')
  S.pcb_fan:set(ok and pct((status['fan_generic pcb_fan'] or {}).speed) or '--%')
- S.preview_hint:set(T(preview_available and 'preparation' or 'no_preview'))
  S.has_thumbnail:set(ok and preview_available and 1 or 0)
  stage_progress(file,p)
  if not ok then S.stage:set(T('disconnected')) end
@@ -253,7 +254,7 @@ request_thumbnail=function(file)
   local metadata=response and (response.result or response) or {}
   local path=model.thumbnail(file,metadata)
   if path then S.thumbnail:set(path);preview_available=true end
-  S.has_thumbnail:set(ready() and preview_available and 1 or 0);S.preview_hint:set(T('no_preview'))
+  S.has_thumbnail:set(ready() and preview_available and 1 or 0)
  end)
 end
 local function localized_overlay(component, labels, attrs)
@@ -343,6 +344,7 @@ end)
 print_view=require('print_view')(T,guard,function()return status end,command,function()
  return surface and surface:is_open()
 end)
+require('history')(T,S.file_preview_thumb)
 local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started)
 helix.ui.on('job',function()
  if not guard(false) then return end

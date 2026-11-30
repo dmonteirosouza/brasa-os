@@ -120,27 +120,6 @@ return function(S,T,guard,read_status,command,color_name,show_print)
  local function caption(path)
   return path:gsub('[%c_]',' '):gsub('%.[gG][cC][oO][dD][eE]$','')
  end
- local function title_lines(text,width,rows,font)
-  local lines={}
-  for row=1,rows do
-   if helix.ui.text_width(text,font)<=width then
-    lines[row]=text
-    break
-   end
-   local suffix=row==rows and '…' or ''
-   local ending,space=0,nil
-   for offset in utf8.codes(text) do
-    local prefix=text:sub(1,offset-1)
-    if helix.ui.text_width(prefix..suffix,font)>width then break end
-    ending=offset-1
-    if text:sub(offset,offset)==' ' then space=ending end
-   end
-   if row<rows and space and space>0 then ending=space end
-   lines[row]=text:sub(1,ending)..suffix
-   text=text:sub(ending+1):gsub('^ +','')
-  end
-  return table.concat(lines,'\n')
- end
  local function page_number()
   return math.max(1,math.ceil(#files/page_size))
  end
@@ -151,7 +130,7 @@ return function(S,T,guard,read_status,command,color_name,show_print)
   local showing=page
   for n=1,page_size do
    local file=files[(page-1)*page_size+n]
-   S['file_name'..n]:set(file and title_lines(caption(file.path:match('[^/]+$')),188,2,'body') or '')
+   S['file_name'..n]:set(file and model.title_lines(caption(file.path:match('[^/]+$')),188,2,'body') or '')
    S['file_thumb'..n]:set(placeholder)
    if file then
     helix.timer.after(n*45,function()
@@ -177,7 +156,7 @@ return function(S,T,guard,read_status,command,color_name,show_print)
   end)
   page=1
   library=helix.ui.overlay('brasa__files',{
-   title=T('file_title'),previous=T('file_previous'),next=T('file_next'),empty=T('file_none'),
+   title=T('file_title'),history=T('history_short'),previous=T('file_previous'),next=T('file_next'),empty=T('file_none'),
    on_close=function() library=nil end
   })
   show_page()
@@ -200,7 +179,7 @@ return function(S,T,guard,read_status,command,color_name,show_print)
   preview_file=file
   S.file_preview_thumb:set(model.thumbnail(file.path,info) or placeholder)
   preview=helix.ui.overlay('brasa__file_detail',{
-   title=T('file_preview'),name_text=title_lines(caption(file.path),306,3,'heading'),
+   title=T('file_preview'),name_text=model.title_lines(caption(file.path),306,3,'heading'),
    duration_label=T('file_estimate'),duration=time,layers_label=T('file_layers'),layers=layers,
    material_label=T('file_material_estimate'),mass=model.weight_text(model.mass(info),helix.settings.get('language') or 'pt'),
    print=T('file_print'),on_close=function() preview=nil;preview_file=nil end
@@ -230,7 +209,7 @@ return function(S,T,guard,read_status,command,color_name,show_print)
   local info=metadata({path=filename})
   S.file_preview_thumb:set(model.thumbnail(filename,info) or placeholder)
   preflight=helix.ui.overlay('brasa__file_start',{
-   title=T('file_start'),name_text=title_lines(caption(filename),410,2,'heading'),
+   title=T('file_start'),name_text=model.title_lines(caption(filename),410,2,'heading'),
    checks=T('file_bed_clear'),back=T('file_back'),print=T('file_start'),
    on_close=function() preflight=nil end,
   })

@@ -107,13 +107,6 @@ return function(T,guard,read_status,command,brasa_open)
   if report_view then report_view:close() end
  end
  local open_status
- local function duration(seconds)
-  seconds=tonumber(seconds)
-  if not seconds then return '—' end
-  local minutes=math.floor(seconds/60)
-  if minutes>=60 then return T('report_hours',math.floor(minutes/60),minutes%60) end
-  return T('report_duration',minutes,math.floor(seconds%60))
- end
  local function report()
   local p=read_status().print_stats or {}
   if report_view then return end
@@ -128,8 +121,8 @@ return function(T,guard,read_status,command,brasa_open)
   local name=p.filename:match('[^/]+$') or p.filename
   report_view=helix.ui.overlay('brasa__print_report',{
    title=T('phase_complete'),filename=name,elapsed_label=T('report_elapsed'),
-   elapsed=duration(p.total_duration or p.print_duration),
-   estimate=estimate and T('report_slicer_time',duration(estimate)) or '',
+   elapsed=model.duration(p.total_duration or p.print_duration,T),
+   estimate=estimate and T('report_slicer_time',model.duration(estimate,T)) or '',
    layers_label=T('file_layers'),layers=tostring((p.info or {}).total_layer or meta.layer_count or '—'),
    material_label=T('report_material'),material=model.weight_text(mass,language),
    done=T('close'),status=T('report_status'),on_close=function() report_view=nil end,

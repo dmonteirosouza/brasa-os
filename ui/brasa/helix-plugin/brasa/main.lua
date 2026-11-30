@@ -146,8 +146,11 @@ render=function()
  S.job_time:set(ok and file~='' and time_text or T('no_data'))
  S.job_layers:set(ok and file~='' and current_layer and current_layer>0 and total_layers and total_layers>0
                   and T('layers',current_layer,total_layers) or '')
- S.job_action:set(T(p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'))
- S.job_disabled:set((not ok or not printing and file=='') and 1 or 0)
+ local pause_blocked=p.state=='printing' and print_view and not print_view.can_pause()
+ local job_action=p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'
+ if pause_blocked then job_action=preparing and 'pause_preparing' or 'pause_wait' end
+ S.job_action:set(T(job_action))
+ S.job_disabled:set((not ok or pause_blocked or not printing and file=='') and 1 or 0)
  S.loaded:set(not ok and T('ifs_no_data') or i.channel and i.channel>0 and T('in_head',i.channel) or T('no_loaded'))
  local loaded_slot=ok and tonumber(i.channel) or 0
  S.loaded_slot:set(loaded_slot)
@@ -370,18 +373,20 @@ helix.settings.on_change('language',function(code)
 end)
 print_view=require('print_view')(T,guard,function()return status end,command,function()
  return surface and surface:is_open()
-end)
-require('history')(T,S.file_preview_thumb)
-local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started)
+end,open)
+local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started,confirm)
+require('history')(T,S.file_preview_thumb,saved_files.preview)
 helix.ui.on('job',function()
  if not guard(false) then return end
  local p=status.print_stats or {}
- if p.state=='printing' then command('PAUSE')
+ if p.state=='printing' then
+  if print_view.can_pause() then command('PAUSE')
+  else helix.ui.toast(T('print_pause_unavailable'),'info') end
  elseif p.state=='paused' then command('RESUME')
- elseif p.filename and p.filename~='' then saved_files.choose(p.filename) end
+ elseif p.filename and p.filename~='' then saved_files.preview(p.filename) end
 end)
 helix.ui.on('cancel',function()
- confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),on_confirm=function()
+ confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),cancel_text=T('keep_print'),on_confirm=function()
   if not guard(false) then return end
   local state=(status.print_stats or {}).state;if state=='printing' or state=='paused' then command('CANCEL_PRINT') end
  end})

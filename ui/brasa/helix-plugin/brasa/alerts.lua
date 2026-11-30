@@ -75,7 +75,8 @@ return function(T,snapshot,network)
   local pages=math.max(1,math.ceil(#entries/rows_per_page))
   page=math.min(page,pages)
   canvas:clear()
-  local summary=not connected() and T('alerts_cached') or T('alerts_live_count',#live)
+  local summary=not connected() and T('alerts_cached') or
+   (#live==1 and T('alerts_live_one') or T('alerts_live_count',#live))
   canvas:text(5,3,summary,{font='xs',color=#live>0 and 'warning' or 'text_muted'})
   for i=1,rows_per_page do
    local item=entries[(page-1)*rows_per_page+i]

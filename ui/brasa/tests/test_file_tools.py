@@ -50,8 +50,19 @@ class FileTools(unittest.TestCase):
                 '; printer_settings_id = "AD5X - Universal"\n'
                 '; filament_type = PLA;PLA\n; filament_colour = #FF0000;#000000\n'
                 '; filament used [mm] = 20, 30\n')
-            with self.assertRaisesRegex(ValueError, 'native'):
+            with self.assertRaisesRegex(ValueError, 'intent'):
                 scan('legacy.gcode', root)
+
+    def test_plan_distinguishes_archives_missing_metadata_and_five_colors(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / 'archive.3mf').write_bytes(b'test archive')
+            (root / 'needs-metadata.gcode').write_text('PRINT_START TOOL=0\n')
+            (root / 'five-colors.gcode').write_text('PRINT_START TOOL=0\nT1\nT2\nT3\nT4\n')
+            for filename, code in (('archive.3mf', 'format'), ('needs-metadata.gcode', 'intent'),
+                                   ('five-colors.gcode', 'slots')):
+                with self.subTest(filename=filename), self.assertRaisesRegex(ValueError, code):
+                    scan(filename, root)
 
 
 if __name__ == '__main__':

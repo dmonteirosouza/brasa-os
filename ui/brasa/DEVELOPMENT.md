@@ -50,14 +50,19 @@ align the header, status cards and controls. The filename is fixed on Home and w
   them. Adjustment commands require an active layer and an idle IFS. Reset
   restores the speed and extrusion multipliers to 100%. Z changes use one of
   four steps and are bounded to ±0.10 mm from the initial offset for the job.
-- **Arquivos / Files** shows saved Kiln G-code in a gallery with embedded previews.
-  Each file's preview lists slicer time, layer count and estimated material mass.
+- **Arquivos / Files** browses the folders on the printer. Each folder has a
+  paged gallery with saved thumbnails, and each file preview shows slicer time,
+  layer count and estimated material mass where the file provides them.
   **Imprimir / Print** opens one mapping screen with tabs for each project
   color, spool swatches and matching-color highlights. Tap a selected slot
   again to clear its assignment. The final review shows the thumbnail and slot
-  assignments before starting. Reprint opens the same selection flow.
-  The G-code stays intact. More → Printer menus → Files opens the original library for archives
-  and files with their own filament routing or unsupported start macros.
+  assignments before starting. The last print and saved history entries both
+  open the same preview and require a fresh slot selection. Each project color
+  needs a distinct physical slot. The analysis explains when a file needs
+  compatible start commands, complete tool metadata or a new slicing plan.
+  Project archives show how to export a compatible G-code. **Delete** checks
+  that the current file still matches the selected gallery entry and requires
+  confirmation. The original G-code stays intact during a print or reprint.
 - **Histórico / History:** open from **Arquivos → Histórico** to page through
   Moonraker's print records. A record shows its result, start time (UTC),
   elapsed and estimated time, and estimated material based on the original
@@ -185,6 +190,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return from 0.18 to the Brasa 0.17.0 snapshot while the printer is idle.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.18/restore-0.17.0.sh
+```
 
 Return from 0.17 to the Brasa 0.16.2 snapshot while the printer is idle.
 On AD5X 2, run the following command using the verified snapshot on the printer.

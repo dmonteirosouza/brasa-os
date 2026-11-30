@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.17.0**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.18.0**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -23,16 +23,26 @@ impressora.
 - [x] Conferir Avisos e Diagnóstico no painel físico em PT e EN, nos temas claro e escuro. Abrir a orientação de uma falha real de temperatura do bico nos dois idiomas.
 - [x] Conferir o histórico real de conexão interrompida, reconexão e impressão pausada. Testar paginação, atualização, retorno à tela Inicial e persistência do estado de leitura após recarregar a interface.
 - [x] Conferir a leitura ao vivo de rede, Klipper, quatro slots do IFS, sensor do cabeçote, temperaturas e ventoinhas com a impressora parada.
-- [ ] Conferir a integração dos avisos com pausa e retomada durante uma impressão real no [teste do fluxo de impressão](#planejamento--0180--arquivos-e-fluxo-de-impressão).
+- [x] Conferir a integração dos avisos com pausa e retomada no cupom real da 0.18.0. A pausa apareceu como ativa e ficou no histórico depois da retomada.
 
-## Planejamento · 0.18.0 · Arquivos e fluxo de impressão
+## Revisão · 0.18.0 · Arquivos e fluxo de impressão
 
-- [ ] Conferir quais arquivos ainda exigem a biblioteca original, incluindo arquivos compactados, metadados diferentes e G-code com comandos específicos de um firmware.
-- [ ] Cobrir no Brasa as operações de arquivo usadas na produção, incluindo seleção de pasta e arquivo, prévia, reimpressão e gerenciamento dos arquivos salvos. Indicar no painel quando um formato ou comando precisa ser fatiado novamente.
-- [ ] Validar nomes longos, arquivos sem miniatura ou massa, erro de leitura, pasta vazia e retorno após conexão interrompida.
-- [ ] Testar seleção de material em arquivo mono e multicolorido. Conferir slots vazios, material incompatível e troca de bobina para projetos com mais cores lógicas que slots físicos.
-- [ ] Conferir pausa, retomada, cancelamento e reimpressão pelo painel, com a tela mostrando a etapa real e o motivo de indisponibilidade quando uma ação estiver bloqueada.
-- [ ] Revisar início, primeira camada, linha de purga, conclusão e histórico na mesma impressão. Conferir que uma falha ou cancelamento não aparece como conclusão.
+- [x] Inventariar os sete G-codes da AD5X 2 antes do teste. A análise reconheceu quatro de uma cor e um de duas cores. Dois exigiram orientação para gerar um arquivo compatível.
+- [x] Instalar a revisão e verificar o backup da 0.17.0 na impressora e no Mac.
+- [x] Conferir na AD5X 2 galeria por pastas, miniaturas, nomes longos, pasta vazia, prévia sem metadados e orientação para um arquivo 3MF.
+- [x] Conferir a galeria, o histórico e o botão Reimprimir no painel em português com tema escuro e em inglês com tema claro.
+- [x] Abrir o cupom laranja e vermelho pelo botão Reimprimir do histórico. Conferir a prévia, o mapeamento dos slots 1 e 4, a rejeição de PETG para o PLA e o bloqueio do mesmo slot para duas cores.
+- [x] Testar em simulação erro de leitura, recuperação da pasta após voltar a conexão e proteção de arquivos removidos no histórico.
+- [x] Confirmar no painel que o botão Excluir pede confirmação e que a impressora bloqueia a exclusão durante o trabalho.
+- [x] Conferir em simulação que uma impressão cancelada ou com erro não abre o resumo de conclusão.
+- [x] Validar a exclusão de um arquivo descartável no painel após a impressão e conferir a atualização da pasta.
+- [x] Conferir a revisão de um arquivo PETG de uma cor. O painel manteve a cor branca do projeto, ofereceu o PETG preto do slot 2 e bloqueou os slots PLA. O teste parou na confirmação de envio.
+- [x] Conferir em simulação que o seletor bloqueia slots vazios e o botão de pausa fica desabilitado durante o preparo e a troca de filamento.
+- [ ] Validar o seletor com um slot fisicamente vazio e o fluxo de troca manual para arquivos com mais cores lógicas que slots físicos.
+- [x] Pausar o cupom na terceira camada e retomar pelo painel. Conferir a confirmação de cancelamento e sair sem interromper o trabalho.
+- [ ] Confirmar o cancelamento de uma impressão dedicada e conferir o registro resultante no histórico.
+- [x] Acompanhar pelo painel o início, a etapa de purga e a primeira camada do cupom. Confirmar a troca para o slot 4, a conclusão de oito camadas, o consumo estimado em gramas e o novo registro no histórico.
+- [ ] Conferir fisicamente o acabamento da primeira camada e a posição da linha de purga. A AD5X 2 disponibiliza a captura do painel.
 - [ ] Validar pelo OrcaSlicer oficial o envio via AD5X Universal para uma impressora com Brasa e outra com firmware original. Conferir o destino escolhido, os slots lidos e o nivelamento que chega a cada firmware.
 
 ## Planejamento · 0.19.0 · Primeira configuração e controles do sistema

@@ -1,8 +1,8 @@
--- Read-only history and its snapshot metadata.
+-- History snapshot metadata and the reprint handoff.
 local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
 package.path=root..'/?.lua;'..package.path
 local handlers,rpc_calls={},{}
-local overlay,properties,drawn,thumbnail
+local overlay,properties,drawn,thumbnail,opened
 local canceled={filename='nested/Peça.gcode',status='cancelled',exists=false,
  start_time=1709251140,total_duration=22.7,filament_used=37,
  metadata={filament_total=100,filament_weight_total=2,estimated_time=45,
@@ -16,7 +16,7 @@ helix={
   on=function(event,fn) handlers[event]=fn end,
   overlay=function(component,props)
    overlay,properties=component,props
-   return {}
+   return {close=props.on_close}
   end,
   text_width=function(value) return utf8.len(value)*8 end,
  },
@@ -37,7 +37,7 @@ helix={
 }
 local pt=require('locales.pt')
 require('history')(function(key,...) return select('#',...)>0 and pt[key]:format(...) or pt[key] end,
- {set=function(_,value) thumbnail=value end})
+ {set=function(_,value) thumbnail=value end}, function(path) opened=path end)
 handlers.history()
 assert(overlay=='brasa__history' and #rpc_calls==1 and rpc_calls[1]==0)
 assert(table.concat(drawn,'\n'):find('29/02/2024 · 23:59 UTC',1,true))
@@ -46,12 +46,19 @@ handlers.history_job('1')
 assert(overlay=='brasa__history_detail' and properties.filename=='Peça.gcode')
 assert(properties.status=='Cancelada' and properties.material=='0,74 g')
 assert(properties.estimate=='0 min 45 s' and properties.file_state=='Arquivo removido ou alterado')
+assert(properties.hide_reprint=='true')
+handlers.history_reprint()
+assert(not opened)
 assert(thumbnail:find('file-placeholder.png',1,true))
+properties.on_close()
 handlers.history_page('next')
 assert(#rpc_calls==2 and rpc_calls[2]==4)
 handlers.history_job('1')
 assert(thumbnail:find('.thumbs/completed.png',1,true))
 assert(properties.material=='—','Missing measured usage must not show the slicer estimate as consumed')
+assert(properties.hide_reprint=='false')
+handlers.history_reprint()
+assert(opened=='completed.gcode','Reprint must open the exact saved file')
 handlers.history_page('next')
 assert(#rpc_calls==2,'Last page has no next request')
 handlers.history_page('previous')

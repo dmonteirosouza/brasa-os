@@ -10,6 +10,7 @@ local state={
 }
 local metadata={filament_total=209.54,filament_weight_total=.62}
 local accessible,warning=true,nil
+local home_open,reopened=true,0
 helix={
  canvas=function()return {clear=function()end,text=function()end,commit=function()end}end,
  settings={get=function()return 'pt' end},
@@ -37,7 +38,8 @@ local function send(script)
 end
 local T=require('locales.pt')
 local view=require('print_view')(function(k,...)return select('#',...)>0 and T[k]:format(...) or T[k] end,
- function()return accessible end,function()return state end,send,function()return true end)
+ function()return accessible end,function()return state end,send,function()return home_open end,
+ function()home_open=true;reopened=reopened+1 end)
 view.update();drain()
 assert(#opened==0,'An old job must not open a modal on launch')
 handlers.progress()
@@ -50,14 +52,21 @@ state.print_stats.state='printing'
 state.print_stats.info.current_layer=0
 view.started('test.gcode');view.update();drain()
 assert(#opened==2 and opened[2].component=='brasa__progress','Open Brasa status once')
+assert(not view.can_pause(),'Preparation is not a safe layer pause')
+home_open=false
+opened[2].attrs.on_close()
+drain()
+assert(reopened==1,'Closing progress must return to Brasa when the native print screen displaced it')
+handlers.print_status()
 handlers.tune()
-assert(opened[3].component=='brasa__tuning')
+assert(opened[4].component=='brasa__tuning')
 handlers.tune_adjust('speed:5')
 assert(#commands==0 and warning==T.tune_layer_only,'Preparing forbids tuning')
 state.print_stats.info.current_layer=1
+assert(view.can_pause())
 accessible=false;handlers.tune_adjust('speed:5');assert(#commands==0)
 accessible=true
-state.ifs.operation='loading';handlers.tune_adjust('speed:5');assert(#commands==0)
+state.ifs.operation='loading';handlers.tune_adjust('speed:5');assert(#commands==0 and not view.can_pause())
 state.ifs.operation=''
 handlers.tune_adjust('speed:5')
 handlers.tune_adjust('flow:-1')
@@ -75,5 +84,16 @@ state.toolhead.homed_axes='xy'
 handlers.tune_adjust('z:-1');assert(#commands==6)
 state.print_stats.state='complete'
 view.update();drain()
-assert(opened[4].component=='brasa__print_report')
+assert(opened[5].component=='brasa__print_report')
+handlers.print_report_close();drain()
+for _,terminal in ipairs({'cancelled','error'}) do
+ state.print_stats.state='printing'
+ view.update();drain()
+ assert(opened[#opened].component=='brasa__progress')
+ local count=#opened
+ state.print_stats.state=terminal
+ view.update();drain()
+ assert(#opened==count,'A cancelled or failed print must not show the completion report')
+ opened[#opened].attrs.on_close();drain()
+end
 print('PASS: printer lifecycle, estimated mass, safe live tuning, Z limits and auto completion')

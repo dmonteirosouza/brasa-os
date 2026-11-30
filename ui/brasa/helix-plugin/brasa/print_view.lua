@@ -2,7 +2,7 @@
 -- Brasa job lifecycle, completion and guarded live adjustments.
 local model=require('model')
 
-return function(T,guard,read_status,command,brasa_open)
+return function(T,guard,read_status,command,brasa_open,open_home)
  local status_view,tune_view,report_view
  local canvas=helix.canvas('print_tuning')
  local metrics=helix.canvas('print_metrics')
@@ -106,6 +106,12 @@ return function(T,guard,read_status,command,brasa_open)
  local function close_report()
   if report_view then report_view:close() end
  end
+ local function return_home()
+  if not open_home then return end
+  helix.timer.after(150,function()
+   if not status_view and not report_view and not brasa_open() then open_home() end
+  end)
+ end
  local open_status
  local function report()
   local p=read_status().print_stats or {}
@@ -125,7 +131,7 @@ return function(T,guard,read_status,command,brasa_open)
    estimate=estimate and T('report_slicer_time',model.duration(estimate,T)) or '',
    layers_label=T('file_layers'),layers=tostring((p.info or {}).total_layer or meta.layer_count or '—'),
    material_label=T('report_material'),material=model.weight_text(mass,language),
-   done=T('close'),status=T('report_status'),on_close=function() report_view=nil end,
+   done=T('close'),status=T('report_status'),on_close=function() report_view=nil;return_home() end,
   })
  end
  open_status=function()
@@ -133,7 +139,7 @@ return function(T,guard,read_status,command,brasa_open)
   draw_metrics()
   status_view=helix.ui.overlay('brasa__progress',{
    title=T('preparation'),phase_label=T('print_phases'),tune=T('tune_title'),light=T('print_light'),
-   cancel=T('cancel'),on_close=function() status_view=nil end,
+   cancel=T('cancel'),on_close=function() status_view=nil;return_home() end,
   })
  end
  helix.ui.on('progress',function()
@@ -197,5 +203,5 @@ return function(T,guard,read_status,command,brasa_open)
    if p.filename==file and (p.state=='printing' or p.state=='paused') and not status_view then open_status() end
   end)
  end
- return {update=update,started=started}
+ return {update=update,started=started,can_pause=function()return layer_active(read_status())end}
 end

@@ -15,7 +15,7 @@ return function(T)
    tone=opts.severity=='warning' and 'warning' or 'secondary',
    primary_variant=opts.severity=='warning' and 'danger' or 'primary',
    primary=opts.confirm_text or T('confirm'),
-   cancel=T('cancel'),
+   cancel=opts.cancel_text or T('cancel'),
    hide_cancel=opts.on_confirm and 'false' or 'true',
    on_close=function(how)
     if current~=dialog then return end

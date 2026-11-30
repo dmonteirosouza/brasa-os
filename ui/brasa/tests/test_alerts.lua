@@ -100,7 +100,7 @@ assert(last().attrs.state=='Active' and last().attrs.context:find('Slot 4',1,tru
 assert(last().attrs.guide:find('compatible material',1,true))
 close()
 klippy='shutdown';handlers.alerts_refresh()
-assert(has('Klipper stopped'))
+assert(has('Klipper stopped') and has('Live · 1 active'))
 close()
 klippy='ready';historical={};status={};handlers.alerts()
 assert(has('No alerts have been recorded.'))

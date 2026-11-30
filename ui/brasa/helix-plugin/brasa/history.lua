@@ -1,5 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Read-only print history. Usage is estimated from each job's recorded metadata.
+-- Print history. Usage is estimated from each job's recorded metadata.
 local model=require('model')
 
 local jobs_per_page=4
@@ -25,8 +25,8 @@ local function job_weight(job)
  return model.weight_text(mass,helix.settings.get('language') or 'pt')
 end
 
-return function(T,preview_thumb)
- local view
+return function(T,preview_thumb,open_file)
+ local view,entry,selected
  local list=helix.canvas('history_list')
  local jobs,page={},1
  local loading,next_page=false,false
@@ -93,20 +93,30 @@ return function(T,preview_thumb)
  end)
  helix.ui.on('history_job',function(arg)
   local index=tonumber(arg)
-  if not view or loading or not index or index<1 or index>jobs_per_page then return end
+  if not view or entry or loading or not index or index<1 or index>jobs_per_page then return end
   local job=jobs[index]
   if not job then return end
   local meta=metadata(job)
   local status=states[job.status] or {'no_data'}
   preview_thumb:set(job.exists and model.thumbnail(job.filename,meta) or placeholder)
   local estimate=tonumber(meta.estimated_time)
-  helix.ui.overlay('brasa__history_detail',{
+  selected=job
+  entry=helix.ui.overlay('brasa__history_detail',{
    title=T('history_details'),filename=model.title_lines(filename(job),409,2,'heading'),
    start=model.utc_date(job.start_time,T),status=T(status[1]),
    time_label=T('report_elapsed'),elapsed=model.duration(job.total_duration or job.print_duration,T),
    material_label=T('report_material'),material=job_weight(job),
    estimate_label=T('file_estimate'),estimate=model.duration(estimate and estimate>0 and estimate or nil,T),
    file_state=T(job.exists and 'history_file_present' or 'history_file_missing'),
+   reprint=T('reprint'),hide_reprint=job.exists and 'false' or 'true',
+   on_close=function()entry=nil;selected=nil end,
   })
+ end)
+ helix.ui.on('history_reprint',function()
+  if not entry or not selected or not selected.exists or not open_file then return end
+  local path=selected.filename
+  local history_view=view
+  entry:close()
+  open_file(path,function() if view==history_view then history_view:close() end end)
  end)
 end

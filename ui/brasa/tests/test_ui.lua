@@ -113,7 +113,7 @@ handlers.language();subjects.preference_choice:set(1);handlers.language_save()
 assert(settings.language=='en' and subjects.t_home:get()=='Home')
 assert(subjects.job_action:get()=='Reprint' and subjects.loaded:get()=='In nozzle: slot 2')
 handlers.cancel()
-assert(dialog.cancel=='Cancel' and dialog.primary=='Cancel print' and dialog.primary_variant=='danger')
+assert(dialog.cancel=='Keep printing' and dialog.primary=='Cancel print' and dialog.primary_variant=='danger')
 handlers.confirm_action('cancel');finish_dialog('plugin')
 assert(#commands==3)
 handlers.about()
@@ -126,6 +126,7 @@ assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.
 snapshot.print_stats.state='printing';snapshot.print_stats.info.current_layer=0
 snapshot.print_stats.print_duration=180;snapshot.virtual_sdcard.progress=.01
 snapshot.display_status={message='Homing'};deliver(snapshot,true);assert(subjects.stage:get()=='Referenciando eixos')
+assert(subjects.job_action:get()=='Em preparo' and subjects.job_disabled:get()==1)
 assert(subjects.job_time:get()=='Decorridos 3 min' and subjects.job_layers:get()=='','Preparation has no layer number or ETA')
 deliver({display_status={message='Bed mesh: print area'}},false);assert(subjects.stage:get()=='Nivelando mesa')
 assert(subjects.step1:get():find('OK') and not subjects.step2:get():find('OK'),'Never mark unobserved heating steps done')
@@ -133,7 +134,9 @@ snapshot.print_stats.info.current_layer=1;deliver({display_status={},print_stats
 assert(subjects.stage:get()=='Imprimindo camadas','Null M117 must clear previous phase')
 deliver({ifs={busy=true,operation='swap',target_channel=4}},false)
 assert(subjects.stage:get()=='Trocando para o slot 4')
+assert(subjects.job_action:get()=='Aguarde' and subjects.job_disabled:get()==1)
 deliver({ifs={busy=false,operation='',target_channel=0}},false)
+assert(subjects.job_action:get()=='Pausar' and subjects.job_disabled:get()==0)
 
 deliver({print_stats={print_duration=225,info={current_layer=3,total_layer=10}},virtual_sdcard={progress=.12}},false)
 assert(subjects.job_time:get()=='Restam 6 min' and subjects.job_layers:get()=='Camada 3/10','ETA and layers need separate rows')

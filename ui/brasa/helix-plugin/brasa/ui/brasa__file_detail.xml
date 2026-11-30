@@ -8,7 +8,10 @@
     <prop name="layers_label" type="string" default=""/>
     <prop name="layers" type="string" default=""/>
     <prop name="print" type="string" default=""/>
+    <prop name="action_icon" type="string" default="print"/>
     <prop name="material_label" type="string" default=""/>
+    <prop name="manage" type="string" default=""/>
+    <prop name="hide_manage" type="string" default="true"/>
     <prop name="mass" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
@@ -37,10 +40,17 @@
           <lv_label x="49" y="202" width="188" height="25" text="$material_label" style_text_font="#font_small" style_text_color="#text_muted" long_mode="clip" scrollable="false" clickable="false"/>
           <lv_label x="230" y="202" width="98" height="25" text="$mass" style_text_font="#font_small" style_text_color="#text" style_text_align="right" long_mode="clip" scrollable="false" clickable="false"/>
         </lv_obj>
-        <lv_obj x="332" y="278" width="344" height="52" style_pad_all="0" style_radius="12"
+        <lv_obj x="332" y="278" width="122" height="52" hidden="$hide_manage" style_pad_all="0" style_radius="12"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
+          <icon src="delete" size="sm" align="left_mid" x="12" variant="danger" clickable="false"/>
+          <lv_label text="$manage" x="41" width="74" align="left_mid" style_text_font="#font_small"
+                    style_text_color="#text" long_mode="dots" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_remove"/>
+        </lv_obj>
+        <lv_obj x="466" y="278" width="210" height="52" style_pad_all="0" style_radius="12"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
-          <icon src="print" size="sm" align="left_mid" x="13" color="0xFFFFFF" clickable="false"/>
-          <lv_label text="$print" x="43" y="0" width="295" align="left_mid" style_text_font="#font_small"
+          <icon src="$action_icon" size="sm" align="left_mid" x="13" color="0xFFFFFF" clickable="false"/>
+          <lv_label text="$print" x="43" y="0" width="162" align="left_mid" style_text_font="#font_small"
                     style_text_color="0xFFFFFF" long_mode="clip" clickable="false"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_prepare"/>
         </lv_obj>

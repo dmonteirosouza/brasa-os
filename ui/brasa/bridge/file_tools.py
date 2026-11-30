@@ -22,8 +22,10 @@ def scan(filename, root=GCODE_ROOT):
     if any(part in ('', '.', '..') or part.startswith('.') for part in filename.split('/')):
         raise ValueError('path')
     path = (root / filename).resolve(strict=True)
-    if path.suffix.lower() != '.gcode' or root.resolve() not in path.parents or not S_ISREG(path.stat().st_mode):
+    if root.resolve() not in path.parents or not S_ISREG(path.stat().st_mode):
         raise ValueError('path')
+    if path.suffix.lower() != '.gcode':
+        raise ValueError('format')
 
     tools, hints, used = set(), {}, {}
     start = False
@@ -61,7 +63,9 @@ def scan(filename, root=GCODE_ROOT):
             elif verb in SPECIAL or verb.startswith(b'AD5X_'):
                 raise ValueError('native')
 
-    if not start or not tools or not tools <= {0, 1, 2, 3}:
+    if any(tool >= 4 for tool in tools):
+        raise ValueError('slots')
+    if not start or not tools or min(tools) < 0:
         raise ValueError('native')
     lengths = used.get(b'filament used [mm]', [])
     try:
@@ -79,10 +83,10 @@ def scan(filename, root=GCODE_ROOT):
         color = colors[index] if index < len(colors) else ''
         material, color = hints.get(tool, (material, color))
         if not re.fullmatch(r'[A-Z0-9_-]{1,20}', material):
-            raise ValueError('native')
+            raise ValueError('intent')
         slots.append({'tool':tool, 'material':material, 'color':color.upper() if COLOR.fullmatch(color) else ''})
-    if not hints and len(tools) > 1 and (universal or consuming and set(consuming) != tools):
-        raise ValueError('native')
+    if len(tools) > 1 and (universal or consuming and set(consuming) != tools) and not tools <= hints.keys():
+        raise ValueError('intent')
     latest = path.stat()
     if (latest.st_mtime_ns, latest.st_size) != (stat.st_mtime_ns, stat.st_size):
         raise ValueError('changed')

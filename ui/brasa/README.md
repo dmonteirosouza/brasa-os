@@ -1,4 +1,4 @@
-# Brasa OS UI 0.6.0 — AD5X 2
+# Brasa OS UI 0.7.0 — AD5X 2
 
 Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
 runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
@@ -26,11 +26,13 @@ Home and wraps in job details. The native interface remains accessible through
   Heating is refined using actual heater targets/readings. Layer information
   identifies printing after preparation. The timeline highlights the current
   step and marks completion for observed steps.
-- **Arquivos / Files** lets you select a saved Kiln G-code, review each used tool's
-  material and project color, and choose a loaded slot of the same material.
-  Confirm the file and assignments before starting. Reprint uses the same
-  review. The file stays intact. More → Files opens the original library for
-  archives and files with their own filament routing or unsupported start macros.
+- **Arquivos / Files** shows saved Kiln G-code in a gallery with embedded previews.
+  Each file opens a larger preview with the slicer's estimate and layer count.
+  **Imprimir / Print** opens one slot selection step per project color, with
+  spool swatches, matching-color highlights and incompatible slots disabled.
+  Review the assignments before starting. Reprint opens the same selection flow.
+  The G-code stays intact. More → Files opens the original library for archives
+  and files with their own filament routing or unsupported start macros.
 - **IFS:** real loaded/available slots; selection never moves filament. Load/eject
   require confirmation and fresh idle checks. Material, named color palette and
   handling temperature are bounded choices saved together. The color picker uses
@@ -95,7 +97,7 @@ Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory 
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates printer state, backs up the 0.5 plugin, cache, settings
+The installer validates printer state, backs up the 0.6 plugin, cache, settings
 and companion, installs the plugin and offline cache, enables its existing
 `gcode`/`moonraker_write` permissions, and preserves touch calibration and the
 light/dark preference. The companion uses Kiln's existing root-plugin boot-hook
@@ -105,6 +107,12 @@ requested on-printer G-code files in a worker and returns the used tools through
 the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
+
+Return to the Brasa 0.6 snapshot.
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.6.sh
+```
 
 Return to the Brasa 0.5 snapshot:
 
@@ -142,7 +150,7 @@ Return to the original interface/settings from before Brasa:
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-The 0.2 through 0.5 restorations recover their corresponding network companion.
+The 0.2 through 0.6 restorations recover their corresponding network companion.
 All UI rollback paths restart HelixScreen and restore UI settings from the
 snapshot. To return the IFS to its previous settings, use the saved
 `local.cfg.before-ifs-prefeed` as a reference for the two `[ifs]` entries, then
@@ -158,6 +166,7 @@ to the Mac):
 - `/data/ad5x/backups/brasa-before-0.5/interface-0.4.tar`
 - `/data/ad5x/backups/brasa-before-0.5/local.cfg.before-ifs-prefeed`
 - `/data/ad5x/backups/brasa-before-0.6/interface-0.5.tar`
+- `/data/ad5x/backups/brasa-before-0.7/interface-0.6.tar`
 
 Do not publish those archives or printer settings.
 

@@ -19,7 +19,7 @@ assert 'verify_heater' not in lua
 r=E.parse(p/'ui/brasa__screen.xml')
 logo=next(e for e in r.iter('lv_image') if e.get('bind_src')=='brasa__logo')
 assert logo.get('align')=='center' and not logo.get('x') and not logo.get('y')
-labels={e.get('bind_text'): e for e in r.iter('lv_label')}
+labels={e.get('bind_text'): e for e in r.iter('lv_label') if int(e.get('y','0'))>=120}
 for slot in range(1, 5):
  material=labels[f'brasa__material{slot}']
  state=labels[f'brasa__slot_state{slot}']

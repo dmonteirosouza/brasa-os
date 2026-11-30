@@ -13,17 +13,17 @@ end
 local S={}
 local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
 local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
-for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','raw_stage','thumbnail','preview_hint'}) do str(k) end
+for _,k in ipairs({'state_text','network','network_detail','network_ip','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','hotend_fan','pcb_fan','stage','thumbnail','preview_hint'}) do str(k) end
 for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
 S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
 for i=1,4 do
- str('material'..i);str('slot_state'..i);str('color_name'..i);str('short_slot'..i)
+ str('material'..i);str('slot_state'..i);str('color_name'..i)
  int('color'..i,0x808080)
  int('empty_slot'..i)
 end
 for _,key in ipairs({'nozzle_state','bed_state','job_material','fan_nozzle','fan_draft_text',
                       'adaptive_badge','edit_color_name'}) do str(key) end
-for _,key in ipairs({'loaded_slot','printing_job','fan_draft','fan_locked','adaptive_on',
+for _,key in ipairs({'loaded_slot','fan_draft','fan_locked','adaptive_on',
                       'adaptive_locked','edit_color_value','custom_color_value','has_custom_color'}) do int(key) end
 for i=1,#model.steps do str('step'..i) end
 int('state_color',0x70d5a1)
@@ -32,8 +32,10 @@ for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
 str('current_theme');str('current_language');str('theme_status','')
 int('dark_theme',-1)
 int('phase_index')
-for _,key in ipairs({'file_options','file_page','job_file','job_summary','job_tools','job_slots'}) do str(key) end
-for _,key in ipairs({'file_choice','job_tool','job_slot','job_color','job_locked'}) do int(key) end
+str('file_page');str('file_preview_thumb');str('job_summary');str('job_step')
+int('file_count');int('job_color');int('job_stage')
+for i=1,3 do str('file_name'..i);str('file_thumb'..i) end
+for i=1,4 do int('job_slot'..i) end
 local current_theme
 local status,surface={},nil
 local edit_surface,palette_surface,language_surface,preferences_surface,edit_slot
@@ -86,7 +88,8 @@ local function stage_progress(file,p)
   phase=current
  end
  if p.state=='complete' and phase then observed[phase]='done' end
- S.stage:set(T(current));S.raw_stage:set(ready() and ((status.display_status or {}).message or '') or '')
+ local duration=current=='phase_soak' and ((status.display_status or {}).message or ''):match('%d+:%d%d')
+ S.stage:set(T(current)..(duration and ' · '..duration or ''))
  local phase_index=0
  if p.state=='printing' and current=='phase_both' then phase_index=10 end
  for n,key in ipairs(model.steps) do
@@ -103,8 +106,7 @@ render=function()
  local state=({printing='printing',paused='paused',complete='idle_done',standby='ready',cancelled='idle_cancelled',error='print_error'})[p.state] or 'ready'
  S.state_text:set(T(ok and state or 'disconnected'))
  S.state_color:set(not ok and 0xb43b45 or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
- S.printing_job:set(ok and p.state=='printing' and 1 or 0)
- S.printing:set(ok and printing and 1 or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
+ S.printing:set(ok and (p.state=='printing' and 1 or p.state=='paused' and 2) or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
  for _,q in ipairs({{'nozzle','extruder'},{'bed','heater_bed'}}) do
   local h=status[q[2]] or {}
   S[q[1]]:set(ok and h.temperature and string.format('%.1f°C',h.temperature) or '--°C')
@@ -156,7 +158,6 @@ render=function()
   S['material'..n]:set(not presence_known and '--' or empty and T('empty_short') or (m.type or T('material_unset')))
   S['color'..n]:set(presence_known and present and color and tonumber(color,16) or 0x85959D)
   S['color_name'..n]:set(not presence_known and T('no_data') or empty and '—' or color_name(color))
-  S['short_slot'..n]:set(n..' · '..S['material'..n]:get())
   S['slot_state'..n]:set(T(not presence_known and 'no_data' or empty and 'empty' or i.channel==n and 'loaded' or 'available'))
  end
  local ifs_state
@@ -200,7 +201,7 @@ render=function()
  S.preview_hint:set(T(preview_available and 'preparation' or 'no_preview'))
  S.has_thumbnail:set(ok and preview_available and 1 or 0)
  stage_progress(file,p)
- if not ok then S.stage:set(T('disconnected'));S.raw_stage:set('') end
+ if not ok then S.stage:set(T('disconnected')) end
  if ok and file~=thumb_file then request_thumbnail(file) end
 end
 local objects={print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,display_status={'message'},extruder={'temperature','target'},heater_bed={'temperature','target'},virtual_sdcard={'progress','is_active'},['fan_generic fanM106']={'speed'},['heater_fan heat_fan']={'speed'},['fan_generic pcb_fan']={'speed'}}

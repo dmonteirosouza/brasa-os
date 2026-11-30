@@ -19,7 +19,6 @@
           <lv_label width="100%" height="content" bind_text="brasa__filename" long_mode="wrap" style_text_font="#font_small" style_text_color="#text_muted" />
         </lv_obj>
         <lv_label width="100%" bind_text="brasa__stage" style_text_font="#font_body" style_text_color="#secondary" long_mode="wrap" scrollable="false" />
-        <lv_label width="100%" bind_text="brasa__raw_stage" style_text_font="#font_xs" style_text_color="#text_muted" long_mode="wrap" scrollable="false" />
         <lv_bar width="100%" height="5" min_value="0" max_value="100" bind_value="brasa__progress" style_radius="4" />
         <text_small bind_text="brasa__job_detail" width="100%" long_mode="wrap" />
       </ui_card>

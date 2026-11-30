@@ -1,4 +1,5 @@
 local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
+package.path=root..'/?.lua;'..package.path
 local S=setmetatable({}, {__index=function(t,k)
  local s={value=0}
  function s:get() return self.value end
@@ -13,12 +14,13 @@ local status={
  virtual_sdcard={is_active=false},
 }
 local handlers,commands={},{}
-local timer,confirm,request,started,overlay,warning
+local timer,confirm,request,started,overlay,overlay_props,warning
 local last_params
 helix={ui={},timer={},moonraker={}}
 helix.ui.on=function(event,fn) handlers[event]=fn end
-helix.ui.overlay=function(name)
- overlay=name
+helix.ui.text_width=function(text) return utf8.len(text)*10 end
+helix.ui.overlay=function(name,attributes)
+ overlay=name;overlay_props=attributes
  return {close=function()end}
 end
 helix.ui.toast=function(message) warning=message end
@@ -27,10 +29,11 @@ helix.timer.every=function(_,fn)
  timer=fn
  return {cancel=function() end}
 end
+helix.timer.after=function(_,fn) fn() end
 helix.moonraker.call=function(method,params)
  last_params=params
  if method=='server.files.list' then
-  return {result={{path='part.gcode',modified=1}}}
+  return {result={{path='part.gcode',modified=2},{path='Nome comprido da peça com muito mais texto.gcode',modified=1}}}
  end
  if method=='server.database.post_item' then request=params.value;return {} end
  if method=='server.database.get_item' and params.key=='file_plan' then
@@ -39,22 +42,37 @@ helix.moonraker.call=function(method,params)
    {tool=1,material='PETG',color='#FFFFFF'},
   }}}
  end
- if method=='server.files.metadata' then return {size=9,modified=1} end
+ if method=='server.files.metadata' then
+  return {size=9,modified=1,layer_count=8,estimated_time=284,
+          thumbnails={{relative_path='.thumbs/part.png',width=140,height=110}}}
+ end
  if method=='printer.print.start' then started=params.filename;return {result='ok'} end
 end
-loadfile(root..'/files.lua')()(S,function(k) return k end,function() return true end,
+loadfile(root..'/files.lua')()(S,function(k,...)
+ if k=='file_step' then return ('%d/%d %s'):format(...) end
+ return k
+end,function() return true end,
  function() return status end,function(script)commands[#commands+1]=script;return true end,
  function(hex)return hex end)
 handlers.files()
-assert(overlay=='brasa__files' and S.file_options:get()=='part.gcode' and last_params.root=='gcodes')
-handlers.file_choose()
+assert(overlay=='brasa__files' and S.file_name1:get()=='part' and S.file_count:get()==2)
+assert(S.file_name2:get():find('\n',1,true) and S.file_name2:get():sub(-3)=='…')
+assert(S.file_thumb1:get():find('.thumbs/part.png',1,true) and not request)
+handlers.file_choose('1')
+assert(overlay=='brasa__file_detail' and not request and overlay_props.duration=='file_minutes')
+handlers.file_prepare()
 assert(overlay=='brasa__file_mapping' and not started and request.filename=='part.gcode')
 timer()
-assert(S.job_summary:get():find('Slot 3',1,true) and S.job_summary:get():find('Slot 2',1,true))
-assert(not S.job_slots:get():find('Slot 2',1,true),'PETG must be excluded from the PLA choices')
-S.job_slot:set(1);handlers.file_slot()
-assert(S.job_summary:get():find('Slot 1',1,true))
-S.job_slot:set(2);handlers.file_slot()
+assert(S.job_stage:get()==1 and S.job_slot3:get()==2 and S.job_slot2:get()==-1)
+handlers.file_slot('2')
+assert(S.job_stage:get()==1 and S.job_step:get():find('PLA',1,true))
+handlers.file_slot('1')
+assert(S.job_stage:get()==1 and S.job_slot2:get()==2 and S.job_step:get():find('PETG',1,true))
+handlers.file_back()
+assert(S.job_slot1:get()==1 and S.job_step:get():find('PLA',1,true))
+handlers.file_slot('3')
+handlers.file_slot('2')
+assert(S.job_stage:get()==2 and S.job_summary:get():find('Slot 3',1,true) and S.job_summary:get():find('Slot 2',1,true))
 handlers.file_start()
 assert(confirm and not started)
 status.ifs.loaded_channels={1,2}
@@ -65,4 +83,4 @@ handlers.file_start()
 confirm()
 assert(commands[1]=='IFS_MAP_TOOL TOOL=0 SLOT=3' and started=='part.gcode',
        'Map the actual tool number before starting the original file')
-print('PASS: saved job lookup, color and material selection, confirm and IFS recheck')
+print('PASS: thumbnails, preview before mapping, visual slot choices, confirmation and live recheck')

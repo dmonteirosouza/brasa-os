@@ -78,4 +78,15 @@ foi conferida como rascunho, com o PETG preto do slot 2 preservado.
 - [x] Confirmar Pausar e Continuar na camada 3 da impressão PETG.
 - [x] Confirmar o encerramento do teste PETG no slot 2, com 25 de 25 camadas e estado concluído.
 - [x] Corrigir a estimativa durante o preparo e testar o cálculo a partir das camadas.
-- [ ] Validar em impressão real a troca entre duas cores com slots escolhidos na tela Arquivos.
+- [x] Validar em impressão real a troca entre duas cores com slots escolhidos na tela Arquivos na revisão 0.7.
+
+## Revisão 0.7.0
+
+- [x] Transformar Arquivos em uma galeria paginada de cartões com miniaturas.
+- [x] Exibir prévia ampliada, tempo do fatiador e camadas antes de oferecer a seleção de slots.
+- [x] Abrir uma etapa visual por cor só ao tocar em Imprimir, com destaque para a cor correspondente e revisão dos slots.
+- [x] Registrar e conferir PLA laranja no slot 1 e PLA vermelho no slot 4 da AD5X 2.
+- [x] Guardar e conferir o backup da versão 0.6.
+- [x] Iniciar pelo Brasa o cupom de duas cores e confirmar o mapeamento 1 e 4 ativo na impressora.
+- [x] Conferir a troca do slot 1 para o 4 na camada 5 e a conclusão das 8 camadas, sem erro registrado no IFS.
+- [x] Instalar e conferir o ajuste final dos nomes longos na galeria e a navegação entre páginas.

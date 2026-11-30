@@ -11,12 +11,12 @@ third-party notices are retained; see [LICENSE](../LICENSE).
 
 ## Changes in this fork
 
-- **Brasa OS UI 0.6.0** provides native Inicial, IFS, Ventoinhas and Arquivos screens
+- **Brasa OS UI 0.7.0** provides native Inicial, IFS, Ventoinhas and Arquivos screens
   on AD5X 2 using the existing HelixScreen XML/Lua plugin API, with live SSID,
   bounded IFS selectors, file preview and phase timeline, and persistent
   light/dark and Portuguese/English preferences. Empty IFS slots have their own
-  appearance, network details use the Brasa layout, and saved Kiln G-code can
-  be printed with a confirmed per-tool IFS mapping. The original menus, executable,
+  appearance, and the gallery shows embedded previews for saved Kiln G-code.
+  Printing uses visual per-color slot selection and a mapping review. The original menus, executable,
   OS and credits remain available. Installation and
   tested rollback are documented in [ui/brasa](../ui/brasa/README.md).
 - Kernel 6.6 patch `0019-rtw88-usb-reuse-rx-transfer-buffers.patch`

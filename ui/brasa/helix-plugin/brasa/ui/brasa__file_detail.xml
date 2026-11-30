@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="name_text" type="string" default=""/>
+    <prop name="duration_label" type="string" default=""/>
+    <prop name="duration" type="string" default=""/>
+    <prop name="layers_label" type="string" default=""/>
+    <prop name="layers" type="string" default=""/>
+    <prop name="print" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="360" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="0" y="12" width="316" height="318" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_obj x="12" y="12" width="290" height="292" style_pad_all="0" style_radius="10" style_bg_color="0xE5EDF0"
+                  style_bg_opa="255" style_border_width="0" scrollable="false">
+            <lv_image width="278" height="280" align="center" inner_align="contain" bind_src="brasa__file_preview_thumb" clickable="false"/>
+          </lv_obj>
+        </lv_obj>
+        <lv_obj x="332" y="12" width="344" height="246" style_pad_all="0" style_radius="14" style_bg_color="#card_bg"
+                style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
+          <lv_label x="16" y="16" width="310" height="104" text="$name_text" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="clip"/>
+          <icon src="progress_clock" x="16" y="136" size="sm" variant="secondary" clickable="false"/>
+          <lv_label x="49" y="136" width="188" height="25" text="$duration_label" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots"/>
+          <lv_label x="230" y="136" width="98" height="25" text="$duration" style_text_font="#font_small"
+                    style_text_color="#text" style_text_align="right" long_mode="dots"/>
+          <icon src="layers" x="16" y="184" size="sm" variant="secondary" clickable="false"/>
+          <lv_label x="49" y="184" width="188" height="25" text="$layers_label" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots"/>
+          <lv_label x="230" y="184" width="98" height="25" text="$layers" style_text_font="#font_small"
+                    style_text_color="#text" style_text_align="right" long_mode="dots"/>
+        </lv_obj>
+        <lv_obj x="332" y="278" width="344" height="52" style_pad_all="0" style_radius="12"
+                style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
+          <icon src="print" size="sm" align="left_mid" x="13" color="0xFFFFFF" clickable="false"/>
+          <lv_label text="$print" x="43" y="0" width="295" align="left_mid" style_text_font="#font_small"
+                    style_text_color="0xFFFFFF" long_mode="clip" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_prepare"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

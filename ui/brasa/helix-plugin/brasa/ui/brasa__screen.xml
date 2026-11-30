@@ -111,10 +111,10 @@
         <lv_obj x="16" y="218" width="180" height="42" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="10" scrollable="false" clickable="true" style_bg_color="#primary" style_border_color="#border">
           <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7" style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
             <icon src="pause" size="xs" color="0xFFFFFF" clickable="false">
-              <bind_flag_if_not_eq subject="brasa__printing_job" flag="hidden" ref_value="1" />
+              <bind_flag_if_not_eq subject="brasa__printing" flag="hidden" ref_value="1" />
             </icon>
             <icon src="play" x="0" y="0" size="xs" color="0xFFFFFF" clickable="false">
-              <bind_flag_if_not_eq subject="brasa__printing_job" flag="hidden" ref_value="0" />
+              <bind_flag_if_eq subject="brasa__printing" flag="hidden" ref_value="1" />
             </icon>
             <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="0xFFFFFF" clickable="false" scrollable="false" bind_text="brasa__job_action" />
           </lv_obj>
@@ -150,7 +150,8 @@
           <lv_obj x="10" y="27" width="22" height="22" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
             <bind_style_prop prop="bg_color" subject="brasa__color1" />
           </lv_obj>
-          <lv_label x="40" y="15" width="78" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__short_slot1" long_mode="dots" />
+          <lv_label x="40" y="15" width="21" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="1 ·" />
+          <lv_label x="59" y="15" width="58" height="23" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material1" long_mode="dots" />
           <lv_label x="40" y="40" width="76" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name1" long_mode="dots" />
           <icon src="check_circle" x="98" y="59" size="xs" variant="secondary" clickable="false">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="1" />
@@ -167,7 +168,8 @@
           <lv_obj x="10" y="27" width="22" height="22" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
             <bind_style_prop prop="bg_color" subject="brasa__color2" />
           </lv_obj>
-          <lv_label x="40" y="15" width="78" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__short_slot2" long_mode="dots" />
+          <lv_label x="40" y="15" width="21" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="2 ·" />
+          <lv_label x="59" y="15" width="58" height="23" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material2" long_mode="dots" />
           <lv_label x="40" y="40" width="76" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name2" long_mode="dots" />
           <icon src="check_circle" x="98" y="59" size="xs" variant="secondary" clickable="false">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="2" />
@@ -184,7 +186,8 @@
           <lv_obj x="10" y="27" width="22" height="22" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
             <bind_style_prop prop="bg_color" subject="brasa__color3" />
           </lv_obj>
-          <lv_label x="40" y="15" width="78" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__short_slot3" long_mode="dots" />
+          <lv_label x="40" y="15" width="21" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="3 ·" />
+          <lv_label x="59" y="15" width="58" height="23" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material3" long_mode="dots" />
           <lv_label x="40" y="40" width="76" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name3" long_mode="dots" />
           <icon src="check_circle" x="98" y="59" size="xs" variant="secondary" clickable="false">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="3" />
@@ -201,7 +204,8 @@
           <lv_obj x="10" y="27" width="22" height="22" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="false" style_bg_color="#elevated_bg" style_border_color="#border">
             <bind_style_prop prop="bg_color" subject="brasa__color4" />
           </lv_obj>
-          <lv_label x="40" y="15" width="78" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__short_slot4" long_mode="dots" />
+          <lv_label x="40" y="15" width="21" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" text="4 ·" />
+          <lv_label x="59" y="15" width="58" height="23" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__material4" long_mode="dots" />
           <lv_label x="40" y="40" width="76" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__color_name4" long_mode="dots" />
           <icon src="check_circle" x="98" y="59" size="xs" variant="secondary" clickable="false">
             <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="4" />

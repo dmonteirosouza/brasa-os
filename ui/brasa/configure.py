@@ -11,7 +11,7 @@ if not saved.exists():
 x=json.loads(settings.read_text())
 x.setdefault('display',{})['theme']='brasa'
 x['dark_mode']=True
-x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={'version':'0.1.0','permissions':['gcode','moonraker_write']}
+x.setdefault('plugins',{}).setdefault('enabled',{})['brasa']={'version':'0.2.0','permissions':['gcode','moonraker_write']}
 p=x['printers']['default'];p['printer_name']='AD5X 2'
 # Keep every other native control, and expose a Brasa launcher in the former
 # unload tile. Unload remains in the native Filament screen and Brasa IFS.

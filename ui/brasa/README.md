@@ -1,92 +1,123 @@
-# Brasa OS UI 0.1.0 — AD5X 2
+# Brasa OS UI 0.2.0 — AD5X 2
 
-Native 800×480 touchscreen interface, implemented as HelixScreen XML/Lua,
-with a dual-palette Brasa theme. This is the first Brasa UI release on the
-existing Kiln OS system, not a replacement kernel or a browser mockup.
+Native 800×480 touchscreen interface on the existing Kiln OS / HelixScreen
+runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.md).
 
 Brasa is a fork customization of [Kiln OS](https://github.com/djvalic/kiln-os).
 The touchscreen runtime is [HelixScreen](https://github.com/prestonbrown/helixscreen),
 by Preston Brown / 356C LLC, pinned by Kiln to `f8c0c576` (v1.2.0-alpha.1).
-Original credits and licenses are preserved, including the native About screen.
-The Brasa flame button also identifies both upstream projects.
-Code in this directory is GPL-3.0-or-later. The upright flame SVG is original
-geometry, centered on x=24; its PNG was rendered with librsvg.
+Original credits and licenses remain available. The flame button also identifies
+both upstream projects. Code here is GPL-3.0-or-later; the original centered flame
+SVG is rendered to PNG with librsvg and displayed as an image, without font baselines.
 
-## Installed screens
+## Implemented
 
-- **Inicial:** live nozzle/bed readings and targets, print state/file/progress,
-  elapsed time/layers, approximate remaining time when progress permits,
-  pause/resume/cancel, confirmed reprint, and real IFS slot materials/colors.
-- **IFS:** four live slots, selection distinguished from the loaded slot,
-  confirmed load/eject, separate material/color/handling-temperature editors.
-  Selection alone never moves filament. Material changes retain Kiln's normal
-  metadata/temperature-reset behavior; refresh comes from the printer.
-- **Ventoinhas:** requested and applied part-fan speed, thermal-fan reason and
-  enable control; hotend/electronics fans are read-only, automatic and protected.
-- **Mais:** returns to the complete native HelixScreen menus (files, motion,
-  settings, calibration and other existing functionality). The Brasa home tile
-  reopens this interface. Brasa opens once after each touchscreen-service start.
+- **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
+  thumbnail, progress, elapsed time/layers, approximate remaining time, confirmed
+  reprint, pause/resume/cancel and IFS summary. Tap the preview or phase line for
+  the progress panel. A file with no thumbnail says so instead of showing another job.
+- **Progress:** firmware `display_status.message` (M117) identifies homing,
+  heating bed/nozzle, bed stabilization, cleaning, Z check, leveling and purge.
+  Heating is refined using actual heater targets/readings. Layer information
+  identifies printing after preparation. Only observed steps get a completion
+  mark; no fixed order, skipped step or past print history is fabricated.
+- **IFS:** real loaded/available slots; selection never moves filament. Load/eject
+  require confirmation and fresh idle checks. Material, named color palette and
+  handling temperature are dropdowns, saved together; no free-form fields.
+  Existing custom colors/temperatures remain selectable. Changing material resets
+  the temperature choice to Automatic. Editing metadata does not heat/move.
+- **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
+  read-only protected hotend/electronics fans. Existing thermal safeguards remain.
+- **Network:** actual connected SSID plus IPv4 details. A separate small Python
+  companion reads only connection state, active UUID and SSID with `nmcli`; it
+  never scans, enumerates saved profiles, reads passwords or changes networking.
+  It publishes one Moonraker database key every 10s. The UI rejects a stale
+  heartbeat rather than presenting an old SSID as current. Local connectivity
+  does not mean Internet availability; no signal strength is claimed.
+- **Language:** PT / EN opens a persistent Português/English selector. Brasa
+  screens and dialogs switch immediately; upstream native menus retain their
+  existing language/layout. Their redesign/translation is a separate checklist item.
+- **Mais:** complete native menus remain available. The Brasa home tile reopens
+  this interface; it opens once after touchscreen-service startup.
 
-No startup/render operation heats, moves or extrudes. Heater targets can only be
-changed explicitly through a keypad. Load/eject recheck printer/IFS state after
-confirmation. All movement operations remain subject to Kiln's own checks.
-Wi-Fi status means a wlan0 IPv4 address is reported by Moonraker, not Internet
-availability or measured signal strength. Network info is refreshed every 10s
-without triggering Wi-Fi scans. Other printer data uses live subscriptions;
-fresh status is queried before commands. Lost connections blank the readouts.
+Rendering and startup never heat, move or extrude. Temperature changes require an
+explicit keypad action. Load/eject recheck state after confirmation. Klipper's
+own movement checks still apply. No executable, kernel, PID or heater-safety
+configuration is patched; `thermal-fan` remains a separate existing controller.
 
-The implementation uses the existing runtime plugin API and does not patch the
-HelixScreen executable, system partition, kernel, PID or thermal safeguards.
-The other native menus keep their original layout/language with Brasa colors.
-The adaptive fan controller is a separate existing `thermal-fan` Klipper plugin.
+## Add another language
 
-## Installation and rollback
+1. Copy `helix-plugin/brasa/locales/en.lua` to a new locale file and translate values;
+   keep stable keys and printf placeholders (`%s`, `%d`).
+2. Register its code, label and module in `locales/index.lua` and add the code to
+   the `language` enum in `manifest.json`.
+3. Run tests and verify the new strings fit on 800×480; additional scripts may
+   require fonts not shipped by this runtime.
 
-Target: AD5X 2 running the tested Kiln/HelixScreen version. Do not install during
-printing, with active heaters, or while IFS is busy. Keep a local backup too.
-Extract this directory to `/data/ad5x/brasa-ui`, then run as root:
+Layout labels use bounded shared subjects from `labels.lua`; dynamic text and
+confirmation dialogs use the same catalogs. G-code and material identifiers are
+never translated. Firmware-provided raw status/errors retain their original text.
+
+## Install and return to previous versions
+
+Target: AD5X 2 with the pinned Kiln/HelixScreen version. Extract this directory to
+`/data/ad5x/brasa-ui` and run as root while idle, cold and IFS not busy:
 
 ```sh
 sh /data/ad5x/brasa-ui/install.sh
 ```
 
-The installer validates idle/cold/IFS state, backs up interface files and original
-settings, installs the plugin in Moonraker config plus its offline cache, enables
-its `gcode` and `moonraker_write` permissions, selects the Brasa theme, names this
-printer AD5X 2, and adds its launcher in place of the home unload shortcut. Unload
-remains available in the native filament screen and Brasa IFS. Every other home
-widget and the current touch calibration are retained.
+The installer validates printer state, saves the current 0.1 plugin/cache/settings
+before upgrading, retains the original full runtime backup, installs the plugin
+and offline cache, enables its existing `gcode`/`moonraker_write` permissions,
+selects the Brasa theme and preserves touch calibration. The network companion
+uses Kiln's existing root-plugin boot-hook mechanism (`S48brasa-ui`); it runs
+outside Klipper and writes only `brasa-ui/network` in Moonraker's database.
+The home unload shortcut becomes the Brasa launcher; native filament controls
+remain reachable. On installation error the prior UI/settings are restored.
 
-Original files are kept in `/data/ad5x/backups/brasa-before-20261129/`.
-To restore the previous UI and its saved settings:
+Return specifically to the previous Brasa 0.1 snapshot:
+
+```sh
+sh /data/ad5x/brasa-ui/restore-0.1.sh
+```
+
+Return to the original interface/settings from before Brasa:
 
 ```sh
 sh /data/ad5x/brasa-ui/rollback.sh
 ```
 
-Rollback stops only HelixScreen, restores the original settings, removes Brasa's
-plugin/cache/theme, and starts the previous interface. It does not reboot or
-change the kernel, Wi-Fi fixes, Klipper, print profiles or thermal fan plugin.
-It restores a settings snapshot, including any UI settings changed since install.
-A complete `interface.tar` is an additional backup of the unchanged runtime.
-Do not publish these backup archives or printer settings: they are private.
+Both stop/remove the network companion and restart only HelixScreen. They do not
+reboot or change Klipper, the kernel, Wi-Fi fixes, print profiles or thermal fan
+controller. Settings are restored as a snapshot, so later UI preference changes
+are also undone. Private backups (also copied to the Mac):
+
+- `/data/ad5x/backups/brasa-before-20261129/interface.tar`
+- `/data/ad5x/backups/brasa-before-20261129/settings-before-brasa.json`
+- `/data/ad5x/backups/brasa-before-0.2-20261129/interface-0.1.tar`
+
+Do not publish those archives or printer settings.
 
 ## Validation
 
+From the repository root:
+
 ```sh
 python3 ui/brasa/tests/check_package.py
-BRASA_MAIN=ui/brasa/helix-plugin/brasa/main.lua lua ui/brasa/tests/test_ui.lua
+python3 ui/brasa/tests/test_network_bridge.py
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 ```
 
-The Lua test uses a fake Helix/Moonraker boundary and checks startup has no printer
-side effects, real slot metadata, distinct requested/applied fan values,
-selection-only behavior, print/IFS guards, a print-start race during confirmation,
-part-fan-only commands, invalid editor input, lost connections and snapshot resets.
-Run with Lua 5.4. The loader accepts the path from this workspace; use
-`BRASA_MAIN=...` to point to a different checkout.
+Lua 5.4 tests execute the real controller/modules with a fake Helix/Moonraker
+boundary: live slot data, print/IFS guards, confirmation races, selector bounds,
+language persistence/catalog parity, thumbnail path safety, phase history/null
+message clearing, stale SSID heartbeat and disconnect behavior. Structural tests
+check plugin XML/bindings, actual image centering and protected fan isolation.
+Bridge tests verify disconnected/error behavior and the exact read-only nmcli calls.
 
-Hardware validation on 2026-11-29: all three screens rendered on the actual AD5X 2,
-slot selection changed without filament movement, native menus remained accessible,
-and rollback was executed successfully before reinstalling Brasa. No test print,
-heating or extrusion was started for UI validation. Physical touch feel and
-legibility should also be evaluated by the operator during normal use.
+Hardware validation: actual SSID, preview, progress panel, all IFS selectors,
+English switch retained after UI restart, Portuguese switch and rollback to 0.1.
+The full live preparation sequence still needs observation during a real print;
+no print, heating or extrusion is started just to test this UI. Check the checklist
+for the current completed/remaining items.

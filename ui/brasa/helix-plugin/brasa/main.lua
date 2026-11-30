@@ -1,213 +1,284 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
--- Brasa OS 0.1: native HelixScreen XML/Lua UI. Kiln OS / HelixScreen retained.
--- No heat, motion, extrusion or fan command is issued during startup/rendering.
-local S = {}
-local function str(k,v) S[k]=helix.subject.string(k,v or "--"); return S[k] end
-local function int(k,v) S[k]=helix.subject.int(k,v or 0); return S[k] end
-for _,k in ipairs({"state_text","network","nozzle","nozzle_target","bed","bed_target","filename","progress_text","job_detail","job_action","loaded","ifs_state","selection","ifs_hint","fan_applied","fan_requested","fan_reason","adaptive_text","hotend_fan","pcb_fan"}) do str(k) end
-for _,k in ipairs({"page","selected_slot","progress","printing","ifs_locked","job_disabled"}) do int(k) end
-S.ifs_locked:set(1); S.job_disabled:set(1); S.selected_slot:set(2)
-for i=1,4 do str("material"..i);str("slot_state"..i);int("color"..i,0x808080) end
-for i=0,2 do int("nav_color"..i,0x304650) end
-for i=1,4 do int("slot_border"..i,0x304650) end
-int("state_color",0x70d5a1);int("network_color",0xa5bac4)
-str("edit_material");str("edit_color");str("edit_temperature")
-local status, surface, auto_opened = {}, nil, false
-local function round(x) return math.floor((tonumber(x) or 0)+0.5) end
-local function pct(x) return tostring(round((tonumber(x) or 0)*100)).."%" end
-local function ready()
- return helix.printer.get("connected") == true and helix.printer.get("klippy_state") == "ready"
+-- Brasa OS 0.2: native HelixScreen XML/Lua. Rendering never heats or moves.
+local model = require('model')
+local registry = require('locales.index')
+local catalogs = {}
+for _,locale in ipairs(registry) do catalogs[locale.code]=require(locale.module) end
+local language = helix.settings.get('language') or 'pt'
+local function T(key,...)
+ local text=(catalogs[language] or catalogs.en)[key] or catalogs.en[key] or key
+ if select('#',...)>0 then return string.format(text,...) end
+ return text
 end
+local S={}
+local function str(k,v) S[k]=helix.subject.string(k,v or '--');return S[k] end
+local function int(k,v) S[k]=helix.subject.int(k,v or 0);return S[k] end
+for _,k in ipairs({'state_text','network','network_detail','nozzle','nozzle_target','bed','bed_target','filename','progress_text','job_detail','job_action','loaded','ifs_state','selection','ifs_hint','fan_applied','fan_requested','fan_reason','adaptive_text','hotend_fan','pcb_fan','stage','raw_stage','thumbnail','preview_hint'}) do str(k) end
+for _,k in ipairs({'page','selected_slot','progress','printing','ifs_locked','job_disabled','has_thumbnail','language_choice','material_choice','color_choice','temp_choice'}) do int(k) end
+S.ifs_locked:set(1);S.job_disabled:set(1);S.selected_slot:set(2)
+for i=1,4 do str('material'..i);str('slot_state'..i);int('color'..i,0x808080);int('slot_border'..i,0x304650) end
+for i=0,2 do int('nav_color'..i,0x304650) end
+for i=1,#model.steps do str('step'..i) end
+int('state_color',0x70d5a1);int('network_color',0xa5bac4)
+str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
+for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
+local status,surface={},nil
+local edit_surface,language_surface,edit_slot
+local material_options,color_options,temp_options={},{},{}
+local phase,observed,last_file,last_state=nil,{},nil,nil
+local thumb_file,thumb_request='',0
+local preview_available=false
+local network_state={};local network_heartbeat,network_stale=nil,0
+local render,refresh,network,request_thumbnail
+local function round(x)return math.floor((tonumber(x) or 0)+0.5)end
+local function pct(x)return tostring(round((tonumber(x) or 0)*100))..'%'end
+local function ready()return helix.printer.get('connected')==true and helix.printer.get('klippy_state')=='ready'end
 local function busy()
- local p=status.print_stats or {}; local i=status.ifs or {}
- return p.state=="printing" or p.state=="paused" or i.busy==true or (i.operation and i.operation~="")
+ local p=status.print_stats or {};local i=status.ifs or {}
+ return p.state=='printing' or p.state=='paused' or i.busy==true or (i.operation and i.operation~='')
 end
-local function material(i)
- local m=status.ifs_materials or {};return (m.slots or {})[tostring(i)] or {}
+local function material(n)return ((status.ifs_materials or {}).slots or {})[tostring(n)] or {}end
+local function stage_progress(file,p)
+ if file~=last_file or (p.state=='printing' and last_state~='printing' and last_state~='paused') then observed={};phase=nil end
+ last_file,last_state=file,p.state
+ local current=model.phase(status)
+ if p.state=='printing' and current~=phase then
+  -- Mark only phases actually observed, never preceding indices in a fixed order.
+  if phase then observed[phase]='done' end
+  if phase=='phase_both' then observed.phase_bed='done';observed.phase_nozzle='done' end
+  phase=current
+ end
+ if p.state=='complete' and phase then observed[phase]='done' end
+ S.stage:set(T(current));S.raw_stage:set(ready() and ((status.display_status or {}).message or '') or '')
+ for n,key in ipairs(model.steps) do
+  local active=p.state=='printing' and (current==key or current=='phase_both' and (key=='phase_bed' or key=='phase_nozzle'))
+  local mark=active and '> ' or observed[key]=='done' and 'OK · ' or '— '
+  S['step'..n]:set(mark..T(key))
+ end
 end
-local function render()
- local ok=ready(); local p=status.print_stats or {};local i=status.ifs or {};local tf=status.thermal_fan or {}
- local printing=p.state=="printing" or p.state=="paused"
- local state=({printing="Imprimindo",paused="Pausada",complete="Pronta · impressão concluída",standby="Pronta",cancelled="Pronta · impressão cancelada",error="Erro de impressão"})[p.state] or "Pronta"
- S.state_text:set(ok and state or "Sem conexão com Klipper")
- S.state_color:set(not ok and 0xff9197 or p.state=="paused" and 0xecaa73 or p.state=="printing" and 0x8cb8fc or p.state=="error" and 0xff9197 or 0x70d5a1)
- S.printing:set(ok and printing and 1 or 0)
- S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
- for _,q in ipairs({{"nozzle","extruder"},{"bed","heater_bed"}}) do
+render=function()
+ local ok=ready();local p=status.print_stats or {};local i=status.ifs or {};local tf=status.thermal_fan or {}
+ local printing=p.state=='printing' or p.state=='paused'
+ local state=({printing='printing',paused='paused',complete='idle_done',standby='ready',cancelled='idle_cancelled',error='print_error'})[p.state] or 'ready'
+ S.state_text:set(T(ok and state or 'disconnected'))
+ S.state_color:set(not ok and 0xff9197 or p.state=='paused' and 0xecaa73 or p.state=='printing' and 0x8cb8fc or p.state=='error' and 0xff9197 or 0x70d5a1)
+ S.printing:set(ok and printing and 1 or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
+ for _,q in ipairs({{'nozzle','extruder'},{'bed','heater_bed'}}) do
   local h=status[q[2]] or {}
-  S[q[1]]:set(ok and h.temperature and string.format("%.1f°C",h.temperature) or "--°C")
-  S[q[1].."_target"]:set(ok and h.target and (h.target>0 and ("/ "..round(h.target).."°C") or "Desligado") or "Sem dados")
+  S[q[1]]:set(ok and h.temperature and string.format('%.1f°C',h.temperature) or '--°C')
+  S[q[1]..'_target']:set(ok and h.target and (h.target>0 and '/ '..round(h.target)..'°C' or T('off')) or T('no_data'))
  end
- local file=p.filename or ""; S.filename:set(file~="" and file:gsub(".*/","") or "Nenhum arquivo selecionado")
+ local file=p.filename or '';S.filename:set(file~='' and file:gsub('.*/','') or T('no_file'))
  local prog=round(((status.virtual_sdcard or {}).progress or 0)*100)
- S.progress:set(ok and prog or 0);S.progress_text:set(ok and (printing and (prog.."%") or p.state=="complete" and "Concluída" or "Pronta") or "--")
- local info=p.info or {}; local elapsed=round((p.print_duration or 0)/60)
- local layer=(info.current_layer and info.total_layer) and (" · camada "..info.current_layer.."/"..info.total_layer) or ""
- local remaining=""
- if printing and prog>0 and prog<100 then remaining=" · ~"..round(elapsed*(100-prog)/prog).." min restantes" end
- S.job_detail:set(ok and (elapsed.." min"..remaining..layer) or "Aguardando dados atuais da impressora")
- S.job_action:set(p.state=="printing" and "Pausar" or p.state=="paused" and "Continuar" or "Reimprimir última")
- S.job_disabled:set((not ok or (not printing and file=="")) and 1 or 0)
- S.loaded:set(ok and (i.channel and i.channel>0 and "No bico: slot "..i.channel or "Nenhum slot no bico") or "IFS sem dados atuais")
+ S.progress:set(ok and prog or 0);S.progress_text:set(ok and (printing and prog..'%' or T(p.state=='complete' and 'done' or 'ready')) or '--')
+ local info=p.info or {};local elapsed=round((p.print_duration or 0)/60)
+ local detail=elapsed..' min'
+ if printing and prog>0 and prog<100 then detail=detail..' · '..T('remaining',round(elapsed*(100-prog)/prog)) end
+ if info.current_layer and info.total_layer then detail=detail..'\n'..T('layers',info.current_layer,info.total_layer) end
+ S.job_detail:set(ok and detail or T('waiting'))
+ S.job_action:set(T(p.state=='printing' and 'pause' or p.state=='paused' and 'resume' or 'reprint'))
+ S.job_disabled:set((not ok or not printing and file=='') and 1 or 0)
+ S.loaded:set(not ok and T('ifs_no_data') or i.channel and i.channel>0 and T('in_head',i.channel) or T('no_loaded'))
  local selected=S.selected_slot:get()
- for n=0,2 do S["nav_color"..n]:set(S.page:get()==n and 0x079e98 or 0x304650) end
+ for n=0,2 do S['nav_color'..n]:set(S.page:get()==n and 0x079e98 or 0x304650) end
  for n=1,4 do
-  S["slot_border"..n]:set(selected==n and 0x079e98 or 0x304650)
-  local m=material(n);S["material"..n]:set(ok and (m.type or "Não definido") or "--")
-  local color=type(m.color)=="string" and m.color:match("^#(%x%x%x%x%x%x)$")
-  S["color"..n]:set(ok and color and tonumber(color,16) or 0x808080)
-  local present=false
-  for _,c in ipairs(i.loaded_channels or {}) do if c==n then present=true end end
-  S["slot_state"..n]:set(not ok and "Sem dados" or i.channel==n and "No bico" or present and "Disponível" or "Sem filamento")
+  S['slot_border'..n]:set(selected==n and 0x079e98 or 0x304650)
+  local m=material(n);S['material'..n]:set(ok and (m.type or T('undefined')) or '--')
+  local color=type(m.color)=='string' and m.color:match('^#(%x%x%x%x%x%x)$')
+  S['color'..n]:set(ok and color and tonumber(color,16) or 0x808080)
+  local present=false;for _,c in ipairs(i.loaded_channels or {}) do if c==n then present=true end end
+  S['slot_state'..n]:set(T(not ok and 'no_data' or i.channel==n and 'loaded' or present and 'available' or 'empty'))
  end
- S.ifs_state:set(not ok and "IFS sem conexão" or i.connected~=true and "IFS desconectado" or busy() and "IFS ocupado · aguarde" or "4 slots · "..S.loaded:get())
- local m=material(selected)
- S.edit_material:set(m.type or "Não definido");S.edit_color:set(m.color or "Não definida");S.edit_temperature:set(m.temp and round(m.temp).."°C" or "Automática")
- S.selection:set("Slot "..selected.." · "..(m.type or "Não definido")..(m.temp and " · "..round(m.temp).."°C" or ""))
- S.ifs_hint:set(S.ifs_locked:get()==1 and "Ações disponíveis com a impressora parada e o IFS conectado." or "Selecionar um slot não move o filamento. Confirme para carregar ou ejetar.")
- local part=status["fan_generic fanM106"] or {}
- S.fan_applied:set(ok and pct(tf.applied_speed or part.speed) or "--%")
- S.fan_requested:set(ok and ("Solicitado: "..pct(tf.requested_speed or part.speed)) or "Solicitado: --")
- local reasons={inactive="Aguardando impressão · controle disponível",disabled="Controle adaptativo desligado",normal="Acompanhando a ventilação solicitada",holding="Mantendo a temperatura do bico",recovering="Restaurando a ventilação gradualmente",temperature_low="Reduzindo a ventilação para recuperar a temperatura"}
- S.fan_reason:set(not ok and "Sem dados atuais. Controles indisponíveis." or tf.active and ((reasons[tf.reason] or "Controle térmico ativo").." · bico "..S.nozzle:get()) or (reasons[tf.reason] or "Pronta para controle adaptativo"))
- S.adaptive_text:set(tf.enabled==true and "Adaptativo: ligado" or tf.enabled==false and "Adaptativo: desligado" or "Adaptativo indisponível")
- S.hotend_fan:set(ok and pct((status["heater_fan heat_fan"] or {}).speed) or "--%")
- S.pcb_fan:set(ok and pct((status["fan_generic pcb_fan"] or {}).speed) or "--%")
+ S.ifs_state:set(not ok and T('ifs_no_data') or i.connected~=true and T('ifs_offline') or busy() and T('ifs_busy') or T('slots_summary',S.loaded:get()))
+ local m=material(selected);S.selection:set(T('slot_material',selected,m.type or T('undefined'))..(m.temp and ' · '..round(m.temp)..'°C' or ''))
+ S.ifs_hint:set(T(S.ifs_locked:get()==1 and 'ifs_locked_hint' or 'ifs_idle_hint'))
+ local part=status['fan_generic fanM106'] or {}
+ S.fan_applied:set(ok and pct(tf.applied_speed or part.speed) or '--%')
+ S.fan_requested:set(T('requested',ok and pct(tf.requested_speed or part.speed) or '--'))
+ local reason='thermal_'..(tf.reason or 'inactive')
+ if not catalogs.en[reason] then reason='thermal_active' end
+ S.fan_reason:set(T(not ok and 'controls_offline' or reason))
+ S.adaptive_text:set(T(tf.enabled==true and 'adaptive_on' or tf.enabled==false and 'adaptive_off' or 'adaptive_missing'))
+ S.hotend_fan:set(ok and pct((status['heater_fan heat_fan'] or {}).speed) or '--%')
+ S.pcb_fan:set(ok and pct((status['fan_generic pcb_fan'] or {}).speed) or '--%')
+ S.preview_hint:set(T(preview_available and 'preparation' or 'no_preview'))
+ S.has_thumbnail:set(ok and preview_available and 1 or 0)
+ stage_progress(file,p)
+ if not ok then S.stage:set(T('disconnected'));S.raw_stage:set('') end
+ if ok and file~=thumb_file then request_thumbnail(file) end
 end
-local function refresh()
- local r,err=helix.moonraker.query({print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,extruder={"temperature","target"},heater_bed={"temperature","target"},virtual_sdcard={"progress"},["fan_generic fanM106"]={"speed"},["heater_fan heat_fan"]={"speed"},["fan_generic pcb_fan"]={"speed"}})
+local objects={print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,display_status={'message'},extruder={'temperature','target'},heater_bed={'temperature','target'},virtual_sdcard={'progress'},['fan_generic fanM106']={'speed'},['heater_fan heat_fan']={'speed'},['fan_generic pcb_fan']={'speed'}}
+refresh=function()
+ local r,err=helix.moonraker.query(objects)
  if not r then return false,err end
- local value=r.result or r
- if type(value.status)~="table" then return false,"Resposta de status inválida" end
+ local value=r.result or r;if type(value.status)~='table' then return false,T('invalid_status') end
  status=value.status;render();return true
 end
 local function guard(idle)
  local ok,err=refresh()
- if not ok or not ready() then helix.ui.toast("Impressora indisponível: "..tostring(err or "Klipper não está pronto"),"warning");return false end
- if idle and (busy() or (status.ifs or {}).connected~=true) then helix.ui.toast("Aguarde a impressão/operação do IFS terminar.","warning");return false end
+ if not ok or not ready() then helix.ui.toast(T('unavailable',tostring(err or T('disconnected'))),'warning');return false end
+ if idle and (busy() or (status.ifs or {}).connected~=true) then helix.ui.toast(T('busy_warning'),'warning');return false end
  return true
 end
 local function command(line)
- local ok,err=helix.gcode(line)
- if not ok then helix.ui.toast(tostring(err),"error") end
+ local ok,err=helix.gcode(line);if not ok then helix.ui.toast(tostring(err),'error') end
  helix.timer.after(500,refresh)
 end
-local function open()
- if not surface or not surface:is_open() then surface=helix.ui.overlay("brasa__screen") end
+request_thumbnail=function(file)
+ thumb_file=file;thumb_request=thumb_request+1
+ local request=thumb_request;preview_available=false;S.thumbnail:set('');S.has_thumbnail:set(0)
+ if file=='' then return end
+ helix.timer.after(50,function()
+  local response=helix.moonraker.call('server.files.metadata',{filename=file})
+  if request~=thumb_request then return end
+  local metadata=response and (response.result or response) or {}
+  local path=model.thumbnail(file,metadata)
+  if path then S.thumbnail:set(path);preview_available=true end
+  S.has_thumbnail:set(ready() and preview_available and 1 or 0);S.preview_hint:set(T('no_preview'))
+ end)
 end
-helix.ui.on("open",open)
-helix.ui.on("close",function() if surface then surface:close() end end)
-helix.ui.on("page",function(arg) local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
-helix.ui.on("select",function(arg) local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
-helix.ui.on("select_open",function(arg) local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
-helix.ui.on("about",function() helix.ui.confirm("Brasa OS · 0.1.0","Interface Brasa OS para AD5X 2.\nBase do sistema: Kiln OS (fork de djvalic/kiln-os).\nBase da interface: HelixScreen, Preston Brown / 356C LLC.\nCódigo GPL-3.0-or-later e respectivas licenças preservados.\nAcesso aos menus completos: Mais.",{confirm_text="Entendi"}) end)
-local network_info="Consultando rede local…"
-local function network()
- if not helix.printer.get("connected") then S.network_color:set(0xff9197);S.network:set("Sem conexão");network_info="Moonraker local desconectado.";return end
- local r=helix.moonraker.call("machine.system_info")
- local value=r and (r.result or r) or {}
+local function open()if not surface or not surface:is_open() then surface=helix.ui.overlay('brasa__screen') end end
+helix.ui.on('open',open);helix.ui.on('close',function()if surface then surface:close() end end)
+helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
+helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
+helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
+helix.ui.on('about',function()helix.ui.confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
+helix.ui.on('progress',function()helix.ui.overlay('brasa__progress',{title=T('preparation')})end)
+local function network_text()
+ local n=network_state
+ local connected=helix.printer.get('connected')
+ local ip=n.ip or '--'
+ local ssid=n.ssid or ''
+ S.network:set(not connected and T('network_offline') or n.wifi and (ssid~='' and ssid or T('ssid_unknown')) or n.ethernet and T('ethernet') or T('no_address'))
+ S.network_detail:set(not connected and 'Moonraker' or n.wifi and T('wifi_connected') or n.ethernet and ip or T('network_offline'))
+ S.network_color:set(not connected and 0xff9197 or (n.wifi or n.ethernet) and 0x70d5a1 or 0xecaa73)
+end
+network=function()
+ if not helix.printer.get('connected') then network_state={};network_text();return end
+ local response=helix.moonraker.call('machine.system_info');local value=response and (response.result or response) or {}
  local net=(value.system_info or {}).network or {}
- local function address(v)
-  for _,ip in ipairs((v or {}).ip_addresses or {}) do if ip.family=="ipv4" and not ip.is_link_local then return ip.address end end
- end
+ local function address(v)for _,ip in ipairs((v or {}).ip_addresses or {}) do if ip.family=='ipv4' and not ip.is_link_local then return ip.address end end end
  local ip=address(net.wlan0);local ethernet=address(net.eth0)
- S.network_color:set((ip or ethernet) and 0x70d5a1 or 0xecaa73)
- S.network:set(ip and "Wi-Fi conectado" or ethernet and "Rede por cabo" or "Rede sem endereço")
- network_info=(ip and "Wi-Fi: "..ip or ethernet and "Ethernet: "..ethernet or "Sem endereço IPv4 informado").."\nMoonraker local: conectado\nKlipper: "..tostring(helix.printer.get("klippy_state") or "desconhecido").."\nConexão local não confirma acesso à Internet."
+ local r=helix.moonraker.call('server.database.get_item',{namespace='brasa-ui',key='network'})
+ local entry=r and (r.result or r) or {};local v=entry.value or {}
+ if network_heartbeat==v.updated_at then network_stale=network_stale+1 else network_stale=0;network_heartbeat=v.updated_at end
+ local ssid=ip and network_stale<3 and v.connected==true and type(v.ssid)=='string' and v.ssid or ''
+ network_state={ip=ip or ethernet,wifi=ip~=nil,ethernet=ethernet~=nil,ssid=ssid};network_text()
 end
-helix.ui.on("network",function() network();helix.ui.confirm("Conexão da AD5X 2",network_info,{confirm_text="Fechar"}) end)
-helix.ui.on("job",function()
+helix.ui.on('network',function()
+ network();helix.ui.confirm(T('network_title'),T('network_info',S.network:get(),network_state.ip or '--',T(helix.printer.get('connected') and 'connected' or 'network_offline'),tostring(helix.printer.get('klippy_state') or '--')),{confirm_text=T('close')})
+end)
+helix.ui.on('language',function()
+ local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.language_choice:set(n-1) end end
+ language_surface=helix.ui.overlay('brasa__language',{title=T('language'),options=table.concat(opts,'\n')})
+end)
+helix.ui.on('language_save',function()
+ local locale=registry[S.language_choice:get()+1];if not locale then return end
+ helix.settings.set('language',locale.code)
+ if language_surface then language_surface:close() end
+end)
+helix.settings.on_change('language',function(code)
+ if not catalogs[code] then return end
+ language=code
+ for _,key in ipairs(require('labels')) do S['t_'..key]:set(T(key)) end
+ render();network_text()
+end)
+helix.ui.on('job',function()
  if not guard(false) then return end
  local p=status.print_stats or {}
- if p.state=="printing" then command("PAUSE")
- elseif p.state=="paused" then command("RESUME")
- elseif p.filename and p.filename~="" then
+ if p.state=='printing' then command('PAUSE') elseif p.state=='paused' then command('RESUME')
+ elseif p.filename and p.filename~='' then
   local filename=p.filename
-  helix.ui.confirm("Reimprimir última peça?","Confirme que a mesa está limpa e livre.\n"..filename,{confirm_text="Reimprimir",on_confirm=function()
+  helix.ui.confirm(T('reprint_title'),T('clear_bed',filename),{confirm_text=T('reprint'),on_confirm=function()
    if not guard(false) then return end
    local st=(status.print_stats or {}).state
-   if st=="printing" or st=="paused" then helix.ui.toast("Já existe uma impressão em andamento.","warning");return end
-   local ok,err=helix.moonraker.call("printer.print.start",{filename=filename});if not ok then helix.ui.toast(tostring(err),"error") end
+   if st=='printing' or st=='paused' then helix.ui.toast(T('already_printing'),'warning');return end
+   local ok,err=helix.moonraker.call('printer.print.start',{filename=filename});if not ok then helix.ui.toast(tostring(err),'error') end
   end})
  end
 end)
-helix.ui.on("cancel",function()
- helix.ui.confirm("Cancelar impressão?","O trabalho em andamento será interrompido.",{severity="warning",confirm_text="Cancelar impressão",on_confirm=function() if guard(false) then command("CANCEL_PRINT") end end})
+helix.ui.on('cancel',function()
+ helix.ui.confirm(T('cancel_title'),T('cancel_info'),{severity='warning',confirm_text=T('cancel_print'),on_confirm=function()
+  if not guard(false) then return end
+  local state=(status.print_stats or {}).state;if state=='printing' or state=='paused' then command('CANCEL_PRINT') end
+ end})
 end)
-for _,action in ipairs({"load","eject"}) do
+for _,action in ipairs({'load','eject'}) do
  helix.ui.on(action,function()
   if not guard(true) then return end
   local slot=S.selected_slot:get()
-  local label=action=="load" and "Carregar" or "Ejetar"
-  helix.ui.confirm(label.." slot "..slot.."?","A operação pode aquecer o bico e movimentar a impressora. Mantenha a área livre.",{confirm_text=label,on_confirm=function()
-   if guard(true) then command((action=="load" and "IFS_LOAD" or "IFS_EJECT").." SLOT="..slot.." HOME=1") end
+  helix.ui.confirm(T(action..'_title',slot),T('movement_warning'),{confirm_text=T(action),on_confirm=function()
+   if guard(true) then command((action=='load' and 'IFS_LOAD' or 'IFS_EJECT')..' SLOT='..slot..' HOME=1') end
   end})
  end)
 end
-helix.ui.on("edit",function()
- if guard(true) then helix.ui.overlay("brasa__edit") end
-end)
-helix.ui.on("edit_material",function()
+helix.ui.on('edit',function()
  if not guard(true) then return end
- local slot=S.selected_slot:get();local m=material(slot)
- helix.ui.edit_text({title="Material do slot "..slot,value=m.type or "PLA",max_length=16,on_accept=function(text)
-  if not text:match("^[%w%-]+$") then helix.ui.toast("Informe um material como PLA, PETG ou TPU.","warning");return end
-  if guard(true) then command("IFS_SET_MATERIAL SLOT="..slot.." TYPE="..text:upper()) end
+ edit_slot=S.selected_slot:get();local m=material(edit_slot)
+ material_options={};for _,v in ipairs(model.materials)do material_options[#material_options+1]=v end
+ local types={};local material_index=0
+ for n,v in ipairs(material_options)do types[#types+1]=v;if v==m.type then material_index=n-1 end end
+ if m.type and not table.concat(types,'|'):find('|'..m.type..'|',1,true) then
+  local exists=false;for _,v in ipairs(types)do if v==m.type then exists=true end end
+  if not exists and m.type:match('^[%w%-]+$') then types[#types+1]=m.type;material_options[#material_options+1]=m.type;material_index=#types-1 end
+ end
+ S.material_choice:set(material_index)
+ color_options={};local colors={};local color_index=0
+ for n,c in ipairs(model.colors)do color_options[#color_options+1]=c[2];colors[#colors+1]=T(c[1]);if ('#'..c[2])==(m.color or ''):upper() then color_index=n-1 end end
+ local current=(m.color or ''):match('^#(%x%x%x%x%x%x)$')
+ if current then local found=false;for _,v in ipairs(color_options)do if v==current:upper() then found=true end end
+  if not found then color_options[#color_options+1]=current:upper();colors[#colors+1]=T('current_color');color_index=#colors-1 end
+ end
+ S.color_choice:set(color_index)
+ temp_options={false};local temps={T('automatic')};local temp_index=0
+ for n=180,300,5 do temp_options[#temp_options+1]=n;temps[#temps+1]=n..'°C';if m.temp and round(m.temp)==n then temp_index=#temps-1 end end
+ if m.temp and temp_index==0 and m.temp>=150 and m.temp<=350 then temp_options[#temp_options+1]=round(m.temp);temps[#temps+1]=round(m.temp)..'°C';temp_index=#temps-1 end
+ S.temp_choice:set(temp_index)
+ edit_surface=helix.ui.overlay('brasa__edit',{title=T('edit_ifs'),materials=table.concat(types,'\n'),colors=table.concat(colors,'\n'),temperatures=table.concat(temps,'\n')})
+end)
+helix.ui.on('material_changed',function()S.temp_choice:set(0)end)
+helix.ui.on('edit_save',function()
+ if not guard(true) or not edit_slot then return end
+ local typ=material_options[S.material_choice:get()+1];local color=color_options[S.color_choice:get()+1];local temperature=temp_options[S.temp_choice:get()+1]
+ if not typ or not color or temperature==nil then helix.ui.toast(T('invalid_choice'),'warning');return end
+ command('IFS_SET_MATERIAL SLOT='..edit_slot..' TYPE='..typ..' COLOR='..color..' TEMP='..(temperature and tostring(temperature) or '""'))
+ if edit_surface then edit_surface:close() end
+end)
+helix.ui.on('temperature',function(arg)
+ if not guard(false) then return end
+ local heater=arg=='bed' and 'heater_bed' or 'extruder';local max=heater=='extruder' and 300 or 110
+ helix.ui.edit_number({title=T(heater=='extruder' and 'nozzle_temp' or 'bed_temp'),value=(status[heater] or {}).target or 0,min=0,max=max,unit='°C',on_accept=function(n)
+  if guard(false) then command('SET_HEATER_TEMPERATURE HEATER='..heater..' TARGET='..round(n)) end
  end})
 end)
-helix.ui.on("edit_color",function()
- if not guard(true) then return end
- local slot=S.selected_slot:get();local m=material(slot)
- helix.ui.edit_text({title="Cor do slot "..slot.." (ex.: FF0000 = vermelho)",value=(m.color or "#FFFFFF"):gsub("#",""),max_length=7,on_accept=function(text)
-  local color=text:match("^#?(%x%x%x%x%x%x)$")
-  if not color then helix.ui.toast("Informe os seis dígitos da cor, como FFFFFF.","warning");return end
-  if guard(true) then command("IFS_SET_MATERIAL SLOT="..slot.." COLOR="..color) end
- end})
-end)
-helix.ui.on("edit_temperature",function()
- if not guard(true) then return end
- local slot=S.selected_slot:get();local m=material(slot)
- helix.ui.edit_number({title="Temperatura de carga do slot "..slot,value=round(m.temp or 220),min=150,max=350,unit="°C",on_accept=function(n)
-  if guard(true) then command("IFS_SET_MATERIAL SLOT="..slot.." TEMP="..round(n)) end
- end})
-end)
-helix.ui.on("temperature",function(arg)
+local function set_fan(n)if guard(false) then command('SET_FAN_SPEED FAN=fanM106 SPEED='..string.format('%.3f',math.max(0,math.min(100,n))/100))end end
+helix.ui.on('fan_delta',function(arg)
  if not guard(false) then return end
- local heater=arg=="bed" and "heater_bed" or "extruder";local max=heater=="extruder" and 300 or 110
- helix.ui.edit_number({title=heater=="extruder" and "Temperatura do bico" or "Temperatura da mesa",value=(status[heater] or {}).target or 0,min=0,max=max,unit="°C",on_accept=function(n)
-  if guard(false) then command("SET_HEATER_TEMPERATURE HEATER="..heater.." TARGET="..round(n)) end
- end})
+ local t=status.thermal_fan or {};local part=status['fan_generic fanM106'] or {};set_fan(round((t.requested_speed or part.speed or 0)*100)+(tonumber(arg) or 0))
 end)
-local function set_fan(n)
- if guard(false) then command("SET_FAN_SPEED FAN=fanM106 SPEED="..string.format("%.3f",math.max(0,math.min(100,n))/100)) end
-end
-helix.ui.on("fan_delta",function(arg)
+helix.ui.on('fan_set',function()
  if not guard(false) then return end
- local t=status.thermal_fan or {};local part=status["fan_generic fanM106"] or {}
- set_fan(round((t.requested_speed or part.speed or 0)*100)+(tonumber(arg) or 0))
+ local t=status.thermal_fan or {};local part=status['fan_generic fanM106'] or {}
+ helix.ui.edit_number({title=T('fan_set'),value=round((t.requested_speed or part.speed or 0)*100),min=0,max=100,unit='%',on_accept=set_fan})
 end)
-helix.ui.on("fan_set",function()
+helix.ui.on('adaptive',function()
  if not guard(false) then return end
- local t=status.thermal_fan or {};local part=status["fan_generic fanM106"] or {}
- helix.ui.edit_number({title="Ventilação solicitada para a peça",value=round((t.requested_speed or part.speed or 0)*100),min=0,max=100,unit="%",on_accept=set_fan})
-end)
-helix.ui.on("adaptive",function()
- if not guard(false) then return end
- local t=status.thermal_fan or {}
- if t.enabled==nil then helix.ui.toast("Plugin thermal-fan indisponível.","warning");return end
+ local t=status.thermal_fan or {};if t.enabled==nil then helix.ui.toast(T('adaptive_missing'),'warning');return end
  local enabled=t.enabled
- helix.ui.confirm(enabled and "Desligar controle adaptativo?" or "Ligar controle adaptativo?","Apenas a ventoinha da peça é ajustada. Hotend e placa permanecem automáticos.",{confirm_text="Confirmar",on_confirm=function() if guard(false) then command("THERMAL_FAN ENABLE="..(enabled and "0" or "1")) end end})
+ helix.ui.confirm(T(enabled and 'adaptive_disable' or 'adaptive_enable'),T('adaptive_info'),{confirm_text=T('confirm'),on_confirm=function()if guard(false)then command('THERMAL_FAN ENABLE='..(enabled and '0' or '1'))end end})
 end)
-helix.moonraker.subscribe({print_stats=true,ifs=true,ifs_materials=true,thermal_fan=true,extruder={"temperature","target"},heater_bed={"temperature","target"},virtual_sdcard={"progress"},["fan_generic fanM106"]={"speed"},["heater_fan heat_fan"]={"speed"},["fan_generic pcb_fan"]={"speed"}},function(delta,snapshot)
+helix.moonraker.subscribe(objects,function(delta,snapshot)
+ if type(delta)~='table' then return end
  if snapshot then status={} end
- for object,fields in pairs(delta) do
-  status[object]=status[object] or {};for k,val in pairs(fields) do status[object][k]=val end
+ for object,fields in pairs(delta)do
+  if object=='display_status' then status[object]=fields -- a null M117 clears the sole subscribed field
+  else status[object]=status[object] or {};for k,v in pairs(fields)do status[object][k]=v end end
  end
  render()
 end)
-helix.printer.watch("connected",function() render() end)
-helix.printer.watch("klippy_state",function() render() end)
+helix.printer.watch('connected',function()render();network_text()end)
+helix.printer.watch('klippy_state',function()render()end)
 helix.timer.every(10000,network)
-helix.timer.after(1000,function() network();refresh() end)
-helix.timer.after(4000,function() if not auto_opened then auto_opened=true;open() end end)
-render()
+helix.timer.after(1000,function()network();refresh()end)
+helix.timer.after(4000,open)
+render();network_text()

@@ -2,18 +2,21 @@ import json,re,xml.etree.ElementTree as E
 from pathlib import Path
 p=Path(__file__).resolve().parents[1]/'helix-plugin/brasa'
 x=json.loads((p/'manifest.json').read_text());assert x['id']=='brasa'
-lua=(p/'main.lua').read_text();handlers=set(re.findall(r'helix.ui.on\("([a-z0-9_]+)"',lua))|{'load','eject'}
-assert x['settings'][0]['callback']=='brasa__open'
+lua=(p/'main.lua').read_text();handlers=set(re.findall(r'''helix.ui.on\(['"]([a-z0-9_]+)['"]''',lua))|{'load','eject'}
+assert any(s.get('callback')=='brasa__open' for s in x['settings'])
 for f in (p/'ui').glob('*.xml'):
- r=E.parse(f).getroot()
- for e in r.iter():
-  assert e.tag!='styles', 'Plugin policy disallows styles blocks'
+ for e in E.parse(f).iter():
+  assert e.tag!='styles','Plugin policy disallows styles blocks'
   for k,v in e.attrib.items():
-   if k=='name':assert v.startswith('brasa__'),(f,k,v)
+   if k=='name' and e.tag!='prop':assert v.startswith('brasa__'),(f,k,v)
    if k=='callback':assert v=='plugin_event'
    if k=='user_data':assert v.split(':')[0].removeprefix('brasa__') in handlers,(f,v)
-   if k=='subject' or k.startswith('bind_'):assert v.startswith('brasa__'),(f,k,v)
-assert 'SET_FAN_SPEED FAN=fanM106' in lua
-assert re.findall(r'command\("(SET_FAN_SPEED[^"]+)',lua)==['SET_FAN_SPEED FAN=fanM106 SPEED=']
+   if k=='subject' or k.endswith('_subject') or k.startswith('bind_'):assert v.startswith('brasa__'),(f,k,v)
+assert re.findall(r'''command\(['"](SET_FAN_SPEED[^'"]+)''',lua)==['SET_FAN_SPEED FAN=fanM106 SPEED=']
+assert 'edit_text' not in lua, 'IFS must not accept free-form input'
 assert 'verify_heater' not in lua
-print('PASS: native XML, subject ownership, handlers, manifest, protected fan isolation')
+# Structural centering is independent from the icon font's baseline.
+r=E.parse(p/'ui/brasa__screen.xml')
+logo=next(e for e in r.iter('lv_image') if e.get('bind_src')=='brasa__logo')
+assert logo.get('align')=='center' and not logo.get('x') and not logo.get('y')
+print('PASS: native XML, owned bindings, handlers, bounded IFS editors, centered image, protected fans')

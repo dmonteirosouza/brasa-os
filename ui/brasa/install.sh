@@ -17,14 +17,29 @@ if [ ! -s "$B/interface.tar" ]; then
  tar -cf "$B/interface.tar" /usr/lib/helixscreen /data/ad5x/helixscreen/config /etc/init.d/S70helixscreen
  sha256sum "$B/interface.tar" > "$B/interface.sha256"
 fi
+# Preserve the currently installed Brasa version before this upgrade.
+UPGRADE=$D/backups/brasa-before-0.2-20261129
+mkdir -p "$UPGRADE"
+if [ ! -s "$UPGRADE/interface-0.1.tar" ] && [ -d "$D/printer_data/config/helixscreen/plugins/brasa" ]; then
+ tar -cf "$UPGRADE/interface-0.1.tar" -C /data/ad5x helixscreen/config printer_data/config/helixscreen/plugins/brasa helixscreen/cache/plugins/default/brasa
+ sha256sum "$UPGRADE/interface-0.1.tar" > "$UPGRADE/interface-0.1.sha256"
+fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, return to the saved settings and restart only UI.
 failed() {
- if [ -s "$B/settings-before-brasa.json" ]; then
+ if [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
+  sh "$D/plugins-root/init.d/S48brasa-ui" stop || true
+ fi
+ rm -f "$D/plugins-root/init.d/S48brasa-ui"
+ rm -rf "$D/plugins-root/brasa-ui"
+ if [ -s "$UPGRADE/interface-0.1.tar" ]; then
+  rm -rf "$D/printer_data/config/helixscreen/plugins/brasa" "$D/helixscreen/cache/plugins/default/brasa"
+  tar -xf "$UPGRADE/interface-0.1.tar" -C "$D"
+ elif [ -s "$B/settings-before-brasa.json" ]; then
   cp "$B/settings-before-brasa.json" "$D/helixscreen/config/settings.json"
  fi
  /etc/init.d/S70helixscreen start
- echo 'Brasa installation failed; previous settings restored.' >&2
+ echo 'Brasa installation failed; previous interface restored.' >&2
 }
 trap failed EXIT
 mkdir -p "$D/printer_data/config/helixscreen/plugins" "$D/helixscreen/cache/plugins/default" "$D/helixscreen/config/themes"
@@ -39,6 +54,14 @@ for root in [Path('/data/ad5x/printer_data/config/helixscreen/plugins/brasa'),Pa
 PY
 cp "$HERE/brasa.json" "$D/helixscreen/config/themes/brasa.json"
 chown -R klipper:klipper "$D/printer_data/config/helixscreen/plugins/brasa"
+mkdir -p "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d"
+cp "$HERE/bridge/network_status.py" "$D/plugins-root/brasa-ui/network_status.py"
+cp "$HERE/bridge/S48brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
+chown -R root:root "$D/plugins-root/brasa-ui"
+chown root:root "$D/plugins-root/init.d/S48brasa-ui"
+chmod 700 "$D/plugins-root/brasa-ui" "$D/plugins-root/init.d/S48brasa-ui"
+chmod 600 "$D/plugins-root/brasa-ui/network_status.py"
+sh "$D/plugins-root/init.d/S48brasa-ui" start
 python3 "$HERE/configure.py"
 /etc/init.d/S70helixscreen start
 trap - EXIT

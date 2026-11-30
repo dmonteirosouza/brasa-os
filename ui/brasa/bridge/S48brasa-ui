@@ -1,0 +1,16 @@
+#!/bin/sh
+# Root hook managed by Kiln's existing plugins-root boot mechanism.
+set -eu
+PID=/run/brasa-network-status.pid
+SCRIPT=/data/ad5x/plugins-root/brasa-ui/network_status.py
+case "${1:-start}" in
+start)
+ [ -f "$SCRIPT" ] || exit 1
+ if [ -s "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; then exit 0; fi
+ start-stop-daemon -S -b -m -p "$PID" -x /usr/bin/python3 -- "$SCRIPT"
+ ;;
+stop)
+ start-stop-daemon -K -p "$PID" -s TERM 2>/dev/null || true
+ rm -f "$PID"
+ ;;
+esac

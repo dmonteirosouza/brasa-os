@@ -1,0 +1,1 @@
+return { "adjust", "applied", "apply", "bed", "cancel", "color", "edit", "edit_hint", "edit_ifs", "eject", "electronics", "fans", "fans_hint", "handling_temp", "home", "ifs", "language", "load", "manage_ifs", "material", "more", "nozzle", "part_fan", "phase_hint", "preparation", "print", "protected", "save", "select_language", "ventilate" }

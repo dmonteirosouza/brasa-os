@@ -1,0 +1,56 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+local M = {}
+M.materials = {'PLA','PETG','TPU','ABS','ASA','SILK','PLA-CF','PETG-CF','PA','PC'}
+M.colors = {{'white','FFFFFF'},{'black','000000'},{'red','FF0000'},{'brown','804000'},{'beige','D9BA8C'},{'blue','0066FF'},{'green','00A651'},{'yellow','FFFF00'},{'orange','FF8000'},{'purple','8000C0'},{'pink','FF80B5'},{'gray','808080'},{'silver','C0C0C0'},{'gold','D4AF37'},{'navy','153A66'},{'transparent','F3EEE3'}}
+M.steps = {'phase_home','phase_bed','phase_nozzle','phase_soak','phase_clean','phase_mesh','phase_purge','phase_print'}
+function M.phase(s)
+ local p=s.print_stats or {};local state=p.state
+ if state=='complete' then return 'phase_complete' end
+ if state=='cancelled' then return 'phase_cancelled' end
+ if state=='error' then return 'phase_error' end
+ if state=='paused' then return 'paused' end
+ if state~='printing' then return 'phase_idle' end
+ local msg=((s.display_status or {}).message or ''):lower()
+ if msg:find('homing',1,true) then return 'phase_home' end
+ if msg:find('heat soak',1,true) then return 'phase_soak' end
+ if msg:find('clean',1,true) or msg:find('brush',1,true) then return 'phase_clean' end
+ if msg:find('bed mesh',1,true) then return 'phase_mesh' end
+ if msg:find('checking z',1,true) then return 'phase_zcheck' end
+ if msg:find('purg',1,true) or msg:find('prime line',1,true) or msg:find('loading first',1,true) then return 'phase_purge' end
+ local bed=s.heater_bed or {};local nozzle=s.extruder or {}
+ local cold_bed=(bed.target or 0)>0 and (bed.temperature or 0)<bed.target-2
+ local cold_nozzle=(nozzle.target or 0)>0 and (nozzle.temperature or 0)<nozzle.target-2
+ -- Explicit preparation messages own these steps; do not call normal layer
+ -- printing "preparing" when a heater briefly falls behind during the print.
+ if msg:find('heat',1,true) then
+  if cold_bed and cold_nozzle then return 'phase_both' end
+  if cold_bed then return 'phase_bed' end
+  if cold_nozzle then return 'phase_nozzle' end
+  return 'phase_prepare'
+ end
+ if (p.info or {}).current_layer and p.info.current_layer>0 then return 'phase_print' end
+ if msg=='' then return 'phase_prepare' end
+ if msg:find('print',1,true) then return 'phase_print' end
+ return 'phase_unknown'
+end
+function M.thumbnail(filename, metadata)
+ if type(filename)~='string' or filename:sub(1,1)=='/' or filename:find('\\',1,true) then return nil end
+ local dir=filename:match('^(.*)/') or ''
+ local best=nil
+ for _,t in ipairs(metadata.thumbnails or {}) do
+  if type(t.relative_path)=='string' and (t.width or 0)<=512 and (t.height or 0)<=512 and
+     (t.size or 0)<=524288 and t.relative_path:lower():match('%.png$') and
+     (not best or (t.width or 0)>(best.width or 0)) then best=t end
+ end
+ if not best or best.relative_path:sub(1,1)=='/' then return nil end
+ local path=(dir~='' and dir..'/' or '')..best.relative_path
+ local parts={}
+ for part in path:gmatch('[^/]+') do
+  if part=='..' or part:find('\\',1,true) or part:find('[%z\1-\31]') then return nil end
+  if part~='.' then parts[#parts+1]=part end
+ end
+ local uri='A:/data/ad5x/printer_data/gcodes/'..table.concat(parts,'/')
+ if #uri>1000 then return nil end
+ return uri
+end
+return M

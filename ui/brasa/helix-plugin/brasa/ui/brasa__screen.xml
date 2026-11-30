@@ -3,197 +3,213 @@
   <view extends="lv_obj" name="brasa__screen" width="800" height="480" style_min_width="800" style_max_width="800" align="right_mid" style_pad_all="0" style_border_width="0" style_radius="0" style_bg_color="#screen_bg" style_bg_opa="255" scrollable="false">
     <lv_obj x="0" y="0" width="72" height="480" style_pad_all="0" style_border_width="0" style_bg_opa="255" scrollable="false" style_bg_color="#card_bg">
       <lv_obj x="14" y="12" width="44" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__about" />
-        <icon src="brasa__flame" x="8" y="6" size="md" variant="warning" clickable="false" event_bubble="true" />
+        <lv_image width="28" height="28" align="center" inner_align="contain" bind_src="brasa__logo" clickable="false" event_bubble="true" />
       </lv_obj>
       <lv_obj x="4" y="83" width="64" height="68" style_pad_all="0" style_radius="12" style_border_width="2" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__page:0" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__nav_color0" />
         <icon src="home_outline" x="19" y="8" size="sm" variant="text" clickable="false" event_bubble="true" />
-        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" text="Inicial" />
+        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" bind_text="brasa__t_home" scrollable="false" />
       </lv_obj>
       <lv_obj x="4" y="161" width="64" height="68" style_pad_all="0" style_radius="12" style_border_width="2" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__page:1" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__nav_color1" />
         <icon src="filament" x="19" y="8" size="sm" variant="text" clickable="false" event_bubble="true" />
-        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" text="IFS" />
+        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" text="IFS" scrollable="false" />
       </lv_obj>
       <lv_obj x="4" y="239" width="64" height="68" style_pad_all="0" style_radius="12" style_border_width="2" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__page:2" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__nav_color2" />
         <icon src="fan" x="19" y="8" size="sm" variant="text" clickable="false" event_bubble="true" />
-        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" text="Ventilar" />
+        <lv_label x="0" y="43" width="100%" style_text_font="#font_xs" style_text_color="#text" clickable="false" style_text_align="center" bind_text="brasa__t_ventilate" scrollable="false" />
       </lv_obj>
       <lv_obj x="6" y="365" width="60" height="48" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Mais" />
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_more" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__close" />
       </lv_obj>
-      <lv_label x="0" y="430" width="72" style_text_font="#font_small" style_text_color="#text" clickable="false" style_text_align="center" text="brasa" />
-      <lv_label x="0" y="453" width="72" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" style_text_align="center" text="OS" />
+      <lv_label x="0" y="430" width="72" style_text_font="#font_small" style_text_color="#text" clickable="false" style_text_align="center" text="brasa" scrollable="false" />
+      <lv_label x="0" y="453" width="72" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" style_text_align="center" text="OS" scrollable="false" />
     </lv_obj>
     <lv_obj x="72" y="0" width="728" height="64" style_pad_all="0" style_border_width="0" style_bg_opa="255" scrollable="false" style_bg_color="#card_bg">
-      <lv_label x="16" y="8" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" text="AD5X 2" />
-      <lv_label x="17" y="39" width="content" style_text_font="#font_xs" style_text_color="#success" clickable="false" bind_text="brasa__state_text">
+      <lv_label x="16" y="8" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" text="AD5X 2" scrollable="false" />
+      <lv_label x="17" y="39" width="content" style_text_font="#font_xs" style_text_color="#success" clickable="false" bind_text="brasa__state_text" scrollable="false">
         <bind_style_prop prop="text_color" subject="brasa__state_color" />
       </lv_label>
-      <lv_obj x="510" y="9" width="202" height="46" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+      <lv_obj x="422" y="9" width="218" height="46" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
+        <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network" />
         <icon src="wifi_strength_3" x="12" y="10" size="sm" variant="success" clickable="false" event_bubble="true" />
-        <lv_label x="44" y="13" width="152" style_text_font="#font_xs" style_text_color="#text" clickable="false" bind_text="brasa__network">
+        <lv_label x="42" y="6" width="164" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__network" height="21" long_mode="dots" scrollable="false">
           <bind_style_prop prop="text_color" subject="brasa__network_color" />
         </lv_label>
+        <lv_label x="42" y="27" width="164" height="16" bind_text="brasa__network_detail" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" />
+      </lv_obj>
+      <lv_obj width="60" height="46" style_pad_all="0" style_radius="12" style_bg_color="#primary" style_bg_opa="255" clickable="true" scrollable="false" x="652" y="9">
+        <lv_label style_text_font="#font_xs" style_text_color="#text" clickable="false" align="center" text="PT / EN" scrollable="false" />
+        <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__language" />
       </lv_obj>
     </lv_obj>
     <lv_obj x="88" y="80" width="696" height="384" style_pad_all="0" style_border_width="0" style_bg_opa="0" scrollable="false">
       <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="0" />
       <ui_card x="0" y="0" width="342" height="104" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
         <icon src="thermometer" x="14" y="13" size="sm" variant="secondary" clickable="false" event_bubble="true" />
-        <lv_label x="47" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Bico" />
-        <lv_label x="16" y="43" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__nozzle" />
-        <lv_label x="170" y="59" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__nozzle_target" />
+        <lv_label x="47" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_nozzle" scrollable="false" />
+        <lv_label x="16" y="43" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__nozzle" scrollable="false" />
+        <lv_label x="170" y="59" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__nozzle_target" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__temperature:nozzle" />
       </ui_card>
       <ui_card x="354" y="0" width="342" height="104" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
         <icon src="radiator" x="14" y="13" size="sm" variant="secondary" clickable="false" event_bubble="true" />
-        <lv_label x="47" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Mesa" />
-        <lv_label x="16" y="43" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__bed" />
-        <lv_label x="170" y="59" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__bed_target" />
+        <lv_label x="47" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_bed" scrollable="false" />
+        <lv_label x="16" y="43" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__bed" scrollable="false" />
+        <lv_label x="170" y="59" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__bed_target" scrollable="false" />
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__temperature:bed" />
       </ui_card>
       <ui_card x="0" y="116" width="414" height="268" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
-        <lv_label x="16" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Impressão" />
-        <lv_label x="16" y="43" width="382" style_text_font="#font_body" style_text_color="#text" clickable="false" long_mode="dots" bind_text="brasa__filename" />
-        <lv_label x="16" y="88" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__progress_text" />
-        <lv_bar x="16" y="142" width="382" height="8" min_value="0" max_value="100" bind_value="brasa__progress" style_radius="4" />
-        <lv_label x="16" y="163" width="382" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__job_detail" />
-        <lv_obj x="16" y="204" width="224" height="48" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+        <lv_label x="16" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_print" scrollable="false" />
+        <lv_label x="16" y="43" width="382" style_text_font="#font_small" style_text_color="#text" clickable="false" long_mode="wrap" bind_text="brasa__filename" height="42" scrollable="false" />
+        <lv_label x="172" y="87" width="224" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__progress_text" height="34" scrollable="false" />
+        <lv_bar x="16" y="201" width="382" height="5" min_value="0" max_value="100" bind_value="brasa__progress" style_radius="4" />
+        <lv_label x="172" y="164" width="224" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="wrap" bind_text="brasa__job_detail" height="37" scrollable="false" />
+        <lv_obj x="16" y="214" width="224" height="40" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__job" />
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__job_action" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__job_action" scrollable="false" />
           <bind_state_if_eq subject="brasa__job_disabled" state="disabled" ref_value="1" />
         </lv_obj>
-        <lv_obj x="250" y="204" width="148" height="48" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#danger" style_bg_color="#danger" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Cancelar" />
+        <lv_obj x="250" y="214" width="148" height="40" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#danger" style_bg_color="#danger" style_bg_opa="255" clickable="true" scrollable="false">
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_cancel" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cancel" />
           <bind_state_if_eq subject="brasa__printing" state="disabled" ref_value="0" />
         </lv_obj>
+        <lv_image x="16" y="86" width="140" height="110" inner_align="contain" bind_src="brasa__thumbnail" clickable="true" style_bg_color="0xDCE4E8" style_bg_opa="255" style_radius="10" scrollable="false">
+          <bind_flag_if_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="0" />
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__progress" />
+        </lv_image>
+        <lv_label x="16" y="113" width="140" height="58" bind_text="brasa__preview_hint" style_text_font="#font_small" style_text_color="#text_muted" style_text_align="center" long_mode="wrap" clickable="false" scrollable="false">
+          <bind_flag_if_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="1" />
+        </lv_label>
+        <lv_obj x="172" y="123" width="224" height="40" style_pad_all="0" style_bg_opa="0" style_border_width="0" clickable="true" scrollable="false">
+          <lv_label width="100%" height="100%" bind_text="brasa__stage" style_text_font="#font_small" style_text_color="#secondary" long_mode="wrap" clickable="false" scrollable="false" />
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__progress" />
+        </lv_obj>
       </ui_card>
       <ui_card x="426" y="116" width="270" height="268" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
-        <lv_label x="16" y="13" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" text="Filamentos IFS" />
-        <lv_label x="16" y="41" width="238" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__loaded" />
+        <lv_label x="16" y="13" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" bind_text="brasa__t_ifs" scrollable="false" />
+        <lv_label x="16" y="41" width="238" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__loaded" scrollable="false" />
         <lv_obj x="16" y="77" width="114" height="59" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:1" />
           <lv_obj x="9" y="11" width="10" height="36" style_radius="4" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
             <bind_style_prop prop="bg_color" subject="brasa__color1" />
           </lv_obj>
-          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 1" />
-          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material1" />
+          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 1" scrollable="false" />
+          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material1" scrollable="false" />
         </lv_obj>
         <lv_obj x="140" y="77" width="114" height="59" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:2" />
           <lv_obj x="9" y="11" width="10" height="36" style_radius="4" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
             <bind_style_prop prop="bg_color" subject="brasa__color2" />
           </lv_obj>
-          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 2" />
-          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material2" />
+          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 2" scrollable="false" />
+          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material2" scrollable="false" />
         </lv_obj>
         <lv_obj x="16" y="146" width="114" height="59" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:3" />
           <lv_obj x="9" y="11" width="10" height="36" style_radius="4" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
             <bind_style_prop prop="bg_color" subject="brasa__color3" />
           </lv_obj>
-          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 3" />
-          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material3" />
+          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 3" scrollable="false" />
+          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material3" scrollable="false" />
         </lv_obj>
         <lv_obj x="140" y="146" width="114" height="59" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select_open:4" />
           <lv_obj x="9" y="11" width="10" height="36" style_radius="4" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
             <bind_style_prop prop="bg_color" subject="brasa__color4" />
           </lv_obj>
-          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 4" />
-          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material4" />
+          <lv_label x="26" y="7" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Slot 4" scrollable="false" />
+          <lv_label x="26" y="28" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__material4" scrollable="false" />
         </lv_obj>
         <lv_obj x="16" y="218" width="238" height="36" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Gerenciar IFS" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_manage_ifs" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__page:1" />
         </lv_obj>
       </ui_card>
     </lv_obj>
     <lv_obj x="88" y="80" width="696" height="384" style_pad_all="0" style_border_width="0" style_bg_opa="0" scrollable="false">
       <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="1" />
-      <lv_label x="0" y="0" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" text="Filamentos IFS" />
-      <lv_label x="0" y="36" width="696" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__ifs_state" />
+      <lv_label x="0" y="0" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__t_ifs" scrollable="false" />
+      <lv_label x="0" y="36" width="696" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__ifs_state" scrollable="false" />
       <ui_card x="0" y="78" width="165" height="160" style_pad_all="0" style_radius="14" style_border_width="2" style_border_color="#border" scrollable="false" clickable="true">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:1" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__slot_border1" />
-        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 1" />
+        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 1" scrollable="false" />
         <lv_obj x="14" y="45" width="137" height="32" style_radius="7" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
           <bind_style_prop prop="bg_color" subject="brasa__color1" />
         </lv_obj>
-        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material1" />
-        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state1" />
+        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material1" scrollable="false" />
+        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state1" scrollable="false" />
       </ui_card>
       <ui_card x="177" y="78" width="165" height="160" style_pad_all="0" style_radius="14" style_border_width="2" style_border_color="#border" scrollable="false" clickable="true">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:2" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__slot_border2" />
-        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 2" />
+        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 2" scrollable="false" />
         <lv_obj x="14" y="45" width="137" height="32" style_radius="7" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
           <bind_style_prop prop="bg_color" subject="brasa__color2" />
         </lv_obj>
-        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material2" />
-        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state2" />
+        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material2" scrollable="false" />
+        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state2" scrollable="false" />
       </ui_card>
       <ui_card x="354" y="78" width="165" height="160" style_pad_all="0" style_radius="14" style_border_width="2" style_border_color="#border" scrollable="false" clickable="true">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:3" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__slot_border3" />
-        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 3" />
+        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 3" scrollable="false" />
         <lv_obj x="14" y="45" width="137" height="32" style_radius="7" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
           <bind_style_prop prop="bg_color" subject="brasa__color3" />
         </lv_obj>
-        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material3" />
-        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state3" />
+        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material3" scrollable="false" />
+        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state3" scrollable="false" />
       </ui_card>
       <ui_card x="531" y="78" width="165" height="160" style_pad_all="0" style_radius="14" style_border_width="2" style_border_color="#border" scrollable="false" clickable="true">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__select:4" />
         <style selector="checked" border_color="#primary" border_width="2" />
         <bind_style_prop prop="border_color" subject="brasa__slot_border4" />
-        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 4" />
+        <lv_label x="14" y="13" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="SLOT 4" scrollable="false" />
         <lv_obj x="14" y="45" width="137" height="32" style_radius="7" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false" style_bg_opa="255">
           <bind_style_prop prop="bg_color" subject="brasa__color4" />
         </lv_obj>
-        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material4" />
-        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state4" />
+        <lv_label x="14" y="88" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__material4" scrollable="false" />
+        <lv_label x="14" y="129" width="137" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__slot_state4" scrollable="false" />
       </ui_card>
       <ui_card x="0" y="250" width="696" height="134" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
-        <lv_label x="16" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" bind_text="brasa__selection" />
-        <lv_label x="16" y="45" width="664" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__ifs_hint" />
+        <lv_label x="16" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" bind_text="brasa__selection" scrollable="false" />
+        <lv_label x="16" y="45" width="664" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" long_mode="dots" bind_text="brasa__ifs_hint" scrollable="false" />
         <lv_obj x="16" y="77" width="210" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#primary" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Carregar" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_load" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__load" />
           <bind_state_if_eq subject="brasa__ifs_locked" state="disabled" ref_value="1" />
         </lv_obj>
         <lv_obj x="240" y="77" width="210" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Ejetar" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_eject" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__eject" />
           <bind_state_if_eq subject="brasa__ifs_locked" state="disabled" ref_value="1" />
         </lv_obj>
         <lv_obj x="464" y="77" width="216" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Editar" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_edit" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__edit" />
           <bind_state_if_eq subject="brasa__ifs_locked" state="disabled" ref_value="1" />
         </lv_obj>
@@ -201,43 +217,43 @@
     </lv_obj>
     <lv_obj x="88" y="80" width="696" height="384" style_pad_all="0" style_border_width="0" style_bg_opa="0" scrollable="false">
       <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="2" />
-      <lv_label x="0" y="0" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" text="Ventoinhas" />
-      <lv_label x="0" y="36" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Controle da peça e proteções automáticas" />
+      <lv_label x="0" y="0" width="content" style_text_font="#font_heading" style_text_color="#text" clickable="false" bind_text="brasa__t_fans" scrollable="false" />
+      <lv_label x="0" y="36" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_fans_hint" scrollable="false" />
       <ui_card x="0" y="78" width="408" height="306" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
-        <lv_label x="16" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" text="Ventoinha da peça" />
-        <lv_label x="16" y="47" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__fan_applied" />
-        <lv_label x="16" y="99" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" text="Aplicado" />
-        <lv_label x="185" y="61" width="205" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__fan_requested" />
-        <lv_label x="16" y="129" width="376" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" long_mode="wrap" bind_text="brasa__fan_reason" />
+        <lv_label x="16" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" bind_text="brasa__t_part_fan" scrollable="false" />
+        <lv_label x="16" y="47" width="content" style_text_font="#font_display" style_text_color="#text" clickable="false" bind_text="brasa__fan_applied" scrollable="false" />
+        <lv_label x="16" y="99" width="content" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_applied" scrollable="false" />
+        <lv_label x="185" y="61" width="205" style_text_font="#font_small" style_text_color="#text" clickable="false" bind_text="brasa__fan_requested" scrollable="false" />
+        <lv_label x="16" y="129" width="376" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" long_mode="wrap" bind_text="brasa__fan_reason" scrollable="false" />
         <lv_obj x="16" y="183" width="112" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="- 5%" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="- 5%" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__fan_delta:-5" />
         </lv_obj>
         <lv_obj x="140" y="183" width="128" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="Ajustar" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__t_adjust" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__fan_set" />
         </lv_obj>
         <lv_obj x="280" y="183" width="112" height="44" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="+ 5%" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="+ 5%" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__fan_delta:5" />
         </lv_obj>
         <lv_obj x="16" y="244" width="376" height="46" style_pad_all="0" style_radius="12" style_border_width="1" style_border_color="#border" style_bg_color="#elevated_bg" style_bg_opa="255" clickable="true" scrollable="false">
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" text="" scrollable="false" />
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__adaptive" />
-          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__adaptive_text" />
+          <lv_label x="0" y="0" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" align="center" bind_text="brasa__adaptive_text" scrollable="false" />
         </lv_obj>
       </ui_card>
       <ui_card x="420" y="78" width="276" height="147" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
         <icon src="lock" x="16" y="15" size="sm" variant="success" clickable="false" event_bubble="true" />
-        <lv_label x="49" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" text="Hotend" />
-        <lv_label x="16" y="51" width="content" style_text_font="#font_xl" style_text_color="#text" clickable="false" bind_text="brasa__hotend_fan" />
-        <lv_label x="16" y="106" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Automática · protegida" />
+        <lv_label x="49" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" text="Hotend" scrollable="false" />
+        <lv_label x="16" y="51" width="content" style_text_font="#font_xl" style_text_color="#text" clickable="false" bind_text="brasa__hotend_fan" scrollable="false" />
+        <lv_label x="16" y="106" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_protected" scrollable="false" />
       </ui_card>
       <ui_card x="420" y="237" width="276" height="147" style_pad_all="0" style_radius="14" style_border_width="1" style_border_color="#border" scrollable="false">
         <icon src="lock" x="16" y="15" size="sm" variant="success" clickable="false" event_bubble="true" />
-        <lv_label x="49" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" text="Placa eletrônica" />
-        <lv_label x="16" y="51" width="content" style_text_font="#font_xl" style_text_color="#text" clickable="false" bind_text="brasa__pcb_fan" />
-        <lv_label x="16" y="106" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" text="Automática · protegida" />
+        <lv_label x="49" y="14" width="content" style_text_font="#font_body" style_text_color="#text" clickable="false" bind_text="brasa__t_electronics" scrollable="false" />
+        <lv_label x="16" y="51" width="content" style_text_font="#font_xl" style_text_color="#text" clickable="false" bind_text="brasa__pcb_fan" scrollable="false" />
+        <lv_label x="16" y="106" width="content" style_text_font="#font_small" style_text_color="#text_muted" clickable="false" bind_text="brasa__t_protected" scrollable="false" />
       </ui_card>
     </lv_obj>
   </view>

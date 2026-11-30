@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <component>
   <view extends="ui_card" width="100%" height="100%" clickable="true" style_pad_all="8" scrollable="false">
-    <icon src="brasa__flame" x="12" y="8" size="md" variant="text" clickable="false" event_bubble="true" />
-    <lv_label x="8" y="45" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" text="Brasa OS" />
+    <lv_image width="32" height="32" align="top_mid" inner_align="contain" bind_src="brasa__logo" clickable="false" event_bubble="true" />
+    <lv_label x="8" y="45" width="content" style_text_font="#font_small" style_text_color="#text" clickable="false" text="Brasa OS" scrollable="false" />
     <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__open" />
   </view>
 </component>

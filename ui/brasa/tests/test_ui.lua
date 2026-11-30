@@ -1,47 +1,91 @@
--- Native controller behavior tests with a fake Helix/Moonraker boundary.
+-- Behavioral tests at the Helix/Moonraker boundary, using actual controller/modules.
+local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
+package.path=root..'/?.lua;'..package.path
 local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
-local connected,klippy=true,"ready"
-local snapshot={print_stats={state="complete",filename="test.gcode",info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={["1"]={type="PLA",color="#000000",temp=220},["2"]={type="PETG",color="#FFFFFF",temp=255},["3"]={type="PLA",color="#AA7733",temp=220},["4"]={type="PLA",color="#FFFFFF",temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason="temperature_low"},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},["heater_fan heat_fan"]={speed=0},["fan_generic pcb_fan"]={speed=1},["fan_generic fanM106"]={speed=.45}}
-local deliver,confirm,edit
-helix={subject={},ui={},printer={},moonraker={},timer={}}
-local function subject(k,v)local s={v=v};function s:get()return self.v end;function s:set(x)self.v=x end;subjects[k]=s;return s end
+local connected,klippy=true,'ready'
+local settings={language='pt'};local change_handlers={}
+local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
+local deliver,confirm,edit,last_overlay
+helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
+local function subject(k,v)
+ assert(not subjects[k],'Duplicate subject: '..k)
+ local s={v=v};function s:get()return self.v end;function s:set(x)self.v=x end;subjects[k]=s;return s
+end
 helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
 helix.ui.toast=function()end
-helix.ui.overlay=function()return {is_open=function()return true end,close=function()end}end
+helix.ui.overlay=function(component,attrs)last_overlay={component,attrs};return {is_open=function()return true end,close=function()end}end
 helix.ui.confirm=function(_,_,opts)confirm=opts.on_confirm end
 helix.ui.edit_number=function(opts)edit=opts.on_accept end
-helix.ui.edit_text=helix.ui.edit_number
-helix.printer.get=function(k)if k=="connected"then return connected elseif k=="klippy_state"then return klippy end end
+helix.ui.edit_text=function()error('Free-form IFS editor forbidden')end
+helix.printer.get=function(k)if k=='connected'then return connected elseif k=='klippy_state'then return klippy end end
 helix.printer.watch=function(k,f)watches[k]=f end
+helix.settings.get=function(k)return settings[k]end
+helix.settings.set=function(k,v)settings[k]=v;if change_handlers[k] then change_handlers[k](v)end end
+helix.settings.on_change=function(k,f)change_handlers[k]=f end
 helix.moonraker.query=function()return {result={status=snapshot}}end
 helix.moonraker.subscribe=function(_,f)deliver=f end
-helix.moonraker.call=function(m,p)rpcs[#rpcs+1]={m,p};return {}end
+local heartbeat=100
+helix.moonraker.call=function(m,p)
+ rpcs[#rpcs+1]={m,p}
+ if m=='machine.system_info' then return {result={system_info={network={wlan0={ip_addresses={{family='ipv4',address='192.0.2.2',is_link_local=false}}}}}}} end
+ if m=='server.database.get_item' then return {result={value={ssid='Test Wi-Fi',connected=true,updated_at=heartbeat}}} end
+ if m=='server.files.metadata' then return {result={thumbnails={{width=140,height=110,size=1024,relative_path='.thumbs/test.png'}}}} end
+ return {}
+end
 helix.gcode=function(s)commands[#commands+1]=s;return true end
-helix.timer.every=function(_,f)timers[#timers+1]=f end
+helix.timer.every=function(ms,f)timers[#timers+1]={ms,f};return {cancel=function()end}end
 helix.timer.after=helix.timer.every
-assert(loadfile(os.getenv('BRASA_MAIN') or 'work/kiln-os/ui/brasa/helix-plugin/brasa/main.lua'))()
-assert(#commands==0 and #rpcs==0,'Startup must not operate printer')
+assert(loadfile(root..'/main.lua'))()
+assert(#commands==0 and #rpcs==0,'Startup/render must not operate printer')
+local count=0;for _ in pairs(subjects)do count=count+1 end;assert(count<=128,'Native subject quota exceeded')
 deliver(snapshot,true)
-assert(subjects.material2:get()=="PETG")
-assert(subjects.color3:get()==0xAA7733)
-assert(subjects.loaded:get()=="No bico: slot 2")
-assert(subjects.fan_applied:get()=="45%")
-assert(subjects.fan_requested:get()=="Solicitado: 90%")
-assert(subjects.pcb_fan:get()=="100%")
-handlers.select("3");assert(#commands==0,'Selection must not move filament')
-snapshot.print_stats.state="printing";deliver({print_stats={state="printing"}},false)
+assert(subjects.material2:get()=='PETG' and subjects.color3:get()==0xAA7733)
+assert(subjects.loaded:get()=='No bico: slot 2')
+assert(subjects.fan_applied:get()=='45%' and subjects.fan_requested:get()=='Solicitado: 90%')
+handlers.select('3');assert(#commands==0,'Selection must not move filament')
+snapshot.print_stats.state='printing';deliver({print_stats={state='printing'}},false)
 handlers.load();assert(confirm==nil and #commands==0,'Printing must lock loading')
-snapshot.print_stats.state="complete";snapshot.ifs.busy=true
-handlers.eject();assert(confirm==nil and #commands==0,'Busy IFS must lock eject')
-snapshot.ifs.busy=false;handlers.load();assert(confirm,'Load needs confirmation')
--- A print can start while the confirmation dialog is open.
-snapshot.print_stats.state="printing";confirm();assert(#commands==0,'Recheck on confirmation')
-snapshot.print_stats.state="complete";handlers.load();confirm();assert(commands[1]=="IFS_LOAD SLOT=3 HOME=1")
-handlers.fan_delta("5");assert(commands[2]=="SET_FAN_SPEED FAN=fanM106 SPEED=0.950")
-handlers.edit_material();edit('PLA FFFFFF 220\nG28');assert(#commands==2,'Reject injected G-code')
-connected=false;watches.connected();assert(subjects.nozzle:get()=="--°C" and subjects.ifs_locked:get()==1)
-handlers.fan_delta("5");assert(#commands==2,'Disconnected commands refused')
-connected=true;klippy="shutdown";watches.klippy_state();assert(subjects.job_disabled:get()==1)
-klippy="ready";deliver({},true);assert(subjects.material2:get()=="--" or subjects.material2:get()=="Não definido",'Missing snapshot data must not keep old material')
-print('PASS: startup, live data, slot selection, print/IFS locks, confirmation race, part fan only, input validation, disconnect and snapshot clearing')
+snapshot.print_stats.state='complete';snapshot.ifs.busy=true;handlers.eject();assert(confirm==nil and #commands==0)
+snapshot.ifs.busy=false;handlers.load();assert(confirm,'Loading needs confirmation')
+snapshot.print_stats.state='printing';confirm();assert(#commands==0,'Print-start race must refuse load')
+snapshot.print_stats.state='complete';handlers.load();confirm();assert(commands[1]=='IFS_LOAD SLOT=3 HOME=1')
+handlers.fan_delta('5');assert(commands[2]=='SET_FAN_SPEED FAN=fanM106 SPEED=0.950')
+handlers.edit();assert(last_overlay[1]=='brasa__edit' and last_overlay[2].materials:find('PETG'))
+subjects.material_choice:set(999);handlers.edit_save();assert(#commands==2,'Invalid dropdown index refused')
+handlers.edit();subjects.material_choice:set(1);subjects.color_choice:set(2);subjects.temp_choice:set(0);handlers.edit_save()
+assert(commands[3]=='IFS_SET_MATERIAL SLOT=3 TYPE=PETG COLOR=FF0000 TEMP=""','Selection must map to bounded values only')
+handlers.language();subjects.language_choice:set(1);handlers.language_save()
+assert(settings.language=='en' and subjects.t_home:get()=='Home')
+assert(subjects.job_action:get()=='Reprint last' and subjects.loaded:get()=='In nozzle: slot 2')
+subjects.language_choice:set(0);handlers.language_save();assert(subjects.t_home:get()=='Inicial')
+for _,timer in ipairs(timers)do if timer[1]==50 then timer[2]()end end
+assert(subjects.thumbnail:get()=='A:/data/ad5x/printer_data/gcodes/.thumbs/test.png' and subjects.has_thumbnail:get()==1)
+-- Preparation messages are actual firmware reports, not a simulated sequence.
+snapshot.print_stats.state='printing';snapshot.print_stats.info.current_layer=0
+snapshot.display_status={message='Homing'};deliver(snapshot,true);assert(subjects.stage:get()=='Referenciando eixos')
+deliver({display_status={message='Bed mesh: print area'}},false);assert(subjects.stage:get()=='Nivelando mesa')
+assert(subjects.step1:get():find('OK') and not subjects.step2:get():find('OK'),'Never mark unobserved heating steps done')
+snapshot.print_stats.info.current_layer=1;deliver({display_status={},print_stats={info={current_layer=1,total_layer=10}}},false)
+assert(subjects.stage:get()=='Imprimindo camadas','Null M117 must clear previous phase')
+local network_timer;for _,timer in ipairs(timers)do if timer[1]==10000 then network_timer=timer[2]end end
+network_timer();assert(subjects.network:get()=='Test Wi-Fi')
+network_timer();network_timer();network_timer();assert(subjects.network:get()=='SSID indisponível','Stale bridge heartbeat must not masquerade as current SSID')
+heartbeat=101;network_timer();assert(subjects.network:get()=='Test Wi-Fi')
+connected=false;watches.connected();assert(subjects.nozzle:get()=='--°C' and subjects.ifs_locked:get()==1 and subjects.has_thumbnail:get()==0)
+handlers.fan_delta('5');assert(#commands==3,'Disconnected commands refused')
+connected=true;klippy='shutdown';watches.klippy_state();assert(subjects.job_disabled:get()==1)
+klippy='ready';deliver({},true);assert(subjects.material2:get()=='Não definido','Snapshot replacement must clear missing material')
+local model=require('model')
+assert(not model.thumbnail('../secret.gcode',{thumbnails={{relative_path='../secret.png'}}}))
+assert(not model.thumbnail('test.gcode',{thumbnails={{relative_path='/private/a.png'}}}))
+assert(not model.thumbnail('test.gcode',{thumbnails={{relative_path='.thumbs/a.png',width=4096}}}))
+assert(not model.thumbnail('test.gcode',{thumbnails={{relative_path=string.rep('a',1100)..'.png'}}}))
+local en,pt=require('locales.en'),require('locales.pt')
+for k,v in pairs(en)do
+ assert(pt[k], 'Missing Portuguese key '..k)
+ local function formats(s)local f={};for x in s:gmatch('%%[ds]')do f[#f+1]=x end;return table.concat(f)end
+ assert(formats(v)==formats(pt[k]),'Format placeholders differ: '..k)
+end
+for k in pairs(pt)do assert(en[k],'Missing English key '..k)end
+print('PASS: '..count..' subjects; live data, print/IFS guards, selector bounds, PT/EN persistence, thumbnail paths, phase history/null clearing, SSID freshness, disconnects, catalog parity')

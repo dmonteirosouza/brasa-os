@@ -38,12 +38,15 @@ impressora.
 - [x] Validar a exclusão de um arquivo descartável no painel após a impressão e conferir a atualização da pasta.
 - [x] Conferir a revisão de um arquivo PETG de uma cor. O painel manteve a cor branca do projeto, ofereceu o PETG preto do slot 2 e bloqueou os slots PLA. O teste parou na confirmação de envio.
 - [x] Conferir em simulação que o seletor bloqueia slots vazios e o botão de pausa fica desabilitado durante o preparo e a troca de filamento.
-- [ ] Validar o seletor com um slot fisicamente vazio e o fluxo de troca manual para arquivos com mais cores lógicas que slots físicos.
+- [x] Confirmar que o AD5X Universal bloqueia o slot 2 fisicamente vazio da AD5X 1. Instalar a versão 0.1.2 do plugin e validar que um slot escolhido para dois filamentos bloqueia o envio. Conferir em teste a tradução da pausa preparada no fatiador para os dois firmwares.
+- [ ] Validar o seletor do Brasa com um slot fisicamente vazio e a troca manual de bobina durante uma impressão com uma cor a mais que os slots físicos.
 - [x] Pausar o cupom na terceira camada e retomar pelo painel. Conferir a confirmação de cancelamento e sair sem interromper o trabalho.
 - [ ] Confirmar o cancelamento de uma impressão dedicada e conferir o registro resultante no histórico.
 - [x] Acompanhar pelo painel o início, a etapa de purga e a primeira camada do cupom. Confirmar a troca para o slot 4, a conclusão de oito camadas, o consumo estimado em gramas e o novo registro no histórico.
 - [ ] Conferir fisicamente o acabamento da primeira camada e a posição da linha de purga. A AD5X 2 disponibiliza a captura do painel.
-- [ ] Validar pelo OrcaSlicer oficial o envio via AD5X Universal para uma impressora com Brasa e outra com firmware original. Conferir o destino escolhido, os slots lidos e o nivelamento que chega a cada firmware.
+- [x] Fatiar uma amostra descartável no OrcaSlicer oficial 2.5.3, confirmar o destino e o nivelamento no diálogo de impressão e exportar a placa no formato 3MF fatiado.
+- [x] Validar a leitura ao vivo dos slots nas quatro AD5X e o transporte da amostra sem iniciar impressão pelo agente no Mac. A AD5X 2 recebeu o G-code do slot 4 com `LEVEL=1`, verificado no arquivo salvo. A AD5X 1 aceitou o pacote 3MF com mapeamento para o slot 3 e o sinal de nivelamento. A API da AD5X 1 lista os trabalhos recentes.
+- [ ] Conferir o arquivo de teste na memória interna do firmware original e iniciar uma impressão curta pelo diálogo do Orca oficial em cada firmware, com validação do nivelamento na máquina.
 
 ## Planejamento · 0.19.0 · Primeira configuração e controles do sistema
 

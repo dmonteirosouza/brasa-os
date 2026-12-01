@@ -19,6 +19,8 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
    language=T('language'), theme=T('appearance'), wifi='Wi-Fi',
    action=T(current=='wifi' and 'setup_finish' or 'setup_next'),
    back=T(current=='language' and 'setup_later' or 'setup_back'),
+   back_icon=current=='language' and 'clock' or 'chevron_left',
+   action_icon=current=='wifi' and 'check_circle' or 'chevron_right',
    later=T('setup_later'), hide_later=current=='language' and 'true' or 'false',
    on_close=function()surface=nil end,
   }

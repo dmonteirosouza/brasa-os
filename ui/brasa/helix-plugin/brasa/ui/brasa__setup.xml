@@ -30,6 +30,8 @@
     <prop name="right_border" type="string" default="#border"/>
     <prop name="action" type="string" default=""/>
     <prop name="back" type="string" default=""/>
+    <prop name="back_icon" type="string" default="chevron_left"/>
+    <prop name="action_icon" type="string" default="chevron_right"/>
     <prop name="later" type="string" default=""/>
     <prop name="hide_later" type="string" default="true"/>
   </api>
@@ -60,22 +62,29 @@
         <lv_obj x="0" y="334" width="160" height="54" style_pad_all="0" style_radius="12"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
                 clickable="true" scrollable="false">
-          <icon src="chevron_left" size="sm" variant="secondary" align="left_mid" x="12" clickable="false"/>
-          <lv_label x="42" y="15" width="108" height="25" text="$back" style_text_font="#font_body"
-                    style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="$back_icon" size="sm" variant="secondary" clickable="false"/>
+            <lv_label width="content" text="$back" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_back"/>
         </lv_obj>
         <lv_obj x="174" y="334" width="158" height="54" style_pad_all="0" style_radius="12" style_bg_opa="0"
                 style_border_width="0" clickable="true" scrollable="false" hidden="$hide_later">
-          <lv_label align="center" text="$later" style_text_font="#font_body" style_text_color="#text_muted"
-                    clickable="false" scrollable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="clock" size="sm" variant="muted" clickable="false"/>
+            <lv_label width="content" text="$later" style_text_font="#font_body" style_text_color="#text_muted" clickable="false" scrollable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_later"/>
         </lv_obj>
         <lv_obj x="458" y="334" width="218" height="54" style_pad_all="0" style_radius="12"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="0" clickable="true" scrollable="false">
-          <lv_label align="center" x="-8" text="$action" style_text_font="#font_body" style_text_color="0xFFFFFF"
-                    clickable="false" scrollable="false"/>
-          <icon src="chevron_right" size="sm" align="right_mid" x="-16" color="0xFFFFFF" clickable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <lv_label width="content" text="$action" style_text_font="#font_body" style_text_color="0xFFFFFF" clickable="false" scrollable="false"/>
+            <icon src="$action_icon" size="sm" color="0xFFFFFF" clickable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_next"/>
         </lv_obj>
       </lv_obj>

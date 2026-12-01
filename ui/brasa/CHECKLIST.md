@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.2**.
+Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.3**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -115,6 +115,13 @@ impressora.
 - [x] Centralizar os ícones e textos de **Ajustes**, **Luz** e **Cancelar**. Restaurar os ícones de **Bico** e **Mesa** com margens iguais e conferir o cartão de temperaturas na AD5X 2.
 - [x] Dar mais espaço ao texto do passo Z acima dos seletores. Conferir a seleção e a volta a **Andamento** no painel físico.
 - [x] Verificar o backup da 0.20.1 na impressora e no Mac. Comparar rede, calibração e preferências antes e depois da atualização.
+
+## Revisão · 0.20.3 · Ícones de leituras e ações
+
+- [x] Restaurar o ícone de **Ventoinha** em **Andamento**, com o mesmo tamanho e espaçamento de **Bico** e **Mesa**. Conferir os três no painel de 800 × 480.
+- [x] Revisar os ícones das telas Brasa. Conferir na AD5X 2 o bico e a adaptação térmica em **Ventoinhas**, os campos e o botão **Salvar** do IFS, o seletor e **Aplicar** em **Idioma**, e as ações do assistente inicial.
+- [x] Corrigir o contraste do mostrador de ventoinha no tema escuro e confirmar a leitura de 0% com a impressora parada.
+- [x] Conferir o backup da 0.20.2 no Mac e na AD5X 2. Comparar rede, calibração e preferências após concluir o assistente com os valores existentes.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 

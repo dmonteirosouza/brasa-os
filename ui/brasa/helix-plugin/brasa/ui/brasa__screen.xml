@@ -368,7 +368,8 @@
           <lv_label x="0" y="76" width="116" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__t_applied" style_text_align="center" />
         </lv_obj>
         <lv_label x="151" y="48" width="220" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__fan_requested" />
-        <lv_label x="151" y="91" width="220" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__t_nozzle" />
+        <icon src="nozzle_outline" x="151" y="90" size="xs" variant="secondary" clickable="false" />
+        <lv_label x="174" y="91" width="197" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__t_nozzle" />
         <lv_label x="151" y="109" width="225" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__fan_nozzle" long_mode="dots" />
         <lv_label x="16" y="171" width="230" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_fan_set" />
         <lv_label x="317" y="169" width="75" style_text_font="#font_small" style_text_color="#text" clickable="true" scrollable="false" bind_text="brasa__fan_draft_text" style_text_align="right">
@@ -387,7 +388,8 @@
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__adaptive" />
           <bind_state_if_eq subject="brasa__adaptive_locked" state="disabled" ref_value="1" />
           <style selector="disabled" opa="140" />
-          <lv_label x="0" y="11" width="307" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_adaptive_control" />
+          <icon src="tune" x="0" size="xs" align="left_mid" variant="secondary" clickable="false" />
+          <lv_label x="24" y="11" width="283" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_adaptive_control" />
           <lv_obj x="325" y="7" width="50" height="27" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="20" scrollable="false" clickable="false" style_bg_color="#border" />
           <lv_obj x="325" y="7" width="50" height="27" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="20" scrollable="false" clickable="false" style_bg_color="#primary">
             <bind_flag_if_not_eq subject="brasa__adaptive_on" flag="hidden" ref_value="1" />

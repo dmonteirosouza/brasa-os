@@ -46,12 +46,13 @@ for view in ('screen','progress'):
    value=next(e for e in cell.findall('lv_label') if e.get('bind_text')==subject)
    assert value.get('y')=='18' and value.get('align')=='top_mid' and value.get('width')=='content'
   assert [(e.get('x'),e.get('width')) for e in cells[:2]]==[('0','112'),('113','112')]
-  for cell, icon, caption in zip(cells[:2],('nozzle_outline','radiator'),('brasa__t_nozzle','brasa__t_bed')):
+  headings=(('nozzle_outline','bind_text','brasa__t_nozzle'),
+            ('radiator','bind_text','brasa__t_bed'),('fan','text','$fan_title'))
+  for cell, (icon, attr, caption) in zip(cells,headings):
    group=cell.find('lv_obj')
    assert group.get('align')=='top_mid' and group.get('style_pad_gap')=='5'
    assert group.find('icon').get('src')==icon
-   assert group.find('lv_label').get('bind_text')==caption
-  assert cells[2].find("lv_label[@text='$fan_title']").get('align')=='top_mid'
+   assert group.find('lv_label').get(attr)==caption
   for action, title in (('tune','$tune'),('print_light','$light'),('cancel','$cancel')):
    button=next(e for e in root.iter('lv_obj') if e.find(f"event_cb[@user_data='brasa__{action}']") is not None)
    group=button.find('lv_obj')

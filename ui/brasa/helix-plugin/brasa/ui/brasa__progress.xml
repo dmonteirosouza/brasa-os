@@ -53,7 +53,11 @@
           </lv_obj>
           <lv_obj x="249" y="215" width="116" height="42" style_pad_all="0" style_radius="8"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <lv_label y="4" width="content" align="top_mid" text="$fan_title" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+            <lv_obj y="2" width="content" height="16" align="top_mid" style_pad_all="0" style_pad_gap="5"
+                    style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+              <icon src="fan" size="xs" variant="secondary" clickable="false"/>
+              <lv_label width="content" text="$fan_title" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+            </lv_obj>
             <lv_label y="18" width="content" align="top_mid" bind_text="brasa__fan_applied" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
           </lv_obj>
           <plugin_canvas name="brasa__print_metrics" x="13" y="268" width="167" height="24" clickable="false"/>

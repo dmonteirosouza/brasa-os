@@ -72,9 +72,9 @@ end
 local function draw_fan_ring(percent)
  if percent==last_ring_value then return end
  last_ring_value=percent
- applied_ring:circle(58,58,52,{border='border',border_width=7})
+ applied_ring:circle(58,58,52,{fill='card_bg',border='border',border_width=7})
  if percent==100 then
-  applied_ring:circle(58,58,52,{border='primary',border_width=7})
+  applied_ring:circle(58,58,52,{fill='card_bg',border='primary',border_width=7})
  elseif percent>0 then
   applied_ring:arc(58,58,52,270,270+percent*3.6,{color='primary',width=7})
  end

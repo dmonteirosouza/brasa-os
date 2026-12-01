@@ -33,6 +33,7 @@ class ImageSeedTest(unittest.TestCase):
         self.assertTrue(seed.seed(self.data, BASE, None))
         config = json.loads(self.settings.read_text())
         self.assertEqual(config["display"]["theme"], "brasa")
+        self.assertFalse(config["printers"]["default"]["filament"]["auto_open_editor"])
         self.assertEqual(config["plugins"]["settings"]["brasa"]["setup_step"], "language")
         cache = self.data / "helixscreen/cache/plugins/default/brasa"
         self.assertEqual(seed.plugin_manifest(cache), seed.plugin_manifest(self.plugin))
@@ -42,6 +43,7 @@ class ImageSeedTest(unittest.TestCase):
     def test_existing_preferences_and_other_plugins_survive(self):
         config = json.loads(BASE.read_text())
         config["active_printer_id"] = "saved-printer"
+        config["printers"]["saved-printer"] = {"filament": {"auto_open_editor": True}}
         config["dark_mode"] = True
         config["plugins"] = {
             "settings": {"brasa": {
@@ -57,6 +59,8 @@ class ImageSeedTest(unittest.TestCase):
         self.assertTrue(seed.seed(self.data, BASE, None))
         updated = json.loads(self.settings.read_text())
         self.assertTrue(updated["dark_mode"])
+        self.assertFalse(updated["printers"]["saved-printer"]["filament"]["auto_open_editor"])
+        self.assertEqual(updated["printers"]["default"]["filament"], config["printers"]["default"]["filament"])
         self.assertEqual(updated["plugins"]["settings"], config["plugins"]["settings"])
         self.assertEqual(updated["plugins"]["enabled"]["another"], config["plugins"]["enabled"]["another"])
         self.assertTrue((extra / "kept").is_file())

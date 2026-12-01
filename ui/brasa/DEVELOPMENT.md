@@ -120,6 +120,9 @@ align the header, status cards and controls. The filename is fixed on Home and w
   in the editor. The configured color returns when the slot detects filament,
   with a separate single-line label for a present spool without a material type.
   A status badge shows the IFS stage and affected slot as reported by the driver.
+  During an operation it appears in the controls card, below the notification area.
+  Brasa setup turns off the native editor's automatic opening on insertion for
+  the active printer. Use **Edit** on the selected slot when changing its details.
   Load checks slot presence before opening the confirmation and again before
   sending the command. The selected empty slot shows how to prepare it for loading.
 - **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
@@ -273,7 +276,18 @@ It reports the affected slot when the driver identifies it. Unclassified IFS
 failures keep the generic guidance. The panel uses existing Klipper readings
 and journal events. The toolhead sensor reports filament presence.
 
-While the printer is idle, use the verified interface backup to restore 0.21.2.
+The HelixScreen build patch `0113-brasa-localize-spool-reinsertion-notice.patch`
+lets the native same-spool notice follow Brasa's PT or EN preference. It keeps
+the existing **Clear** action and its guards. It takes effect on builds that
+include the native patch.
+
+While the printer is idle, use the verified interface backup to restore 0.21.3.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.21.4/restore-0.21.3.sh
+```
+
+While the printer is idle, use the previous backup to restore 0.21.2.
 
 ```sh
 sh /data/ad5x/backups/brasa-before-0.21.3/restore-0.21.2.sh

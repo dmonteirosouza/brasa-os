@@ -31,6 +31,15 @@ for slot in range(1, 5):
  material=labels[f'brasa__material{slot}']
  state=labels[f'brasa__slot_state{slot}']
  assert int(material.get('y'))+int(material.get('height'))<int(state.get('y'))
+badges=[element for element in r.iter('lv_obj')
+        if element.find("./lv_label[@bind_text='brasa__ifs_state']") is not None]
+assert len(badges)==2
+idle,busy=badges
+flag="[@subject='brasa__ifs_locked'][@flag='hidden'][@ref_value='1']"
+assert idle.find('./bind_flag_if_eq'+flag) is not None
+assert busy.find('./bind_flag_if_not_eq'+flag) is not None
+footer=next(element for element in r.iter('lv_obj') if busy in element)
+assert int(footer.get('y'))>=260 and footer.find("./lv_label[@bind_text='brasa__selection']") is not None
 for view in ('screen','progress'):
  root=E.parse(p/f'ui/brasa__{view}.xml')
  time=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_time')

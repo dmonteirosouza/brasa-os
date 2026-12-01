@@ -1,0 +1,50 @@
+Subject: [PATCH] Use Brasa language for the spool reinsertion notice
+
+Keep the native notice, its clear action and the existing slot and print guards.
+
+diff --git a/src/ui/filament/ui_ams_detail.cpp b/src/ui/filament/ui_ams_detail.cpp
+index e4b8e58..5fd7a0c 100644
+--- a/src/ui/filament/ui_ams_detail.cpp
++++ b/src/ui/filament/ui_ams_detail.cpp
+@@ -27,6 +27,7 @@
+ #include "app_globals.h" // get_printer_state: the print lifecycle the clear guard reads
+ #include "buffer_reading.h"
+ #include "clog_meter_geometry.h"
++#include "config.h"
+ #include "display_numbering.h"
+ #include "filament_op_dispatch.h"      // kExternalSpoolSlot: the bypass sentinel
+ #include "filament_op_slot_resolver.h" // clear_spool_blocked_by_print: the print guard
+@@ -1810,13 +1811,29 @@ void offer_clear_after_unverified_insert(int slot) {
+         return;
+     }
+     offers[slot] = {snapshot, now};
+-    const std::string message =
+-        fmt::format(lv_tr("Same spool in {}? Tap Clear if it is a new one."),
+-                    active_tool_lane_label(backend->lane_noun(), slot));
++    // The Brasa front end manages its preferred language independently.
++    const auto* config = Config::get_instance();
++    const auto language =
++        config->exists("/plugins/enabled/brasa")
++            ? config->get<std::string>("/plugins/settings/brasa/language", "pt")
++            : std::string{};
++    const auto lane = active_tool_lane_label(backend->lane_noun(), slot);
++    std::string message;
++    const char* clear_label;
++    if (language == "pt") {
++        message = fmt::format("Mesmo carretel no slot {}? Toque em Limpar se for novo.", slot + 1);
++        clear_label = "Limpar";
++    } else if (language == "en") {
++        message = fmt::format("Same spool in {}? Tap Clear if it is a new one.", lane);
++        clear_label = "Clear";
++    } else {
++        message = fmt::format(lv_tr("Same spool in {}? Tap Clear if it is a new one."), lane);
++        clear_label = lv_tr("Clear");
++    }
+     // The slot rides in user_data by value: the toast can outlive any object
+     // that could own it, and the dispatch re-checks every guard at tap time.
+     ToastManager::instance().show_with_action(
+-        ToastSeverity::INFO, message.c_str(), lv_tr("Clear"),
++        ToastSeverity::INFO, message.c_str(), clear_label,
+         [](void* user_data) {
+             clear_if_lane_unchanged(static_cast<int>(reinterpret_cast<intptr_t>(user_data)));
+         },

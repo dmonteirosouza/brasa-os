@@ -13,8 +13,12 @@ def configure_settings(config, manifest, first_run):
     plugins.setdefault("enabled", {})["brasa"] = {
         "version": manifest["version"], "permissions": manifest["permissions"],
     }
-    printer = config["printers"]["default"]
+    printers = config["printers"]
+    printer = printers["default"]
     printer.setdefault("printer_name", "AD5X")
+    active_printer = printers.get(config.get("active_printer_id"), printer)
+    # Brasa's IFS keeps showing the operation. Its Edit button opens the slot editor.
+    active_printer.setdefault("filament", {})["auto_open_editor"] = False
     brasa = plugins.setdefault("settings", {}).setdefault("brasa", {})
     brasa.setdefault("printer_display_name", printer["printer_name"])
     if first_run:

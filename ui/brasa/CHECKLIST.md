@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.19.0**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.19.1**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -79,6 +79,15 @@ impressora.
 - [x] Enviar o cupom de 12 × 12 × 1 mm pelo caminho de upload do agente em modo de teste. Baixar o arquivo da impressora, conferir o mapeamento para A3 e observar os aquecedores desligados, sem iniciar o trabalho.
 - [x] Imprimir o cupom pela janela **Imprimir placa** do Orca original, usando a AD5X 2 descoberta e o PLA branco de A3. Confirmar o nivelamento, o canal 3, as cinco camadas e a conclusão registrada em 9 min 45 s. Restaurar o cadastro manual após o teste.
 - [ ] Validar a descoberta com duas AD5X usando Brasa na mesma rede e a instalação pelo pacote público.
+
+## Revisão · Brasa OS 0.19.1 e AD5X Universal 0.2.2 · Acompanhamento
+
+- [x] Dar uma linha inteira ao bico, à mesa e à ventoinha em **Andamento da impressão**. Deixar tempo e camada acima, com o IFS abaixo. Conferir o espaçamento no painel de 800 × 480 usando a última impressão concluída.
+- [x] Guardar a interface 0.19.0 na AD5X 2 e no Mac. Conferir o SHA-256 das duas cópias e comparar rede, calibração e preferências antes e depois.
+- [x] Conferir no Orca original a chama da aba Brasa e a ordem AD5X 1, 2, 3 e 4. Testar a preservação da seleção durante uma atualização da lista.
+- [x] Consultar o Moonraker para mostrar tempo decorrido, camada e velocidade da ventoinha da peça. Validar no Orca em PT e EN os 9 min 45 s, 5/5 camadas e 0% de ventilação do último cupom.
+- [x] Conferir a leitura ao vivo das três AD5X com firmware original. Testar que a interface omite as métricas adicionais quando o firmware não as fornece.
+- [ ] Conferir temperatura da mesa e atualização de camadas durante uma nova impressão na AD5X 2.
 
 ## Planejamento · 0.20.0 · Brasa como interface principal
 

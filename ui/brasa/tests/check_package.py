@@ -35,7 +35,14 @@ for view in ('screen','progress'):
  time=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_time')
  layers=next(e for e in root.iter('lv_label') if e.get('bind_text')=='brasa__job_layers')
  assert time.get('long_mode')=='dots' and layers.get('long_mode')=='dots'
- assert int(time.get('y'))+int(time.get('height'))<=int(layers.get('y'))
+ if view=='screen':
+  assert int(time.get('y'))+int(time.get('height'))<=int(layers.get('y'))
+ else:
+  assert time.get('y')==layers.get('y') and int(time.get('x'))+int(time.get('width'))<int(layers.get('x'))
+  meters=[e for e in root.iter('lv_label') if e.get('bind_text') in
+          ('brasa__nozzle','brasa__bed','brasa__fan_applied')]
+  assert len(meters)==3 and len({e.get('y') for e in meters})==1
+  assert all(int(a.get('x'))+int(a.get('width'))<int(b.get('x')) for a,b in zip(meters,meters[1:]))
 badge=E.parse(p/'ui/brasa__badge_icon.xml').find('./view/icon')
 assert badge.get('align')=='center'
 motion=E.parse(p/'ui/brasa__motion.xml')

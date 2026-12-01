@@ -253,7 +253,8 @@ case "$INSTALLED_VERSION" in
  0.16.0) RECENT_VERSION=0.16.0; RECENT_UI=$D/backups/brasa-before-0.16.1 ;;
  0.16.1) RECENT_VERSION=0.16.1; RECENT_UI=$D/backups/brasa-before-0.16.2 ;;
  0.16.2) RECENT_VERSION=0.16.2; RECENT_UI=$D/backups/brasa-before-0.17 ;;
- 0.18.0|0.19.0) RECENT_VERSION=0.18.0; RECENT_UI=$D/backups/brasa-before-0.19 ;;
+ 0.18.0) RECENT_VERSION=0.18.0; RECENT_UI=$D/backups/brasa-before-0.19 ;;
+ 0.19.0|0.19.1) RECENT_VERSION=0.19.0; RECENT_UI=$D/backups/brasa-before-0.19.1 ;;
  *) RECENT_VERSION=0.17.0; RECENT_UI=$D/backups/brasa-before-0.18 ;;
 esac
 if [ "$INSTALLED_VERSION" = "$RECENT_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then

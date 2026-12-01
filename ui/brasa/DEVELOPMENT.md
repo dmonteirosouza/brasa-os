@@ -18,6 +18,17 @@ image and main system update ZIP. Its output contains the two short printed
 guides and a checksum manifest. Set `AD5X_NOTO_FONTS` to the Noto Sans font
 directory if the build host does not use the default Linux font paths.
 
+The AD5X Buildroot configuration includes the Brasa touchscreen package.
+On boot, `S59brasa-image` prepares the panel's offline cache, theme, and
+companions before Moonraker and HelixScreen start. It keeps saved setup
+progress and skips a newer Brasa already installed on the printer. The
+recovery image has its own touchscreen and configuration.
+
+The local v0.20.4-test.1 candidate combines the tested MIPS panel with the
+running AD5X 2 system and its matching recovery image. Its USB archive
+passed a FAT32 copy and checksum test. The physical first-boot and USB
+installation tests are tracked in the checklist.
+
 After the MVP tests, use a versioned public package named
 `brasa-os-vX.Y.Z-install.zip` with its SHA-256 checksum. See the
 [inherited installation internals](../../docs/install.md) for the USB hook,

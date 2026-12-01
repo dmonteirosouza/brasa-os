@@ -131,7 +131,7 @@ impressora.
 - [x] Abrir o diagnóstico e voltar a **Sistema**. Conferir a saída para **Menus da impressora** e o retorno pelo atalho Brasa. Restaurar o idioma e o tema de uso.
 - [x] Conferir a confirmação de recuperação no painel. Validar em simulação o bloqueio durante impressão e aquecimento, inclusive quando o estado muda após abrir a confirmação.
 - [x] Verificar o backup da 0.20.3 no Mac e na AD5X 2. Restaurar essa versão de fato, reinstalar a 0.20.4 e comparar rede, calibração e preferências.
-- [ ] Entrar no ambiente de recuperação a partir do novo menu e voltar pelo botão **Boot main OS** com acesso local à impressora.
+- [x] Entrar em recuperação por **Mais → Sistema** e voltar ao Brasa na AD5X 2. O registro confirmou a inicialização da tela de recuperação. Ao retornar, conferir rede, preferências, malha padrão e altura Z salva em 0,080 mm. A conexão do Mac ficou indisponível durante a recuperação.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 
@@ -146,8 +146,8 @@ impressora.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 
-- [ ] Incluir o Brasa principal, a configuração inicial e a recuperação na imagem de teste. Gerar o ZIP com nome e versão coerentes com o sistema que inicia.
-- [ ] Validar o conteúdo do ZIP, o checksum e a estrutura que deve aparecer direto na pasta principal do pendrive FAT32.
+- [x] Integrar o painel, a configuração inicial, o tema e os serviços do Brasa à imagem principal da AD5X. Montar a candidata v0.20.4-test.1 com a base e o sistema de recuperação da AD5X 2. Conferir em simulação a preparação a partir de dados vazios, a preservação das preferências e a segunda partida.
+- [x] Verificar o ZIP de instalação v0.20.4-test.1 e copiar seu conteúdo para um volume FAT32 simulado. Conferir os dois guias, o arquivo de início e todos os checksums da pasta de instalação após copiar de volta.
 - [ ] Conferir a identificação do modelo e das versões de firmware de partida aceitas. Testar a mensagem exibida quando o pacote estiver incorreto ou incompleto.
 - [ ] Testar da forma que o usuário vai usar. Baixar o ZIP, extrair no pendrive, ligar uma AD5X de teste a partir do firmware original e acompanhar a tela.
 - [ ] Conferir o backup criado na instalação e o que permanece salvo, incluindo dados de impressora, rede e calibração quando compatíveis.

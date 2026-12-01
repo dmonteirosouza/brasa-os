@@ -219,7 +219,7 @@ impressora.
 - [x] Mover o indicador da operação para o cartão de controles enquanto o IFS está ocupado. Manter o resumo dos slots no cabeçalho quando disponível.
 - [x] Instalar a interface na AD5X 2, conferir a tela em repouso e verificar o backup da 0.21.3 na impressora e no Mac.
 - [x] Depois de observar o editor nativo abrir na reinserção, desligar sua abertura automática no perfil usado pelo Brasa. Verificar a preferência na impressora e nos testes de instalação. Conferir o indicador abaixo dos slots durante a ejeção física.
-- [ ] Conferir o indicador no painel físico durante a pré-carga, junto ao aviso de reinserção.
+- [x] Conferir na captura da AD5X 2 que o indicador de pré-carga ficou visível no cartão de controles enquanto o aviso nativo apareceu acima. A tela do IFS permaneceu aberta, e a impressora voltou ao estado **Pronta**, com os quatro slots detectados e o slot original no bico.
 - [ ] Compilar a próxima imagem candidata com o aviso nativo em PT e EN. Validar os dois idiomas e a ação **Limpar** com um carretel de teste.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação

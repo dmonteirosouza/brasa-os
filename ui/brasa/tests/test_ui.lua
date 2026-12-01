@@ -2,8 +2,8 @@
 local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
 package.path=root..'/?.lua;'..package.path
 local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
-local connected,klippy=true,'ready'
-local settings={language='pt'};local change_handlers={}
+local connected,klippy=false,'ready'
+local settings={language='pt',setup_step='done'};local change_handlers={}
 local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
 local deliver,dialog,dialog_closing,edit,last_overlay
 helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
@@ -21,7 +21,7 @@ helix.ui.overlay=function(component,attrs)
  return {is_open=function()return open end,close=function()
   if not open then return end
   open=false
-  if attrs.on_close then attrs.on_close() end
+  if attrs and attrs.on_close then attrs.on_close() end
  end}
 end
 helix.ui.dialog=function(component,attrs)
@@ -61,6 +61,27 @@ helix.timer.every=function(ms,f)timers[#timers+1]={ms,f};return {cancel=function
 helix.timer.after=helix.timer.every
 assert(loadfile(root..'/main.lua'))()
 assert(#commands==0 and #rpcs==0,'Startup/render must not operate printer')
+assert(subjects.state_text:get()=='Conectando à impressora')
+assert(subjects.stage:get()=='Aguardando o Klipper')
+local function run_startup_timer(delay)
+ for _,timer in ipairs(timers) do
+  if timer[1]==delay then timer[2]();return end
+ end
+ error('Missing startup timer: '..delay)
+end
+run_startup_timer(150)
+assert(last_overlay[1]=='brasa__screen','Home must open while waiting for Klipper')
+handlers.close()
+last_overlay=nil
+run_startup_timer(4000)
+assert(last_overlay==nil,'Startup must respect a deliberate return to native menus')
+handlers.open()
+assert(last_overlay[1]=='brasa__screen','Brasa must remain accessible from native menus')
+run_startup_timer(8000)
+assert(subjects.state_text:get()=='Sem conexão com Klipper')
+assert(subjects.stage:get()=='Abra Avisos para detalhes')
+connected=true
+watches.connected()
 local count=0;for _ in pairs(subjects)do count=count+1 end;assert(count<=128,'Native subject quota exceeded')
 deliver(snapshot,true)
 assert(subjects.material2:get()=='PETG' and subjects.color3:get()==0xAA7733)

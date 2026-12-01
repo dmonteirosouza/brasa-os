@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.19.1**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.20.0**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -89,12 +89,17 @@ impressora.
 - [x] Conferir a leitura ao vivo das três AD5X com firmware original. Testar que a interface omite as métricas adicionais quando o firmware não as fornece.
 - [ ] Conferir temperatura da mesa e atualização de camadas durante uma nova impressão na AD5X 2.
 
-## Planejamento · 0.20.0 · Brasa como interface principal
+## Revisão · 0.20.0 · Brasa como interface principal
 
-- [ ] Integrar a tela inicial Brasa ao carregamento do painel. A máquina deve sair da tela de início ou configuração diretamente para o Brasa.
+- [x] Centralizar cada par de ícone e valor em três colunas iguais em **Andamento da impressão**. Conferir o alinhamento no painel da AD5X 2 com a última impressão concluída.
+- [x] Abrir o Brasa automaticamente no início do painel de uma AD5X já configurada. Confirmar na AD5X 2 após reiniciar só a tela.
+- [x] Diferenciar a espera inicial de uma conexão indisponível e apontar para **Avisos** em PT e EN. Conferir a transição e o retorno da conexão em simulação.
+- [x] Conferir no painel da AD5X 2 o retorno de **Andamento** à tela **Inicial**, a abertura de **Avisos** e o acesso temporário a **Menus da impressora**, com retorno pelo atalho Brasa.
+- [x] Verificar o backup da 0.19.1 na impressora e no Mac. Conferir que a atualização do painel preserva a rede, a calibração e as preferências.
+- [ ] Integrar o Brasa à primeira tela renderizada e validar o primeiro início após a configuração inicial. Na AD5X 2 já configurada, a tela original ainda aparece brevemente na partida do painel.
 - [ ] Conferir todas as rotas acessíveis no uso normal, incluindo voltar, fechar um diálogo, terminar uma impressão e reconectar ao Klipper. Cada rota deve permanecer no Brasa.
 - [ ] Substituir o atalho de volta aos menus originais depois que as funções necessárias estiverem acessíveis por rotas do Brasa.
-- [ ] Dar ao Brasa uma tela de inicialização e uma tela de conexão indisponível capazes de orientar o operador durante a espera.
+- [ ] Validar a tela de espera e a orientação em uma desconexão real, desde a partida até o retorno do Klipper.
 - [ ] Manter um caminho próprio para recuperação, com instruções executáveis mesmo quando o painel principal não abre.
 - [ ] Validar início a frio, reinício do painel, reinício do Klipper, troca de tema e retorno após desconexão. Conferir que a tela original não aparece por trás durante a operação normal.
 

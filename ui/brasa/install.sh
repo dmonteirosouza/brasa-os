@@ -254,7 +254,8 @@ case "$INSTALLED_VERSION" in
  0.16.1) RECENT_VERSION=0.16.1; RECENT_UI=$D/backups/brasa-before-0.16.2 ;;
  0.16.2) RECENT_VERSION=0.16.2; RECENT_UI=$D/backups/brasa-before-0.17 ;;
  0.18.0) RECENT_VERSION=0.18.0; RECENT_UI=$D/backups/brasa-before-0.19 ;;
- 0.19.0|0.19.1) RECENT_VERSION=0.19.0; RECENT_UI=$D/backups/brasa-before-0.19.1 ;;
+ 0.19.0) RECENT_VERSION=0.19.0; RECENT_UI=$D/backups/brasa-before-0.19.1 ;;
+ 0.19.1|0.20.0) RECENT_VERSION=0.19.1; RECENT_UI=$D/backups/brasa-before-0.20 ;;
  *) RECENT_VERSION=0.17.0; RECENT_UI=$D/backups/brasa-before-0.18 ;;
 esac
 if [ "$INSTALLED_VERSION" = "$RECENT_VERSION" ] && [ -f "$D/plugins-root/init.d/S48brasa-ui" ]; then
@@ -269,6 +270,7 @@ if [ "$INSTALLED_VERSION" = "$RECENT_VERSION" ] && [ -f "$D/plugins-root/init.d/
   sha256sum "$archive.tar" > "$archive.sha256"
  fi
  sha256sum -c "$archive.sha256"
+ cp "$HERE/restore-$RECENT_VERSION.sh" "$RECENT_UI/"
 fi
 /etc/init.d/S70helixscreen stop
 # On an installation error, restore the previous interface and its companion.

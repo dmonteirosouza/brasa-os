@@ -39,10 +39,13 @@ for view in ('screen','progress'):
   assert int(time.get('y'))+int(time.get('height'))<=int(layers.get('y'))
  else:
   assert time.get('y')==layers.get('y') and int(time.get('x'))+int(time.get('width'))<int(layers.get('x'))
-  meters=[e for e in root.iter('lv_label') if e.get('bind_text') in
-          ('brasa__nozzle','brasa__bed','brasa__fan_applied')]
-  assert len(meters)==3 and len({e.get('y') for e in meters})==1
-  assert all(int(a.get('x'))+int(a.get('width'))<int(b.get('x')) for a,b in zip(meters,meters[1:]))
+  subjects=('brasa__nozzle','brasa__bed','brasa__fan_applied')
+  cells=[e for e in root.iter('lv_obj') if any(label.get('bind_text') in subjects for label in e.findall('lv_label'))]
+  assert [e.find('lv_label').get('bind_text') for e in cells]==list(subjects)
+  assert {e.get('y') for e in cells}=={'216'} and {e.get('width') for e in cells}=={'117'}
+  assert all(e.get('style_flex_main_place')==e.get('style_flex_cross_place')=='center' for e in cells)
+  assert all(e.find('icon') is not None and e.find('lv_label').get('width')=='content' for e in cells)
+  assert all(int(a.get('x'))+int(a.get('width'))==int(b.get('x')) for a,b in zip(cells,cells[1:]))
 badge=E.parse(p/'ui/brasa__badge_icon.xml').find('./view/icon')
 assert badge.get('align')=='center'
 motion=E.parse(p/'ui/brasa__motion.xml')

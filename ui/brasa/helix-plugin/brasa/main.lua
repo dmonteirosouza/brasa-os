@@ -40,6 +40,8 @@ for i=1,3 do str('file_name'..i);str('file_thumb'..i) end
 for i=1,4 do int('job_slot'..i) end
 local current_theme
 local status,surface={},nil
+local startup_waiting=true
+local native_menus_requested=false
 local edit_surface,palette_surface,language_surface,preferences_surface,edit_slot
 local dragging_fan=false
 local applied_ring=helix.canvas("fan_ring")
@@ -106,10 +108,11 @@ local function stage_progress(file,p)
 end
 render=function()
  local ok=ready();local p=status.print_stats or {};local i=status.ifs or {};local tf=status.thermal_fan or {}
+ if ok then startup_waiting=false end
  local printing=p.state=='printing' or p.state=='paused'
  local state=({printing='printing',paused='paused',complete='idle_done',standby='ready',cancelled='idle_cancelled',error='print_error'})[p.state] or 'ready'
- S.state_text:set(T(ok and state or 'disconnected'))
- S.state_color:set(not ok and 0xb43b45 or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
+ S.state_text:set(T(ok and state or startup_waiting and 'startup_connecting' or 'disconnected'))
+ S.state_color:set(not ok and (startup_waiting and 0xb96832 or 0xb43b45) or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
  S.printing:set(ok and (p.state=='printing' and 1 or p.state=='paused' and 2) or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
  for _,q in ipairs({{'nozzle','extruder'},{'bed','heater_bed'}}) do
   local h=status[q[2]] or {}
@@ -213,7 +216,7 @@ render=function()
  S.pcb_fan:set(ok and pct((status['fan_generic pcb_fan'] or {}).speed) or '--%')
  S.has_thumbnail:set(ok and preview_available and 1 or 0)
  stage_progress(file,p)
- if not ok then S.stage:set(T('disconnected')) end
+ if not ok then S.stage:set(T(startup_waiting and 'startup_wait' or 'connection_guidance')) end
  if ok and file~=thumb_file then request_thumbnail(file) end
  if print_view then print_view.update() end
  if refresh_maintenance then refresh_maintenance() end
@@ -285,6 +288,7 @@ helix.ui.on('more',function()
  })
 end)
 helix.ui.on('close',function()
+ native_menus_requested=true
  if more_surface then more_surface:close() end
  if surface then surface:close() end
 end)
@@ -536,11 +540,25 @@ helix.printer.watch('klippy_state',function()render()end)
 helix.printer.watch('progress',function()render()end)
 helix.timer.every(10000,network)
 helix.timer.after(1000,function()network();refresh()end)
+-- On a configured printer, enter Brasa as soon as the plugin's UI is available.
+-- Keep the later handoff for enrollment or when native startup closes an early overlay.
+if helix.settings.get('setup_step')=='done' then
+ helix.timer.after(150,function()if not native_menus_requested then open() end end)
+end
 helix.timer.after(4000,function()
+ if native_menus_requested then return end
  open()
  local state=(status.ad5x_setup or {}).state
  if not busy() and state~='running' and state~='waiting_user' then
-  helix.timer.after(150,resume_setup)
+  helix.timer.after(150,function()
+   if not native_menus_requested and surface and surface:is_open() then resume_setup() end
+  end)
+ end
+end)
+helix.timer.after(8000,function()
+ if startup_waiting then
+  startup_waiting=false
+  render()
  end
 end)
 render();network_text();update_preferences()

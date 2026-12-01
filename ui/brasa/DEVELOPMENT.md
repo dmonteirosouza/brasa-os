@@ -197,6 +197,19 @@ from **More → Getting started**. The panel saves the active step in
 **Finish** on Wi-Fi keeps the current connection. **View networks** opens the
 existing Brasa Wi-Fi screen.
 
+On a configured printer, Brasa opens as the panel starts. To reach the printer
+menus during the transition, use **More → Printer menus**. The Brasa tile
+returns to the Brasa home screen. If Klipper is unavailable, the home screen
+points to **Alerts** for connection details.
+
+If the 0.20 panel fails to open, connect to the printer through SSH while it is
+idle and restore its 0.19.1 interface snapshot. The restore script verifies the
+archive before it restarts the panel.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.20/restore-0.19.1.sh
+```
+
 Return from 0.19 to the Brasa 0.18.0 snapshot while the printer is idle.
 
 ```sh

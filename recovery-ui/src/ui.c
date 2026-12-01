@@ -805,13 +805,13 @@ static lv_obj_t *tile(lv_obj_t *parent, const char *icon, const char *text, lv_c
 static void page_home(void)
 {
 	memset(&hm, 0, sizeof(hm));
-	/* Title: "Kiln OS — Recovery" */
+	/* Title: "Brasa OS — Recovery" */
 	lv_obj_t *hdr = box(scr, LV_FLEX_FLOW_ROW);
 	lv_obj_set_size(hdr, W - 2 * PAD, 52);
 	lv_obj_set_pos(hdr, PAD, 2);
 	lv_obj_set_flex_align(hdr, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
 	lv_obj_set_style_pad_column(hdr, 10, 0);
-	label(hdr, "Kiln OS", F28B, C_TEXT);
+	label(hdr, "Brasa OS", F28B, C_TEXT);
 	label(hdr, tr(RS_RECOVERY_TITLE), F28B, C_WARN);
 	lv_obj_t *sp = box(hdr, LV_FLEX_FLOW_ROW);
 	lv_obj_set_flex_grow(sp, 1);

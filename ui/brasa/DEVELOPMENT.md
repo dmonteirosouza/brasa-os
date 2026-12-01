@@ -39,6 +39,19 @@ Original credits and licenses remain available. The flame button also identifies
 both upstream projects. Code here is GPL-3.0-or-later; the original centered flame
 SVG is rendered to PNG with librsvg and displayed as an image, without font baselines.
 
+## Boot artwork
+
+`tools/make_logo.py` renders the 800×480 boot screen from the panel's
+flame and dark theme. Pass `--recovery` for the bilingual recovery label
+and `--raw path/to/logo.jpg` to produce framebuffer assets from the JPEG.
+The main image carries RGB565 (16-bit) and XRGB8888 (32-bit) frames.
+The recovery image uses the 32-bit frame and the JPEG fallback.
+Keep the raw files in sync with their respective JPEGs.
+
+The USB installer and board update artwork use the same flame and palette
+via `tools/make_install_screens.py`. The boot ROM, boot loader and original
+Flashforge firmware do not load this artwork.
+
 ## Icons in the touchscreen UI
 
 Pair named actions, device readings and meaningful states with a recognizable

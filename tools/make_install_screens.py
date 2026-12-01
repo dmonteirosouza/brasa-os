@@ -4,8 +4,7 @@
 usage: make_install_screens.py OUTDIR
        make_install_screens.py --boards OUTDIR
 Writes step1.jpg .. step6.jpg, done.jpg, powercycle.jpg, failed.jpg,
-refused.jpg, retry.jpg, restart.jpg and installed.jpg in the brand's look (tools/make_logo.py: the mark, the Nord
-colours, Noto Sans; no Fira, so the builder can make them).
+refused.jpg, retry.jpg, restart.jpg and installed.jpg in the brand's look (tools/make_logo.py: the flame, the Brasa palette, and Noto Sans).
 tools/install/ad5x-install.sh shows them with the stock system's own
 cmd_jpeg_display while it runs from the install stick: done.jpg when the
 install is finished and the printer restarts, powercycle.jpg if it is
@@ -43,15 +42,15 @@ from PIL import Image, ImageDraw
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_logo import (DANGER, GROUND, H, MARK, SS, SUCCESS, TAGLINE,  # noqa: E402
-                       TEXT, TRACK, W, WARNING, font, mark_polygons)
+                       TEXT, TRACK, W, WARNING, draw_flame, font)
 
 STEPS = [
     "Checking the printer",
     "Saving the stock firmware",
     "Copying the printer's own drivers",
-    "Writing Kiln OS",
+    "Writing Brasa OS",
     "Preparing the first start",
-    "Switching to Kiln OS",
+    "Switching to Brasa OS",
 ]
 # How long each step usually takes (the printer's install log, 2026-11-18/19:
 # step 2 is about 5 minutes with the eMMC copy to the stick, seconds without)
@@ -63,7 +62,7 @@ HINTS = [
     "Usually under a minute.",
     "A few seconds, then the printer restarts.",
 ]
-MARK_PX = 64                      # the mark's 120-unit box, px
+MARK_PX = 48                      # flame height in pixels
 BADGE_Y, BADGE_R = 150, 46        # badge centre and radius, px
 # The turning ring around the badge: radius, width (px), the arc's length
 # (degrees). Its box, 8-pixel aligned (whole JPEG blocks: the pixels
@@ -76,8 +75,7 @@ RING_BOX = (336, 80, 128, 136)    # x, y, w, h
 JPEG_FRAMES = 8                   # the cmd_jpeg_display loops: one a second
 FB_FRAMES = 16                    # ad5x-fb-progress: 5 a second
 # badge kind: (disc colour, symbol colour, title colour). Titles are 40 px
-# bold (large text, 3:1): DANGER on the ground is 3.05:1, the cross on it
-# 3.5:1; lines below them are TEXT or TAGLINE.
+# bold; lines below them use TEXT or TAGLINE.
 KINDS = {
     "step": (MARK, GROUND, TEXT),
     "busy": (MARK, GROUND, TEXT),
@@ -85,7 +83,7 @@ KINDS = {
     "done": (SUCCESS, GROUND, SUCCESS),
     "warn": (WARNING, GROUND, WARNING),
     "power": (WARNING, GROUND, WARNING),
-    "fail": (DANGER, TEXT, DANGER),
+    "fail": (DANGER, GROUND, DANGER),
 }
 
 
@@ -105,9 +103,7 @@ class Canvas:
         return y + (b[3] - b[1]) / SS
 
     def mark(self):
-        k = MARK_PX / 120 * SS
-        for p in mark_polygons((W * SS - 120 * k) / 2, 22 * SS, k):
-            self.d.polygon(p, fill=MARK)
+        draw_flame(self.img, (W / 2, 47), MARK_PX)
 
     def stroke(self, pts, width, fill):
         """A line through pts (px, relative to the badge centre), round ends."""
@@ -362,13 +358,13 @@ def main():
                number=i, progress=(i, len(STEPS)), ring=JPEG_FRAMES)
     screen(os.path.join(out, "done.jpg"), "done", "Done, restarting",
            "Take out the USB stick now.",
-           "The printer restarts by itself into Kiln OS.",
+           "The printer restarts by itself into Brasa OS.",
            line3="The first start takes a few minutes.", big=1,
            foot="Still on this screen after a minute? Switch the printer off and on.")
     screen(os.path.join(out, "powercycle.jpg"), "power", "Switch off and on",
            "1. Take out the USB stick.",
            "2. Switch the printer off, then on.",
-           line3="This is safe now: Kiln OS is installed.", big=2, foot="")
+           line3="This is safe now: Brasa OS is installed.", big=2, foot="")
     screen(os.path.join(out, "failed.jpg"), "fail", "Installation failed",
            "Nothing was switched: the printer keeps its firmware.",
            "See ad5x-install.log on the stick. Remove the stick, power-cycle.",
@@ -378,7 +374,7 @@ def main():
            "See ad5x-install.log on the stick. Remove the stick, power-cycle.",
            foot="")
     # The two refusals the user can clear without help: an earlier install
-    # that switched to Kiln OS but never finished starting (state
+    # that switched to Brasa OS but never finished starting (state
     # flag-set), and a boot flag that waits for a restart
     screen(os.path.join(out, "retry.jpg"), "warn", "Not installed",
            "An earlier install didn't finish starting.",
@@ -390,7 +386,7 @@ def main():
            "Remove the stick and switch the printer off and on.",
            line3="When it has started, try again with the stick.", foot="")
     screen(os.path.join(out, "installed.jpg"), "info", "Already installed",
-           "This printer already runs Kiln OS.",
+           "This printer already runs Brasa OS.",
            "Use an update instead. Remove the stick, power-cycle.",
            foot="")
     print("wrote screens to", out)

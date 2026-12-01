@@ -265,15 +265,15 @@ job_done	%s: готово
 job_stopped	%s: остановлено
 update_failed	Ошибка обновления (см. журнал)
 job_failed	%s: ошибка (код %d)
-auto_title	Установка Kiln OS
+auto_title	Установка Brasa OS
 auto_step_fmt	Шаг %u из %u: %s
 auto_step_check	Распаковка и проверка обновления
-auto_step_write	Запись Kiln OS
-auto_step_restart	Перезапуск в Kiln OS
+auto_step_write	Запись Brasa OS
+auto_step_restart	Перезапуск в Brasa OS
 auto_dont_off	Не выключайте принтер
 auto_dont_off_text	Это займёт несколько минут. Когда всё будет готово, принтер перезапустится сам.
-auto_restart_text	Сейчас запустится Kiln OS. Первый запуск займёт ещё несколько минут.
-auto_failed	Kiln OS не установлена
+auto_restart_text	Сейчас запустится Brasa OS. Первый запуск займёт ещё несколько минут.
+auto_failed	Brasa OS не установлена
 auto_failed_text	Обновление не удалось. Принтер остаётся в системе восстановления. Причина указана в разделе Журналы > Обновления.
 size_gb	%.1f ГБ
 size_mb	%.0f МБ

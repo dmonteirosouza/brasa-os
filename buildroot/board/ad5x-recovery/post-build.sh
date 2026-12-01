@@ -5,7 +5,7 @@
 # - rcS (boot trace), S10udevd, its network-name rule, its v4l rule (no
 #   v4l_id on the H.264 decoder) and its serial-port rule (group dialout,
 #   as the main OS) from the main image's overlay.
-# - Release marks: /etc/ad5x-release ("Kiln OS recovery <version> (<date>)"),
+# - Release marks: /etc/ad5x-release ("Brasa OS recovery <version> (<date>)"),
 #   /etc/ad5x-recovery
 #   (tells it from the main OS), /etc/hwrevision for SWUpdate's hardware check.
 # - SWUpdate's public key /etc/swupdate/public.pem (docs/recovery-os.md):
@@ -43,8 +43,8 @@ install -D -m 0644 "$MAIN/etc/network/interfaces" "$TARGET/etc/network/interface
 # returns SOURCE_DATE_EPOCH (Buildroot's own date) unless that is empty.
 # Neither counts in the content ID below.
 RVER=${AD5X_VERSION:-$(git -C "$EXT/.." describe --tags --match 'v[0-9]*' 2>/dev/null || echo dev)}
-echo "Kiln OS recovery $RVER ($(SOURCE_DATE_EPOCH= date -u +%Y-%m-%d))" > "$TARGET/etc/ad5x-release"
-echo "Kiln OS recovery (slot A); see docs/recovery-os.md" > "$TARGET/etc/ad5x-recovery"
+echo "Brasa OS recovery $RVER ($(SOURCE_DATE_EPOCH= date -u +%Y-%m-%d))" > "$TARGET/etc/ad5x-release"
+echo "Brasa OS recovery (slot A); see docs/recovery-os.md" > "$TARGET/etc/ad5x-recovery"
 echo "ad5x 1.0" > "$TARGET/etc/hwrevision"
 
 mkdir -p "$TARGET/etc/swupdate"

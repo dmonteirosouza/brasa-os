@@ -270,15 +270,15 @@ job_done	%s: done
 job_stopped	%s: stopped
 update_failed	Update failed (see log)
 job_failed	%s: failed (exit %d)
-auto_title	Installing Kiln OS
+auto_title	Installing Brasa OS
 auto_step_fmt	Step %u of %u: %s
 auto_step_check	Unpacking and checking the update
-auto_step_write	Writing Kiln OS
-auto_step_restart	Restarting into Kiln OS
+auto_step_write	Writing Brasa OS
+auto_step_restart	Restarting into Brasa OS
 auto_dont_off	Don't switch the printer off
 auto_dont_off_text	This takes a few minutes. The printer restarts by itself when it is done.
-auto_restart_text	Kiln OS starts next. Its first start takes a few minutes more.
-auto_failed	Kiln OS was not installed
+auto_restart_text	Brasa OS starts next. Its first start takes a few minutes more.
+auto_failed	Brasa OS was not installed
 auto_failed_text	The update failed. The printer stays in the recovery OS. Logs > Updates says why.
 size_gb	%.1f GB
 size_mb	%.0f MB

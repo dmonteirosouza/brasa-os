@@ -5,7 +5,7 @@ local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
 local connected,klippy=false,'ready'
 local settings={language='pt',setup_step='done'};local change_handlers={}
 local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
-local deliver,dialog,dialog_closing,edit,edit_text,last_overlay,last_handle
+local deliver,dialog,dialog_closing,edit,edit_text,last_overlay,last_handle,last_toast
 helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
 local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
@@ -14,7 +14,7 @@ end
 helix.canvas=function()return {circle=function()end,arc=function()end,clear=function()end,text=function()end,rect=function()end,commit=function()end}end
 helix.subject.int=subject;helix.subject.string=subject
 helix.ui.on=function(k,f)handlers[k]=f end
-helix.ui.toast=function()end
+helix.ui.toast=function(message)last_toast=message end
 helix.ui.overlay=function(component,attrs)
  last_overlay={component,attrs}
  local open=true
@@ -145,6 +145,31 @@ assert(subjects.material1:get()=='Sem tipo' and subjects.slot_state1:get()=='Dis
 deliver(snapshot,true)
 assert(subjects.fan_applied:get()=='45%' and subjects.fan_requested:get()=='Solicitado: 90%')
 handlers.select('3');assert(#commands==0,'Selection must not move filament')
+handlers.select('2.5');assert(subjects.selected_slot:get()==3)
+local function ifs_stage(fields,expected)
+ fields.connected=true;fields.busy=true
+ deliver({ifs=fields},false)
+ assert(subjects.ifs_state:get()==expected,subjects.ifs_state:get())
+ assert(subjects.ifs_locked:get()==1)
+end
+ifs_stage({operation='swap',phase='heating',channel=1,target_channel=3,activity_channel=1},'Aquecendo bico · slot 1')
+ifs_stage({operation='swap',phase='unloading',channel=1,target_channel=3,activity_channel=0},'Recolhendo filamento · slot 1')
+ifs_stage({operation='swap',phase='feeding',channel=0,target_channel=3,activity_channel=3},'Puxando filamento · slot 3')
+ifs_stage({operation='swap',phase='purging',channel=0,target_channel=3,activity_channel=3},'Purgando filamento · slot 3')
+ifs_stage({operation='eject',phase='unloading',channel=0,target_channel=3,activity_channel=3},'Ejetando filamento · slot 3')
+ifs_stage({operation='swap',phase='unloading',channel=0,target_channel=3,activity_channel=0},'Recolhendo filamento')
+deliver(snapshot,true)
+snapshot.ifs.loaded_channels={1,2,4}
+handlers.load()
+assert(not dialog and #commands==0 and last_toast=='Slot 3 vazio. Insira o filamento para carregar.')
+assert(subjects.selection:get()=='Slot 3 · Vazio' and subjects.ifs_hint:get()=='Insira filamento neste slot para carregar.')
+snapshot.ifs.loaded_channels=nil;handlers.load()
+assert(not dialog and #commands==0 and last_toast=='Sem leitura dos slots. Confira o IFS antes de carregar.')
+snapshot.ifs.loaded_channels={1,2,3,4};handlers.load()
+assert(dialog,'Reinsertion must allow loading again')
+snapshot.ifs.loaded_channels={1,2,4};handlers.confirm_action('accept');finish_dialog('plugin')
+assert(#commands==0,'Removing filament during confirmation must refuse the load')
+snapshot.ifs.loaded_channels={1,2,3,4}
 snapshot.print_stats.state='printing';deliver({print_stats={state='printing'}},false)
 handlers.load();assert(dialog==nil and #commands==0,'Printing must lock loading')
 snapshot.print_stats.state='complete';snapshot.ifs.busy=true;handlers.eject();assert(dialog==nil and #commands==0)

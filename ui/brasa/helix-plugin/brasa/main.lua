@@ -61,9 +61,12 @@ local render,refresh,network,request_thumbnail,print_view,refresh_maintenance,sy
 local function round(x)return math.floor((tonumber(x) or 0)+0.5)end
 local function pct(x)return tostring(round((tonumber(x) or 0)*100))..'%'end
 local function ready()return helix.printer.get('connected')==true and helix.printer.get('klippy_state')=='ready'end
+local function ifs_working(i)
+ return i.busy==true or (type(i.operation)=='string' and i.operation~='')
+end
 local function busy()
- local p=status.print_stats or {};local i=status.ifs or {}
- return p.state=='printing' or p.state=='paused' or i.busy==true or (i.operation and i.operation~='')
+ local p=status.print_stats or {}
+ return p.state=='printing' or p.state=='paused' or ifs_working(status.ifs or {})
 end
 local function material(n)return ((status.ifs_materials or {}).slots or {})[tostring(n)] or {}end
 local function color_name(hex)
@@ -172,13 +175,11 @@ render=function()
  local active_material=loaded_slot>0 and material(loaded_slot).type
  S.job_material:set(printing and active_material and T('job_material',active_material,loaded_slot) or '')
  local selected=S.selected_slot:get()
- local presence_known=ok and i.connected==true and type(i.loaded_channels)=='table'
  for n=1,4 do
-  local present=false
-  for _,c in ipairs(i.loaded_channels or {}) do
-   if c==n then present=true;break end
-  end
-  local empty=presence_known and not present
+  local present
+  if ok then present=model.ifs_presence(i,n) end
+  local presence_known=present~=nil
+  local empty=present==false
   local m=material(n)
   local rgb=m.color or (i.colors or {})[n]
   local color=type(rgb)=='string' and rgb:match('^#(%x%x%x%x%x%x)$')
@@ -193,17 +194,20 @@ render=function()
   ifs_state=T('ifs_no_data')
  elseif i.connected~=true then
   ifs_state=T('ifs_offline')
- elseif i.operation=='prefeed' and (i.target_channel or 0)>0 then
-  local key=i.phase=='feeding' and 'ifs_prefeed_pull' or 'ifs_prefeed_select'
-  ifs_state=T(key,i.target_channel)
- elseif busy() then
-  ifs_state=T('ifs_busy')
+ elseif ifs_working(i) then
+  local key,slot=model.ifs_stage(i)
+  ifs_state=slot and T('ifs_phase_slot',T(key),slot) or T(key)
  else
   ifs_state=T('slots_summary',S.loaded:get())
  end
  S.ifs_state:set(ifs_state)
- local m=material(selected);S.selection:set(T('slot_material',selected,m.type or T('undefined'))..(m.temp and ' · '..round(m.temp)..'°C' or ''))
- S.ifs_hint:set(T(S.ifs_locked:get()==1 and 'ifs_locked_hint' or 'ifs_idle_hint'))
+ local empty=S['empty_slot'..selected]:get()==1
+ local m=material(selected)
+ S.selection:set(T('slot_material',selected,empty and T('empty_short') or m.type or T('undefined'))..
+                 (not empty and m.temp and ' · '..round(m.temp)..'°C' or ''))
+ local hint=ok and i.connected==true and ifs_working(i) and 'ifs_running_hint'
+  or S.ifs_locked:get()==1 and 'ifs_locked_hint' or empty and 'ifs_empty_hint' or 'ifs_idle_hint'
+ S.ifs_hint:set(T(hint))
  local part=status['fan_generic fanM106'] or {}
  local applied=tf.applied_speed or part.speed
  local requested=tf.requested_speed or part.speed
@@ -338,8 +342,8 @@ local wifi=require('wifi')(T,confirm)
 require('sound')(T,ready,S.preference_choice,S.sound_enabled)
 require('alerts')(T,function()return status end,function()return S.network:get(),S.network_ip:get() end)
 helix.ui.on('page',function(arg)local n=tonumber(arg);if n and n>=0 and n<=2 then S.page:set(n);render() end end)
-helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
-helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
+helix.ui.on('select',function(arg)local n=math.tointeger(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);render() end end)
+helix.ui.on('select_open',function(arg)local n=math.tointeger(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
 helix.ui.on('about',function()confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
 local function update_preferences()
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
@@ -460,12 +464,20 @@ helix.ui.on('cancel',function()
   local state=(status.print_stats or {}).state;if state=='printing' or state=='paused' then command('CANCEL_PRINT') end
  end})
 end)
+local function can_move_ifs(action,slot)
+ if not guard(true) then return false end
+ if action=='eject' then return true end
+ local present=model.ifs_presence(status.ifs,slot)
+ if present then return true end
+ helix.ui.toast(present==false and T('ifs_load_empty',slot) or T('ifs_presence_unavailable'),'warning')
+ return false
+end
 for _,action in ipairs({'load','eject'}) do
  helix.ui.on(action,function()
-  if not guard(true) then return end
   local slot=S.selected_slot:get()
+  if not can_move_ifs(action,slot) then return end
   confirm(T(action..'_title',slot),T('movement_warning'),{confirm_text=T(action),on_confirm=function()
-   if guard(true) then command((action=='load' and 'IFS_LOAD' or 'IFS_EJECT')..' SLOT='..slot..' HOME=1') end
+   if can_move_ifs(action,slot) then command((action=='load' and 'IFS_LOAD' or 'IFS_EJECT')..' SLOT='..slot..' HOME=1') end
   end})
  end)
 end

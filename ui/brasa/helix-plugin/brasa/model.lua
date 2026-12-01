@@ -3,6 +3,37 @@ local M = {}
 M.materials = {'PLA','PETG','TPU','ABS','ASA','SILK','PLA-CF','PETG-CF','PA','PC'}
 M.colors = {{'white','FFFFFF'},{'black','000000'},{'red','FF0000'},{'brown','804000'},{'beige','D9BA8C'},{'blue','0066FF'},{'green','00A651'},{'yellow','FFFF00'},{'orange','FF8000'},{'purple','8000C0'},{'pink','FF80B5'},{'gray','808080'},{'silver','C0C0C0'},{'gold','D4AF37'},{'navy','153A66'},{'transparent','F3EEE3'}}
 M.steps = {'phase_home','phase_bed','phase_nozzle','phase_soak','phase_clean','phase_zcheck','phase_mesh','phase_purge','phase_print'}
+local ifs_phase = {
+ homing_printer='phase_home',homing='ifs_phase_homing',selecting='ifs_phase_selecting',
+ heating='phase_nozzle',cutting='ifs_phase_cutting',unloading='ifs_phase_unloading',
+ feeding='ifs_phase_feeding',purging='phase_purge',priming='ifs_phase_priming',
+}
+local function slot_number(slot)
+ return type(slot)=='number' and slot>=1 and slot<=4 and slot%1==0 and slot or nil
+end
+function M.ifs_stage(ifs)
+ local phase=ifs.phase
+ local target=slot_number(ifs.target_channel)
+ local active=slot_number(ifs.activity_channel)
+ local key=ifs_phase[phase] or 'ifs_busy'
+ local slot=active or target
+ -- During a swap the cutter and feeder can still be working on the old slot.
+ if phase=='cutting' or phase=='unloading' then
+  slot=active or slot_number(ifs.channel) or (ifs.operation~='swap' and target or nil)
+ end
+ if phase=='unloading' and ifs.operation=='eject' and target and type(ifs.channel)=='number' and ifs.channel~=target then
+  key='ifs_phase_ejecting'
+  slot=target
+ end
+ return key,slot
+end
+function M.ifs_presence(ifs,slot)
+ if ifs.connected~=true or type(ifs.loaded_channels)~='table' then return nil end
+ for _,channel in ipairs(ifs.loaded_channels) do
+  if channel==slot then return true end
+ end
+ return false
+end
 function M.phase(s)
  local p=s.print_stats or {};local state=p.state
  if state=='complete' then return 'phase_complete' end

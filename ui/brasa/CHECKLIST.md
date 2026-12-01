@@ -197,13 +197,19 @@ impressora.
 - [x] Conferir em simulação que o aviso ativo de perda de comunicação desaparece quando o IFS volta, preservando o histórico.
 - [x] Conferir reinserção, pré-carga e carga a partir do cabeçote vazio. A AD5X 2 voltou a reconhecer os quatro slots, terminou com PLA do slot 1 no cabeçote e desligou os aquecedores.
 - [x] Reprocessar as leituras das operações normais na Central de Avisos. Conferir que as transições esperadas de presença durante recolhimento e carga não geram aviso ativo.
-- [ ] Avisar no painel, em PT e EN, quando o slot selecionado estiver vazio antes de abrir a confirmação de carga.
-- [ ] Mostrar na tela IFS a etapa e o slot em operação. Distinguir no painel o tempo de aquecimento, avanço, recolhimento e purga.
 - [ ] Conferir pausa e retomada em impressão após a atualização.
 - [ ] Validar em bancada as falhas de carga e recolhimento e a falta de filamento. Conferir o registro da ocorrência no histórico e o desaparecimento do aviso ativo depois da recuperação.
 - [ ] Validar o retorno da comunicação com o IFS e distinguir troca normal, parada solicitada e falha do alimentador.
 - [ ] Avaliar avisos antecipados por tempo de carga por slot e avisos para aquecimento fora do esperado. Medir falsos alarmes antes de acrescentar ações automáticas.
 - [ ] Avaliar um encoder para detectar filamento presente que deixou de avançar enquanto o extrusor é comandado.
+
+## 0.21.3 · Progresso e validação de carga no IFS
+
+- [x] Mostrar a etapa informada pelo IFS e o slot em operação em PT e EN. Distinguir aquecimento, corte, recolhimento, avanço, ejeção e purga.
+- [x] Avisar antes da confirmação quando o slot selecionado estiver vazio. Consultar novamente na confirmação para cobrir retirada ou perda de leitura do sensor enquanto o diálogo estiver aberto.
+- [x] Simular o slot vazio, a perda de leitura e a retirada durante a confirmação. Reproduzir os dados da troca e ejeção anteriores em PT e EN e conferir o bloqueio dos controles durante a operação.
+- [x] Instalar a interface na AD5X 2, conferir o cabeçalho físico com os quatro slots reconhecidos, abrir e cancelar a confirmação de carga de um slot com filamento e verificar o backup da 0.21.2 na impressora e no Mac.
+- [ ] Conferir o alerta de slot vazio e as etapas na tela física durante uma troca de PLA.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 

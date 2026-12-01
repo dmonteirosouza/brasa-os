@@ -119,7 +119,9 @@ align the header, status cards and controls. The filename is fixed on Home and w
   slot readings drive this display, and the saved filament details remain available
   in the editor. The configured color returns when the slot detects filament,
   with a separate single-line label for a present spool without a material type.
-  The IFS screen shows when a slot is being selected or pre-fed after insertion.
+  A status badge shows the IFS stage and affected slot as reported by the driver.
+  Load checks slot presence before opening the confirmation and again before
+  sending the command. The selected empty slot shows how to prepare it for loading.
 - **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
   an applied-speed ring, a requested-speed slider that sends on release, and
   read-only protected hotend/electronics fans. Existing thermal safeguards remain.
@@ -271,7 +273,13 @@ It reports the affected slot when the driver identifies it. Unclassified IFS
 failures keep the generic guidance. The panel uses existing Klipper readings
 and journal events. The toolhead sensor reports filament presence.
 
-While the printer is idle, use the verified interface backup to restore 0.21.1.
+While the printer is idle, use the verified interface backup to restore 0.21.2.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.21.3/restore-0.21.2.sh
+```
+
+While the printer is idle, use the previous backup to restore 0.21.1.
 
 ```sh
 sh /data/ad5x/backups/brasa-before-0.21.2/restore-0.21.1.sh

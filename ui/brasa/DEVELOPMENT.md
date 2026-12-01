@@ -5,6 +5,10 @@ runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.m
 
 The Brasa OS platform is based on [Kiln OS](https://github.com/djvalic/kiln-os).
 
+Use purpose-built test samples and generic names in public documentation,
+screenshots, fixtures and commits. Keep personal print projects and their
+identifying details in private working notes.
+
 ## USB installer and primary interface
 
 The current panel opens Brasa as a HelixScreen overlay. The public image must
@@ -249,6 +253,24 @@ Diagnostics directly. Restart panel reloads only the touchscreen. Recovery
 mode reboots to the installed recovery system. Use **Boot main OS** there to
 return. Both actions check for an idle printer before and after confirmation,
 and Moonraker checks the request again.
+
+Open **More → System → Restart services** to restart the touchscreen, Klipper,
+Moonraker or the printer firmware. Brasa checks the current job, heaters, IFS
+and calibration before confirming a restart. It shows the connection state
+until Klipper is ready again. When Moonraker reports a firmware shutdown or
+error, **Restart firmware** can recover the machine without a power cycle.
+
+The red **STOP** control on Home and Print Progress asks for confirmation,
+then sends the emergency command directly to Moonraker. Brasa shows firmware
+fault and connection states in Portuguese and English. The installed base
+image still supplies an English fault dialog with its own recovery actions.
+
+To restore the 0.21.0 panel from 0.21.1, use the verified interface backup while
+the printer is idle.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.21.1/restore-0.21.0.sh
+```
 
 To restore the 0.20.5 panel from 0.21.0, use the verified interface backup while
 the printer is idle.

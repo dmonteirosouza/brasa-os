@@ -7,6 +7,7 @@
     <prop name="tune" type="string" default=""/>
     <prop name="light" type="string" default=""/>
     <prop name="cancel" type="string" default=""/>
+    <prop name="emergency" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
@@ -98,7 +99,7 @@
           <icon src="print" x="16" y="244" size="xs" variant="secondary" clickable="false"/>
           <lv_label x="41" y="242" width="223" height="22" bind_text="brasa__step9" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
         </lv_obj>
-        <lv_obj x="0" y="319" width="161" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="0" y="319" width="150" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
           <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
                   style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
@@ -117,7 +118,7 @@
           <bind_state_if_eq subject="brasa__job_disabled" state="disabled" ref_value="1"/>
           <style selector="disabled" opa="145"/>
         </lv_obj>
-        <lv_obj x="171" y="319" width="161" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="160" y="319" width="120" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
           <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
                   style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
@@ -126,7 +127,7 @@
           </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune"/>
         </lv_obj>
-        <lv_obj x="342" y="319" width="161" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="290" y="319" width="81" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
           <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
                   style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
@@ -135,7 +136,7 @@
           </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__print_light"/>
         </lv_obj>
-        <lv_obj x="513" y="319" width="163" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="381" y="319" width="122" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
           <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
                   style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
@@ -145,6 +146,15 @@
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cancel"/>
           <bind_state_if_eq subject="brasa__printing" state="disabled" ref_value="0"/>
           <style selector="disabled" opa="145"/>
+        </lv_obj>
+        <lv_obj x="513" y="319" width="163" height="50" style_pad_all="0" style_radius="13"
+                style_bg_color="#danger" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="true">
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="alert_octagon" size="xs" color="0xFFFFFF" clickable="false"/>
+            <lv_label width="content" text="$emergency" style_text_font="#font_small" style_text_color="0xFFFFFF" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__system_emergency"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>

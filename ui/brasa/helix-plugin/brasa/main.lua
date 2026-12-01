@@ -57,7 +57,7 @@ local layer_start_duration,layer_start_progress
 local thumb_file,thumb_request='',0
 local preview_available=false
 local network_state={};local network_heartbeat,network_stale=nil,0
-local render,refresh,network,request_thumbnail,print_view,refresh_maintenance
+local render,refresh,network,request_thumbnail,print_view,refresh_maintenance,system
 local function round(x)return math.floor((tonumber(x) or 0)+0.5)end
 local function pct(x)return tostring(round((tonumber(x) or 0)*100))..'%'end
 local function ready()return helix.printer.get('connected')==true and helix.printer.get('klippy_state')=='ready'end
@@ -116,8 +116,15 @@ render=function()
  if ok then startup_waiting=false end
  local printing=p.state=='printing' or p.state=='paused'
  local state=({printing='printing',paused='paused',complete='idle_done',standby='ready',cancelled='idle_cancelled',error='print_error'})[p.state] or 'ready'
- S.state_text:set(T(ok and state or startup_waiting and 'startup_connecting' or 'disconnected'))
- S.state_color:set(not ok and (startup_waiting and 0xb96832 or 0xb43b45) or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
+ local restarting=system and system.connection_label()
+ local klippy=helix.printer.get('klippy_state')
+ local connected=helix.printer.get('connected')==true
+ local fault=connected and (klippy=='shutdown' or klippy=='error')
+ local waiting=startup_waiting and not fault
+ local offline=fault and 'system_firmware_fault' or waiting and 'startup_connecting'
+  or not connected and 'system_moonraker_offline' or 'disconnected'
+ S.state_text:set(T(restarting or (ok and state or offline)))
+ S.state_color:set(restarting and 0xb96832 or not ok and (waiting and 0xb96832 or 0xb43b45) or p.state=='paused' and 0xb96832 or p.state=='printing' and 0x3263b8 or p.state=='error' and 0xb43b45 or 0x16865a)
  S.printing:set(ok and (p.state=='printing' and 1 or p.state=='paused' and 2) or 0);S.ifs_locked:set((not ok or busy() or i.connected~=true) and 1 or 0)
  for _,q in ipairs({{'nozzle','extruder'},{'bed','heater_bed'}}) do
   local h=status[q[2]] or {}
@@ -221,7 +228,9 @@ render=function()
  S.pcb_fan:set(ok and pct((status['fan_generic pcb_fan'] or {}).speed) or '--%')
  S.has_thumbnail:set(ok and preview_available and 1 or 0)
  stage_progress(file,p)
- if not ok then S.stage:set(T(startup_waiting and 'startup_wait' or 'connection_guidance')) end
+ if restarting or not ok then
+  S.stage:set(T(restarting or (fault and 'system_firmware_fault_help' or waiting and 'startup_wait' or 'connection_guidance')))
+ end
  if ok and file~=thumb_file then request_thumbnail(file) end
  if print_view then print_view.update() end
  if refresh_maintenance then refresh_maintenance() end
@@ -301,7 +310,7 @@ local function return_home()
  if surface and surface:is_open() then surface:close() else open() end
 end
 local more_surface
-local close_system=require('system')(T,guard,function()return status end,busy,confirm)
+system=require('system')(T,guard,function()return status end,busy,confirm,render)
 helix.ui.on('open',function()native_menus_requested=false;enter_brasa()end)
 helix.ui.on('more',function()
  if more_surface then return end
@@ -319,7 +328,7 @@ end)
 helix.ui.on('close',function()
  native_menus_requested=true
  home_enabled=false
- close_system()
+ system.close()
  if more_surface then more_surface:close() end
  if surface then surface:close() end
 end)

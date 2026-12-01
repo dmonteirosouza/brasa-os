@@ -159,8 +159,6 @@ impressora.
 - [x] Reiniciar o Klipper com a AD5X 2 parada. Conferir a reconexão na Inicial, o ajuste Z salvo de 0,080 mm e a malha padrão. Durante o reinício, o painel exibiu o diálogo nativo de firmware desconectado em inglês.
 - [x] Verificar o SHA-256 do backup do painel 0.20.5 na AD5X 2 e no Mac.
 - [x] Mapear o que ainda exige os menus originais na AD5X 2. Na Inicial, pré-aquecimento por material e luz da câmara fora de uma impressão. Em **Ferramentas**, parada de emergência, reinícios, extração a frio, macros e console. Em **Configurações**, tela e toque, bico, caixa de purga, estabilização da mesa e reposição automática do filamento.
-- [ ] Priorizar a parada de emergência e os reinícios do Klipper e do Moonraker no Brasa. Conferir acesso e mensagens em PT e EN antes de restringir o acesso aos menus originais.
-- [ ] Integrar o aviso de firmware desconectado e as ações de recuperação ao Brasa. Preservar a sinalização de falhas inesperadas e testar também um reinício intencional.
 - [ ] Trazer luz da câmara e pré-aquecimento por material para a Inicial, com indicação de estado e bloqueios durante preparo, impressão e calibração.
 - [ ] Trazer as demais funções de manutenção confirmadas na AD5X para o Brasa. Conferir a disponibilidade dos acessórios, a configuração de timelapse e as ações avançadas antes de incluir seus atalhos.
 
@@ -177,6 +175,15 @@ impressora.
 - [ ] Conferir a abertura de 3MF com perfis antigos no Orca oficial. Reproduzir o seletor vazio com perfil legado e verificar o envio após selecionar o AD5X Universal.
 - [ ] Rever mensagens, ícones, alinhamento, estados vazios e contraste nos dois idiomas e temas. Registrar os problemas encontrados no uso normal da tela.
 - [ ] Fazer backup da imagem candidata e demonstrar o retorno a uma versão anterior na unidade de teste, com os dados da máquina restaurados.
+
+## 0.21.1 · Reinícios e parada de emergência
+
+- [x] Adicionar **Mais → Sistema → Reiniciar serviços** em PT e EN. Verificar os bloqueios para impressão, aquecimento, movimentação do IFS e calibração e as confirmações antes de acionar cada serviço.
+- [x] Reiniciar o painel, o Klipper e o Moonraker separadamente na AD5X 2. Conferir a espera e a reconexão e verificar que cada processo reiniciou de forma independente.
+- [x] Incluir **STOP** na Inicial e em **Andamento**. Confirmar que cancelar mantém a máquina pronta. Acionar com a máquina parada e verificar o estado de emergência. Recuperar a conexão em **Reiniciar firmware**.
+- [x] Mostrar em PT e EN a perda de conexão com Klipper ou Moonraker, a espera após um reinício e a orientação para consultar Avisos se o firmware parar. Manter o diálogo nativo de falhas ativo.
+- [x] Conferir o SHA-256 do backup da interface 0.21.0 na AD5X 2 e no Mac.
+- [ ] Habilitar português no diálogo nativo de falhas da próxima imagem candidata. Validar a partida em PT e EN e preservar a mensagem da placa e as ações nativas de recuperação.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 

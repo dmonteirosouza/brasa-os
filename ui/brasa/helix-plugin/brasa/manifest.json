@@ -1,7 +1,7 @@
 {
   "id": "brasa",
   "name": "Brasa OS",
-  "version": "0.21.0",
+  "version": "0.21.1",
   "author": "Danilo Monteiro e colaboradores",
   "description": "Interface Brasa OS para Flashforge AD5X, sobre Kiln OS e HelixScreen.",
   "permissions": [

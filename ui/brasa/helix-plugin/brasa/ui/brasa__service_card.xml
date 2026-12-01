@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="glyph" type="string" default="refresh"/>
+    <prop name="title" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+  </api>
+  <view extends="lv_obj" width="100%" height="100%" style_pad_all="0" style_bg_opa="0"
+        style_border_width="0" scrollable="false" clickable="false">
+    <brasa__badge_icon left="14" top="20" side="44" glyph="$glyph"/>
+    <lv_label x="69" y="17" width="225" height="25" text="$title" style_text_font="#font_body"
+              style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+    <lv_label x="69" y="46" width="225" height="34" text="$detail" style_text_font="#font_xs"
+              style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+    <icon src="chevron_right" size="xs" align="right_mid" x="-12" variant="secondary" clickable="false"/>
+  </view>
+</component>

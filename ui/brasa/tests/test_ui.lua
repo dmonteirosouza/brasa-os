@@ -98,10 +98,19 @@ edit_text.on_accept('  AD5X Produção  ')
 assert(settings.printer_display_name=='AD5X Produção' and subjects.printer_name:get()=='AD5X Produção')
 last_handle:close()
 run_startup_timer(8000)
-assert(subjects.state_text:get()=='Sem conexão com Klipper')
+assert(subjects.state_text:get()=='Sem conexão com Moonraker')
 assert(subjects.stage:get()=='Abra Avisos para detalhes')
 connected=true
 watches.connected()
+klippy='shutdown'
+watches.klippy_state()
+assert(subjects.state_text:get()=='Firmware parado')
+assert(subjects.stage:get()=='Consulte Avisos antes de reiniciar')
+klippy='disconnected'
+watches.klippy_state()
+assert(subjects.state_text:get()=='Sem conexão com Klipper')
+klippy='ready'
+watches.klippy_state()
 connected=false
 watches.connected()
 home:close()

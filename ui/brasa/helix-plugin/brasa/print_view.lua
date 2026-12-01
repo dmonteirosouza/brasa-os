@@ -143,7 +143,7 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
   status_view=helix.ui.overlay('brasa__progress',{
    title=T('preparation'),phase_label=T('print_phases'),fan_title=T('print_part_fan'),
    tune=T('tune_title'),light=T('print_light'),
-   cancel=T('cancel'),on_close=function() status_view=nil;return_home() end,
+   cancel=T('cancel'),emergency=T('system_stop_short'),on_close=function() status_view=nil;return_home() end,
   })
  end
  helix.ui.on('progress',function()

@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.4**.
+Atualizado em 2026-12-01. A AD5X 2 está com a imagem **v0.20.4-test.2** e a interface **0.20.4**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -98,7 +98,7 @@ impressora.
 - [x] Verificar o backup da 0.19.1 na impressora e no Mac. Conferir que a atualização do painel preserva a rede, a calibração e as preferências.
 - [ ] Conferir todas as rotas acessíveis no uso normal, incluindo voltar, fechar um diálogo, terminar uma impressão e reconectar ao Klipper. Cada rota deve permanecer no Brasa.
 - [ ] Substituir o atalho de volta aos menus originais depois que as funções necessárias estiverem acessíveis por rotas do Brasa.
-- [ ] Validar a espera desde uma partida a frio com o Klipper indisponível até a recuperação completa.
+- [x] Validar a espera na partida a frio da imagem v0.20.4-test.2. A Inicial mostrou **Aguardando o Klipper** e passou a **Pronta**, com as leituras do bico, da mesa e os quatro slots do IFS.
 - [x] Documentar a recuperação pelo Brasa e por SSH. Testar a restauração da interface anterior na AD5X 2.
 - [ ] Validar início a frio, reinício do painel, reinício do Klipper, troca de tema e retorno após desconexão. Conferir que a tela original não aparece por trás durante a operação normal.
 
@@ -109,7 +109,8 @@ impressora.
 - [x] Conferir o backup da 0.20.0 na impressora e no Mac, e comparar rede, preferências e calibração antes e depois da atualização.
 - [x] Preparar a integração nativa para montar o Brasa antes da primeira atualização da tela. Conferir a aplicação do patch sobre a versão do HelixScreen usada pelo firmware e simular o fim do assistente nativo, a abertura do Brasa e a saída deliberada para os menus de recuperação.
 - [x] Compilar o painel para a AD5X e executar o binário temporariamente na AD5X 2. Em dois reinícios do painel, a primeira tela completa capturada foi a Inicial do Brasa. A comparação com o painel anterior mostrou a interface da base durante cerca de três segundos. Restaurar o binário anterior e conferir a continuidade do Klipper e os dados de rede, calibração e preferências.
-- [ ] Validar a primeira tela visível na partida a frio com a imagem completa. Conferir o assistente de configuração no primeiro início e o retorno pelo modo de recuperação.
+- [x] Validar a partida a frio com a imagem completa na AD5X 2 configurada. As capturas mostram a tela de boot do Brasa abrindo diretamente a Inicial.
+- [ ] Conferir o assistente de configuração no primeiro início a partir do firmware original e o retorno pela recuperação da nova imagem.
 
 ## Revisão · 0.20.2 · Alinhamento de Andamento e Ajustes
 
@@ -138,7 +139,9 @@ impressora.
 - [x] Criar a tela de boot do Brasa com a chama centralizada. Gerar a variante de recuperação com a identificação em PT e EN.
 - [x] Conferir o JPEG e a escrita no framebuffer simulado em 16 e 32 bits. Conferir a variante de recuperação em 32 bits.
 - [x] Atualizar o visual do instalador e da recuperação. Compilar a tela de recuperação para a AD5X e verificar a execução do binário emulado e os checksums dos pacotes v0.20.4-test.2.
-- [ ] Conferir na AD5X 2 a transição da nova arte de boot para a Inicial do Brasa e a tela de recuperação.
+- [x] Gravar a imagem v0.20.4-test.2 na AD5X 2 e comparar os SHA-256 do sistema principal e da recuperação lidos da memória com os das imagens do pacote.
+- [x] Conferir na AD5X 2 a transição da nova tela de boot para a Inicial após desligar e religar pela chave. Comparar a rede, a calibração salva (malha padrão e altura Z de 0,080 mm) e as preferências com o estado anterior.
+- [ ] Conferir visualmente a tela da nova imagem de recuperação na impressora e voltar ao sistema principal.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 

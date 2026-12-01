@@ -273,6 +273,7 @@ local function localized_overlay(component, labels, attrs)
 end
 local function open()if not surface or not surface:is_open() then surface=helix.ui.overlay('brasa__screen') end end
 local more_surface
+local close_system=require('system')(T,guard,function()return status end,busy,confirm)
 helix.ui.on('open',open)
 helix.ui.on('more',function()
  if more_surface then return end
@@ -283,12 +284,13 @@ helix.ui.on('more',function()
   wifi=T('wifi_title'),wifi_detail=T('more_wifi_detail'),
   preferences=T('preferences'),preferences_detail=T('more_preferences_detail'),
   setup=T('setup_title'),setup_detail=T('more_setup_detail'),
-  native=T('more_native'),native_detail=T('more_native_detail'),
+  system=T('system_title'),system_detail=T('more_system_detail'),
   on_close=function()more_surface=nil end,
  })
 end)
 helix.ui.on('close',function()
  native_menus_requested=true
+ close_system()
  if more_surface then more_surface:close() end
  if surface then surface:close() end
 end)

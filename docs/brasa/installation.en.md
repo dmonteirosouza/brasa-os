@@ -15,3 +15,12 @@ You will need a **Flashforge Adventurer 5X** and an **empty FAT32 USB drive**, p
 5. **Remove the drive when prompted.** Then follow initial setup on the Brasa screen.
 
 The ZIP will be published after installation and recovery tests on an AD5X and after the printer starts directly in Brasa. [MVP checklist](../../ui/brasa/CHECKLIST.md#primeira-versão-pública)
+
+## If the panel needs recovery
+
+With the printer idle, open **More → System**. Choose **Restart panel** to
+reload the touchscreen. Choose **Recovery mode** and confirm to enter the
+recovery system. From that menu, **Boot main OS** returns to Brasa.
+
+If the Brasa screen does not open and the printer is still reachable over the
+network, you can restore the interface backup through SSH. [Recovery for test builds](../../ui/brasa/DEVELOPMENT.md)

@@ -1,7 +1,7 @@
 {
   "id": "brasa",
   "name": "Brasa OS",
-  "version": "0.20.3",
+  "version": "0.20.4",
   "author": "Danilo Monteiro e colaboradores",
   "description": "Interface Brasa OS para AD5X 2, sobre Kiln OS e HelixScreen.",
   "permissions": [

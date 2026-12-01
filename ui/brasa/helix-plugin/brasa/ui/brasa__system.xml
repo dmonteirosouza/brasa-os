@@ -1,0 +1,73 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="firmware_label" type="string" default=""/>
+    <prop name="firmware" type="string" default=""/>
+    <prop name="kernel_label" type="string" default=""/>
+    <prop name="kernel" type="string" default=""/>
+    <prop name="diagnosis" type="string" default=""/>
+    <prop name="diagnosis_detail" type="string" default=""/>
+    <prop name="restart" type="string" default=""/>
+    <prop name="restart_detail" type="string" default=""/>
+    <prop name="recovery" type="string" default=""/>
+    <prop name="recovery_detail" type="string" default=""/>
+    <prop name="native" type="string" default=""/>
+    <prop name="native_detail" type="string" default=""/>
+  </api>
+  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="0" y="0" width="676" height="88" flex_flow="row" style_pad_all="0" style_pad_gap="12"
+                style_bg_opa="0" style_border_width="0" scrollable="false">
+          <brasa__diagnostic_card icon="info" label="$firmware_label" value="$firmware"/>
+          <brasa__diagnostic_card icon="settings_outline" label="$kernel_label" value="$kernel"/>
+        </lv_obj>
+        <lv_obj x="0" y="104" width="332" height="86" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <brasa__badge_icon left="14" top="22" side="42" glyph="pulse" tone="secondary"/>
+          <lv_label x="67" y="17" width="216" height="25" text="$diagnosis" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="67" y="46" width="216" height="32" text="$diagnosis_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-12" variant="secondary" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__alerts_diagnostics"/>
+        </lv_obj>
+        <lv_obj x="344" y="104" width="332" height="86" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <brasa__badge_icon left="14" top="22" side="42" glyph="refresh" tone="secondary"/>
+          <lv_label x="67" y="17" width="216" height="25" text="$restart" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="67" y="46" width="216" height="32" text="$restart_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-12" variant="secondary" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__system_action:restart"/>
+        </lv_obj>
+        <lv_obj x="0" y="202" width="332" height="86" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <brasa__badge_icon left="14" top="22" side="42" glyph="wrench" tone="warning"/>
+          <lv_label x="67" y="17" width="216" height="25" text="$recovery" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="67" y="46" width="216" height="32" text="$recovery_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-12" variant="secondary" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__system_action:recovery"/>
+        </lv_obj>
+        <lv_obj x="344" y="202" width="332" height="86" style_pad_all="0" style_radius="14"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                scrollable="false" clickable="true">
+          <brasa__badge_icon left="14" top="22" side="42" glyph="view_grid" tone="muted"/>
+          <lv_label x="67" y="17" width="216" height="25" text="$native" style_text_font="#font_body"
+                    style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="67" y="46" width="216" height="32" text="$native_detail" style_text_font="#font_xs"
+                    style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+          <icon src="chevron_right" size="sm" align="right_mid" x="-12" variant="secondary" clickable="false"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__close"/>
+        </lv_obj>
+      </lv_obj>
+    </lv_obj>
+  </view>
+</component>

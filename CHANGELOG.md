@@ -11,6 +11,8 @@ the issue: it is closed by hand after the release.
 
 ## Unreleased
 
+- **Sistema no painel Brasa.** Consulte as versões instaladas, abra o diagnóstico e reinicie o painel ou entre em recuperação pelo menu Mais. As duas ações de reinício pedem confirmação.
+
 - **Wi-Fi receive buffers survive scans under memory pressure.** Keep the
   RTL8821CU's four USB receive buffers allocated instead of making a large
   atomic allocation after every received packet. A failed packet allocation

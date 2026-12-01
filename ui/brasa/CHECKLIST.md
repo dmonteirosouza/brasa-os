@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.3**.
+Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.4**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -99,7 +99,7 @@ impressora.
 - [ ] Conferir todas as rotas acessíveis no uso normal, incluindo voltar, fechar um diálogo, terminar uma impressão e reconectar ao Klipper. Cada rota deve permanecer no Brasa.
 - [ ] Substituir o atalho de volta aos menus originais depois que as funções necessárias estiverem acessíveis por rotas do Brasa.
 - [ ] Validar a espera desde uma partida a frio com o Klipper indisponível até a recuperação completa.
-- [ ] Manter um caminho próprio para recuperação, com instruções executáveis mesmo quando o painel principal não abre.
+- [x] Documentar a recuperação pelo Brasa e por SSH. Testar a restauração da interface anterior na AD5X 2.
 - [ ] Validar início a frio, reinício do painel, reinício do Klipper, troca de tema e retorno após desconexão. Conferir que a tela original não aparece por trás durante a operação normal.
 
 ## Revisão · 0.20.1 · Andamento e partida do painel
@@ -122,6 +122,15 @@ impressora.
 - [x] Revisar os ícones das telas Brasa. Conferir na AD5X 2 o bico e a adaptação térmica em **Ventoinhas**, os campos e o botão **Salvar** do IFS, o seletor e **Aplicar** em **Idioma**, e as ações do assistente inicial.
 - [x] Corrigir o contraste do mostrador de ventoinha no tema escuro e confirmar a leitura de 0% com a impressora parada.
 - [x] Conferir o backup da 0.20.2 no Mac e na AD5X 2. Comparar rede, calibração e preferências após concluir o assistente com os valores existentes.
+
+## Revisão · 0.20.4 · Sistema e recuperação
+
+- [x] Adicionar **Mais → Sistema** com versões, diagnóstico, reinício do painel e acesso à recuperação. Conferir no painel físico em português com tema escuro e em inglês com tema claro.
+- [x] Reiniciar o painel pelo novo botão e conferir a volta ao Brasa. Confirmar que o processo do Klipper continuou ativo.
+- [x] Abrir o diagnóstico e voltar a **Sistema**. Conferir a saída para **Menus da impressora** e o retorno pelo atalho Brasa. Restaurar o idioma e o tema de uso.
+- [x] Conferir a confirmação de recuperação no painel. Validar em simulação o bloqueio durante impressão e aquecimento, inclusive quando o estado muda após abrir a confirmação.
+- [x] Verificar o backup da 0.20.3 no Mac e na AD5X 2. Restaurar essa versão de fato, reinstalar a 0.20.4 e comparar rede, calibração e preferências.
+- [ ] Entrar no ambiente de recuperação a partir do novo menu e voltar pelo botão **Boot main OS** com acesso local à impressora.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 

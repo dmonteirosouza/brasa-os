@@ -208,12 +208,24 @@ On a configured printer, Brasa opens as the panel starts. The HelixScreen
 build patch `0112-brasa-home-before-first-refresh.patch` moves this handoff
 before the first refresh and keeps the native hardware setup wizard visible
 until it finishes. The plugin still uses its timed startup on existing builds.
-**More → Printer menus** opens the native menus. The Brasa tile returns to
+**More → System → Printer menus** opens the native menus. The Brasa tile returns to
 Brasa. If Klipper is unavailable, the home screen points to **Alerts**.
 
-If the 0.20.3 panel fails to open, connect to the printer through SSH while it is
-idle and restore its 0.20.2 interface snapshot. The restore script verifies the
+**More → System** shows the base firmware and kernel versions and opens
+Diagnostics directly. Restart panel reloads only the touchscreen. Recovery
+mode reboots to the installed recovery system. Use **Boot main OS** there to
+return. Both actions check for an idle printer before and after confirmation,
+and Moonraker checks the request again.
+
+If the 0.20.4 panel fails to open, connect to the printer through SSH while it is
+idle and restore its 0.20.3 interface snapshot. The restore script verifies the
 archive before it restarts the panel.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.20.4/restore-0.20.3.sh
+```
+
+To return from 0.20.3 to 0.20.2, use the preceding backup.
 
 ```sh
 sh /data/ad5x/backups/brasa-before-0.20.3/restore-0.20.2.sh
@@ -421,6 +433,7 @@ python3 ui/brasa/tests/test_file_tools.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_system.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_history.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_bed_mesh.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_maintenance.lua

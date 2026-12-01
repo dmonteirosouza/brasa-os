@@ -15,3 +15,13 @@ Você vai precisar de uma **Flashforge Adventurer 5X** e de um **pendrive vazio 
 5. **Retire o pendrive quando a tela pedir.** Depois, siga a configuração inicial na tela do Brasa.
 
 O ZIP será publicado depois de testar a instalação e a recuperação em uma AD5X e confirmar que ela abre diretamente na interface Brasa. [Checklist do MVP](../../ui/brasa/CHECKLIST.md#primeira-versão-pública)
+
+## Se o painel precisar de recuperação
+
+Com a impressora parada, abra **Mais → Sistema**. Use **Reiniciar painel**
+para recarregar a tela. Para entrar no sistema de recuperação, escolha
+**Modo de recuperação** e confirme. No menu de recuperação, **Boot main OS**
+volta para o Brasa.
+
+Se a tela do Brasa não abrir e a impressora ainda estiver acessível pela rede,
+o backup da interface pode ser recuperado por SSH. [Guia de recuperação para testes](../../ui/brasa/DEVELOPMENT.md)

@@ -14,8 +14,8 @@
     <prop name="preferences_detail" type="string" default=""/>
     <prop name="setup" type="string" default=""/>
     <prop name="setup_detail" type="string" default=""/>
-    <prop name="native" type="string" default=""/>
-    <prop name="native_detail" type="string" default=""/>
+    <prop name="system" type="string" default=""/>
+    <prop name="system_detail" type="string" default=""/>
   </api>
   <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
@@ -106,14 +106,14 @@
                 scrollable="false" clickable="true">
           <lv_obj x="14" y="15" width="44" height="44" style_pad_all="0" style_radius="11"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
-            <icon src="view_grid" size="sm" align="center" variant="secondary" clickable="false"/>
+            <icon src="settings_outline" size="sm" align="center" variant="secondary" clickable="false"/>
           </lv_obj>
           <icon src="chevron_right" size="sm" align="right_mid" x="-14" variant="secondary" clickable="false"/>
-          <lv_label x="70" y="19" width="221" height="25" text="$native" style_text_font="#font_body"
+          <lv_label x="70" y="19" width="221" height="25" text="$system" style_text_font="#font_body"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="70" y="48" width="219" height="36" text="$native_detail" style_text_font="#font_xs"
+          <lv_label x="70" y="48" width="219" height="36" text="$system_detail" style_text_font="#font_xs"
                     style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__close"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__system"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>

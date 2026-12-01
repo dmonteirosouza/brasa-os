@@ -34,12 +34,20 @@
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
             <lv_obj x="112" y="9" width="1" height="24" style_pad_all="0" style_radius="0"
                     style_bg_color="#border" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false"/>
-            <lv_obj x="0" width="111" height="42" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
-              <lv_label y="4" width="content" align="top_mid" bind_text="brasa__t_nozzle" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+            <lv_obj x="0" width="112" height="42" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
+              <lv_obj y="2" width="content" height="16" align="top_mid" style_pad_all="0" style_pad_gap="5"
+                      style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+                <icon src="nozzle_outline" size="xs" variant="secondary" clickable="false"/>
+                <lv_label width="content" bind_text="brasa__t_nozzle" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+              </lv_obj>
               <lv_label y="18" width="content" align="top_mid" bind_text="brasa__nozzle" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
             </lv_obj>
-            <lv_obj x="114" width="111" height="42" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
-              <lv_label y="4" width="content" align="top_mid" bind_text="brasa__t_bed" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+            <lv_obj x="113" width="112" height="42" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
+              <lv_obj y="2" width="content" height="16" align="top_mid" style_pad_all="0" style_pad_gap="5"
+                      style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+                <icon src="radiator" size="xs" variant="secondary" clickable="false"/>
+                <lv_label width="content" bind_text="brasa__t_bed" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+              </lv_obj>
               <lv_label y="18" width="content" align="top_mid" bind_text="brasa__bed" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
             </lv_obj>
           </lv_obj>
@@ -107,20 +115,29 @@
         </lv_obj>
         <lv_obj x="171" y="319" width="161" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <icon src="tune" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
-          <lv_label x="42" y="13" width="115" height="25" text="$tune" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="tune" size="xs" variant="secondary" clickable="false"/>
+            <lv_label width="content" text="$tune" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune"/>
         </lv_obj>
         <lv_obj x="342" y="319" width="161" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <icon src="lightbulb_outline" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
-          <lv_label x="42" y="13" width="115" height="25" text="$light" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="lightbulb_outline" size="xs" variant="secondary" clickable="false"/>
+            <lv_label width="content" text="$light" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__print_light"/>
         </lv_obj>
         <lv_obj x="513" y="319" width="163" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <icon src="stop" size="sm" x="12" align="left_mid" color="#danger" clickable="false"/>
-          <lv_label x="42" y="13" width="117" height="25" text="$cancel" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <icon src="stop" size="xs" color="#danger" clickable="false"/>
+            <lv_label width="content" text="$cancel" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
+          </lv_obj>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cancel"/>
           <bind_state_if_eq subject="brasa__printing" state="disabled" ref_value="0"/>
           <style selector="disabled" opa="145"/>

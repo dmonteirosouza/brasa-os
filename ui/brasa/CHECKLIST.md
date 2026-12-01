@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.20.1**.
+Atualizado em 2026-12-01. A versão instalada na AD5X 2 é a **0.20.2**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -109,6 +109,12 @@ impressora.
 - [x] Conferir o backup da 0.20.0 na impressora e no Mac, e comparar rede, preferências e calibração antes e depois da atualização.
 - [x] Preparar a integração nativa para montar o Brasa antes da primeira atualização da tela. Conferir a aplicação do patch sobre a versão do HelixScreen usada pelo firmware e simular o fim do assistente nativo, a abertura do Brasa e a saída deliberada para os menus de recuperação.
 - [ ] Compilar a mudança nativa para a AD5X, validar a primeira tela visível em partida a frio e confirmar que o assistente de configuração e a recuperação continuam acessíveis.
+
+## Revisão · 0.20.2 · Alinhamento de Andamento e Ajustes
+
+- [x] Centralizar os ícones e textos de **Ajustes**, **Luz** e **Cancelar**. Restaurar os ícones de **Bico** e **Mesa** com margens iguais e conferir o cartão de temperaturas na AD5X 2.
+- [x] Dar mais espaço ao texto do passo Z acima dos seletores. Conferir a seleção e a volta a **Andamento** no painel físico.
+- [x] Verificar o backup da 0.20.1 na impressora e no Mac. Comparar rede, calibração e preferências antes e depois da atualização.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 

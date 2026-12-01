@@ -204,9 +204,15 @@ until it finishes. The plugin still uses its timed startup on existing builds.
 **More → Printer menus** opens the native menus. The Brasa tile returns to
 Brasa. If Klipper is unavailable, the home screen points to **Alerts**.
 
-If the 0.20.1 panel fails to open, connect to the printer through SSH while it is
-idle and restore its 0.20.0 interface snapshot. The restore script verifies the
+If the 0.20.2 panel fails to open, connect to the printer through SSH while it is
+idle and restore its 0.20.1 interface snapshot. The restore script verifies the
 archive before it restarts the panel.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.20.2/restore-0.20.1.sh
+```
+
+To return from 0.20.1 to 0.20.0, use the preceding backup.
 
 ```sh
 sh /data/ad5x/backups/brasa-before-0.20.1/restore-0.20.0.sh

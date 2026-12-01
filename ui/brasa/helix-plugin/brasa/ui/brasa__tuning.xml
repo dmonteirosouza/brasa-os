@@ -61,32 +61,32 @@
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:flow:5"/>
           </lv_obj>
         </lv_obj>
-        <lv_obj x="0" y="147" width="332" height="135" style_pad_all="0" style_radius="13"
+        <lv_obj x="0" y="147" width="332" height="151" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
           <icon src="nozzle_outline" x="14" y="13" size="sm" variant="secondary" clickable="false"/>
           <lv_label x="44" y="14" width="268" height="25" text="$pa" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
-          <lv_obj x="14" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="14" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="-0.005" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:pa:-5"/>
           </lv_obj>
-          <lv_obj x="91" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="91" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="-0.001" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:pa:-1"/>
           </lv_obj>
-          <lv_obj x="168" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="168" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="+0.001" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:pa:1"/>
           </lv_obj>
-          <lv_obj x="245" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="245" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="+0.005" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:pa:5"/>
           </lv_obj>
         </lv_obj>
-        <lv_obj x="344" y="147" width="332" height="135" style_pad_all="0" style_radius="13"
+        <lv_obj x="344" y="147" width="332" height="151" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
           <icon src="layers" x="14" y="13" size="sm" variant="secondary" clickable="false"/>
           <lv_label x="44" y="14" width="268" height="25" text="$z" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
@@ -100,28 +100,28 @@
             <lv_label text="+" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:z:1"/>
           </lv_obj>
-          <lv_obj x="14" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="14" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="0.005" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:step:5"/>
           </lv_obj>
-          <lv_obj x="91" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="91" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="0.010" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:step:10"/>
           </lv_obj>
-          <lv_obj x="168" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="168" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="0.025" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:step:25"/>
           </lv_obj>
-          <lv_obj x="245" y="82" width="72" height="41" style_pad_all="0" style_radius="13"
+          <lv_obj x="245" y="98" width="72" height="41" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
             <lv_label text="0.050" align="center" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune_adjust:step:50"/>
           </lv_obj>
         </lv_obj>
-        <lv_obj x="0" y="302" width="227" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="0" y="318" width="227" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
           <icon src="refresh" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
           <lv_label x="42" y="13" width="181" height="25" text="$reset" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>

@@ -42,12 +42,21 @@ for view in ('screen','progress'):
   subjects=('brasa__nozzle','brasa__bed','brasa__fan_applied')
   cells=[e for e in root.iter('lv_obj') if any(label.get('bind_text') in subjects for label in e.findall('lv_label'))]
   assert len(cells)==3 and all(e.get('height')=='42' for e in cells)
-  assert all(not list(cell.iter('icon')) for cell in cells)
-  for cell, subject, heading in zip(cells,subjects,('brasa__t_nozzle','brasa__t_bed','$fan_title')):
-   caption, value = cell.findall('lv_label')
-   assert (caption.get('bind_text') or caption.get('text'))==heading
-   assert value.get('bind_text')==subject and value.get('y')=='18'
-   assert all(label.get('align')=='top_mid' and label.get('width')=='content' for label in (caption,value))
+  for cell, subject in zip(cells,subjects):
+   value=next(e for e in cell.findall('lv_label') if e.get('bind_text')==subject)
+   assert value.get('y')=='18' and value.get('align')=='top_mid' and value.get('width')=='content'
+  assert [(e.get('x'),e.get('width')) for e in cells[:2]]==[('0','112'),('113','112')]
+  for cell, icon, caption in zip(cells[:2],('nozzle_outline','radiator'),('brasa__t_nozzle','brasa__t_bed')):
+   group=cell.find('lv_obj')
+   assert group.get('align')=='top_mid' and group.get('style_pad_gap')=='5'
+   assert group.find('icon').get('src')==icon
+   assert group.find('lv_label').get('bind_text')==caption
+  assert cells[2].find("lv_label[@text='$fan_title']").get('align')=='top_mid'
+  for action, title in (('tune','$tune'),('print_light','$light'),('cancel','$cancel')):
+   button=next(e for e in root.iter('lv_obj') if e.find(f"event_cb[@user_data='brasa__{action}']") is not None)
+   group=button.find('lv_obj')
+   assert group.get('align')=='center' and group.get('style_flex_cross_place')=='center'
+   assert group.find('icon') is not None and group.find('lv_label').get('text')==title
 
 badge=E.parse(p/'ui/brasa__badge_icon.xml').find('./view/icon')
 assert badge.get('align')=='center'

@@ -133,6 +133,13 @@ impressora.
 - [x] Verificar o backup da 0.20.3 no Mac e na AD5X 2. Restaurar essa versão de fato, reinstalar a 0.20.4 e comparar rede, calibração e preferências.
 - [x] Entrar em recuperação por **Mais → Sistema** e voltar ao Brasa na AD5X 2. O registro confirmou a inicialização da tela de recuperação. Ao retornar, conferir rede, preferências, malha padrão e altura Z salva em 0,080 mm. A conexão do Mac ficou indisponível durante a recuperação.
 
+## Revisão · Identidade da partida
+
+- [x] Criar a tela de boot do Brasa com a chama centralizada. Gerar a variante de recuperação com a identificação em PT e EN.
+- [x] Conferir o JPEG e a escrita no framebuffer simulado em 16 e 32 bits. Conferir a variante de recuperação em 32 bits.
+- [x] Atualizar o visual do instalador e da recuperação. Compilar a tela de recuperação para a AD5X e verificar a execução do binário emulado e os checksums dos pacotes v0.20.4-test.2.
+- [ ] Conferir na AD5X 2 a transição da nova arte de boot para a Inicial do Brasa e a tela de recuperação.
+
 ## Planejamento · 0.21.0 · Validação física do MVP
 
 - [ ] Medir na AD5X 2 o tempo desde a inserção até o início da pré-carga e até o filamento parar. Registrar o comportamento de carga, ejeção e troca com os materiais que usam o IFS na prática.

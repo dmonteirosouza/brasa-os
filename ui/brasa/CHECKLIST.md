@@ -191,7 +191,15 @@ impressora.
 - [x] Distinguir na Central de Avisos a carga que não chegou ao cabeçote, o recolhimento que deixou filamento no cabeçote, a falta de filamento e a perda de comunicação com o IFS. Mostrar etapa, slot quando conhecido e orientação em PT e EN.
 - [x] Testar as classificações com falhas simuladas na Central de Avisos e no histórico. Manter o aviso genérico quando um tempo limite sozinho não identifica a causa.
 - [x] Conferir o histórico e as leituras dos quatro slots e do sensor do cabeçote no painel físico, com a AD5X 2 parada. Preservar rede e calibração, verificar o backup da interface 0.21.1 na impressora e no Mac e confirmar que Klipper e Moonraker continuaram ativos durante a instalação.
-- [ ] Conferir carga, troca, ejeção e pausa em operação após a atualização.
+- [x] Validar troca de PLA entre slots pelo painel da AD5X 2, com a máquina parada. O sensor do cabeçote passou de presente para ausente no recolhimento e voltou a detectar filamento na carga do novo slot. A purga terminou e o alvo do bico voltou a zero.
+- [x] Conferir o recolhimento e o término da rotina Ejetar pelo painel. Na AD5X 2, o sensor do cabeçote ficou livre, e o IFS ainda indicava filamento na entrada do slot ao terminar o movimento.
+- [x] Retirar a ponta após ejetar e conferir **Vazio** no painel. Solicitar carga do slot vazio e verificar que o firmware recusou antes de aquecer ou mover. Conferir a ocorrência no histórico do Brasa com o slot correto.
+- [x] Conferir em simulação que o aviso ativo de perda de comunicação desaparece quando o IFS volta, preservando o histórico.
+- [x] Conferir reinserção, pré-carga e carga a partir do cabeçote vazio. A AD5X 2 voltou a reconhecer os quatro slots, terminou com PLA do slot 1 no cabeçote e desligou os aquecedores.
+- [x] Reprocessar as leituras das operações normais na Central de Avisos. Conferir que as transições esperadas de presença durante recolhimento e carga não geram aviso ativo.
+- [ ] Avisar no painel, em PT e EN, quando o slot selecionado estiver vazio antes de abrir a confirmação de carga.
+- [ ] Mostrar na tela IFS a etapa e o slot em operação. Distinguir no painel o tempo de aquecimento, avanço, recolhimento e purga.
+- [ ] Conferir pausa e retomada em impressão após a atualização.
 - [ ] Validar em bancada as falhas de carga e recolhimento e a falta de filamento. Conferir o registro da ocorrência no histórico e o desaparecimento do aviso ativo depois da recuperação.
 - [ ] Validar o retorno da comunicação com o IFS e distinguir troca normal, parada solicitada e falha do alimentador.
 - [ ] Avaliar avisos antecipados por tempo de carga por slot e avisos para aquecimento fora do esperado. Medir falsos alarmes antes de acrescentar ações automáticas.

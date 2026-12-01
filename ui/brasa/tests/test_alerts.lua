@@ -131,6 +131,10 @@ close()
 handlers.alerts_diagnostics()
 assert(last().attrs.ifs_value=='IFS sem comunicação')
 close()
+status.ifs={connected=true,loaded_channels={1,2,3,4}}
+handlers.alerts_refresh()
+assert(has('Em tempo real · 0 ativos') and not has('IFS sem comunicação'))
+assert(has('Filamento não chegou ao cabeçote'),'Recovery must preserve historical alerts')
 status.ifs={connected=true,error='load channel 2 timed out (state 7, stall 0)',error_channel=2}
 handlers.alerts_refresh()
 handlers.alerts_item('1')

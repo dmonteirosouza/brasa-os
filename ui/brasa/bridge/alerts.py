@@ -24,6 +24,16 @@ FAULTS = {
     'mcu': 'mcu', 'temperature': 'heater',
 }
 
+# Interpret messages the IFS emits after reading its sensors. A timeout or a
+# stall on its own does not establish where the strand stopped.
+IFS_REASONS = {
+    'filament did not reach the toolhead': 'ifs_load',
+    'filament still in the toolhead': 'ifs_retract',
+    'ifs not connected': 'ifs_offline',
+    'ifs link lost': 'ifs_offline',
+    'ifs not available on': 'ifs_offline',
+}
+
 
 def event_code(kind, category, text, detail):
     if kind == 'job_end':
@@ -64,8 +74,17 @@ def normalize(entry):
         native_id = 0
     result = {'id': f'{int(stamp * 1000)}:{native_id}:{code}',
               'time': int(stamp), 'code': code}
-    if code == 'ifs':
-        slot = re.search(r'\b(?:slot|channel) ([1-4])\b', text)
+    if code in ('ifs', 'runout'):
+        primary = text.partition(' (reset failed:')[0]
+        if code == 'ifs':
+            for message, reason in IFS_REASONS.items():
+                if message in primary:
+                    result['code'] = reason
+                    break
+            if ('no filament at the toolhead after' in primary
+                    and 'no head_sensor' not in primary):
+                result['code'] = 'ifs_load'
+        slot = re.search(r'\b(?:slot|channel) ([1-4])\b', primary)
         if slot:
             result['slot'] = int(slot.group(1))
     elif code == 'heater':

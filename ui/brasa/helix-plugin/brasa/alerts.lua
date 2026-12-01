@@ -2,6 +2,7 @@
 local model=require('model')
 local colors={
  offline='warning', klipper='danger', mcu='danger', ifs='warning', runout='warning',
+ ifs_load='warning', ifs_retract='warning', ifs_offline='warning',
  pause='warning', heater='danger', homing='danger', motion='danger', filament='warning',
  command='danger', job_error='danger', interrupted='warning', reconnected='success',
  finished='success', restart='secondary', cancelled='text_muted', event='secondary',
@@ -9,9 +10,24 @@ local colors={
 local rows_per_page=4
 local row_start,row_height=30,62
 local seen_limit=64
+local ifs_phases={ifs_load='alerts_ifs_loading',ifs_retract='alerts_ifs_retracting'}
 
 local function slot_number(slot)
  return type(slot)=='number' and slot%1==0 and slot>=1 and slot<=4 and slot or nil
+end
+
+-- Match the specific observations recognized by the history bridge in alerts.py.
+local function ifs_reason(message)
+ local text=message:lower()
+ if text:find('runout',1,true) or text:find('run out',1,true) or text:find('filament ran out',1,true) then
+  return 'runout'
+ end
+ if text:find('filament did not reach the toolhead',1,true)
+  or text:find('no filament at the toolhead after',1,true) and not text:find('no head_sensor',1,true) then
+  return 'ifs_load'
+ end
+ if text:find('filament still in the toolhead',1,true) then return 'ifs_retract' end
+ return 'ifs'
 end
 
 local function findings(connected, klippy, snapshot)
@@ -23,10 +39,9 @@ local function findings(connected, klippy, snapshot)
   result[#result+1]={code=code,active=true,slot=slot_number(slot)}
  end
  local ifs=snapshot.ifs or {}
- if ifs.connected==false or type(ifs.error)=='string' and ifs.error~='' then
-  local err=type(ifs.error)=='string' and ifs.error:lower() or ''
-  local runout=err:find('runout',1,true) or err:find('run out',1,true)
-  add(runout and 'runout' or 'ifs',ifs.error_channel)
+ if ifs.connected==false then add('ifs_offline')
+ elseif type(ifs.error)=='string' and ifs.error~='' then
+  add(ifs_reason(ifs.error),ifs.error_channel)
  end
  local print_state=(snapshot.print_stats or {}).state
  if print_state=='paused' then add('pause')
@@ -67,6 +82,13 @@ return function(T,snapshot,network)
    if not saved then seen_dirty=true end
   end
  end
+ local function context(item)
+  local text=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
+  if item.slot then text=text..'  ·  '..T('alerts_slot',item.slot) end
+  local phase=ifs_phases[item.code]
+  if phase then text=text..'  ·  '..T(phase) end
+  return text
+ end
  local function draw()
   if not view then return end
   local live=findings(connected(),helix.printer.get('klippy_state'),snapshot())
@@ -86,9 +108,8 @@ return function(T,snapshot,network)
     canvas:rect(0,y,676,55,{fill='card_bg',border='border',border_width=1,radius=12})
     canvas:circle(20,y+18,4,{fill=color})
     canvas:text(33,y+7,model.title_lines(T('alert_'..item.code),402,1,'small'),{font='small'})
-    local subtitle=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
-    if item.slot then subtitle=subtitle..'  ·  '..T('alerts_slot',item.slot) end
-    canvas:text(33,y+31,subtitle,{font='xs',color='text_muted'})
+    local subtitle=context(item)
+    canvas:text(33,y+31,model.title_lines(subtitle,453,1,'xs'),{font='xs',color='text_muted'})
     local state=item.active and 'alerts_active' or (seen[item.id] and 'alerts_read' or 'alerts_new')
     canvas:text(509,y+16,T(state),{font='small',color=item.active and color or 'secondary'})
     canvas:line(648,y+21,654,y+27,{width=2,color='secondary'})
@@ -162,11 +183,10 @@ return function(T,snapshot,network)
   local item=entries[(page-1)*rows_per_page+row]
   if not item then return end
   if item.id and not seen[item.id] then add_seen(item.id);seen_dirty=true;draw() end
-  local context=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
-  if item.slot then context=context..'  ·  '..T('alerts_slot',item.slot) end
-  if item.component=='nozzle' or item.component=='bed' then context=context..'  ·  '..T(item.component) end
+  local description=context(item)
+  if item.component=='nozzle' or item.component=='bed' then description=description..'  ·  '..T(item.component) end
   detail=helix.ui.overlay('brasa__alert_detail',{
-   title=T('alerts_details'),event=T('alert_'..item.code),context=context,
+   title=T('alerts_details'),event=T('alert_'..item.code),context=description,
    state=T(item.active and 'alerts_active' or 'alerts_read'),guide_label=T('alerts_guidance'),
    guide=T('alert_'..item.code..'_guide'),diagnosis=T('alerts_diagnostics'),
    on_close=function()detail=nil end,
@@ -198,7 +218,7 @@ return function(T,snapshot,network)
   if ifs.connected==true then
    ifs_state=ifs.busy and T('alerts_busy') or (type(ifs.loaded_channels)=='table' and
     T('alerts_ifs_slots',#ifs.loaded_channels) or T('alert_connected'))
-  elseif ifs.connected==false then ifs_state=T('disconnected') end
+  elseif ifs.connected==false then ifs_state=T('alert_ifs_offline') end
   local sensor_key='alerts_no_reading'
   if sensor.enabled==false then sensor_key='alerts_sensor_disabled'
   elseif sensor.enabled==true and type(sensor.filament_detected)=='boolean' then

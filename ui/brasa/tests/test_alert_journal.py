@@ -31,6 +31,28 @@ class AlertJournalTests(unittest.TestCase):
         self.assertEqual(set(record), {'id', 'time', 'code'})
         self.assertEqual(record['code'], 'command')
 
+    def test_distinguishes_ifs_sensor_and_link_failures(self):
+        cases = (
+            ('IFS: load channel 2: filament did not reach the toolhead', 'ifs_load', 2),
+            ('IFS: load channel 2: no filament at the toolhead after 700 mm', 'ifs_load', 2),
+            ('IFS: unload channel 4: filament still in the toolhead', 'ifs_retract', 4),
+            ('IFS: IFS link lost', 'ifs_offline', None),
+            ('IFS: slot 3: filament ran out', 'runout', 3),
+            ('IFS: load channel 1 timed out (state 7, stall 0)', 'ifs', 1),
+            ('IFS: load channel 1: no filament at the toolhead after 700 mm '
+             '(length limit; no head_sensor to stop it)', 'ifs', 1),
+            ('IFS: load channel 2: filament did not reach the toolhead '
+             '(reset failed: IFS not connected)', 'ifs_load', 2),
+            ('IFS: load channel 1 stopped by IFS_STOP', 'ifs', 1),
+        )
+        for message, code, slot in cases:
+            with self.subTest(code=code, slot=slot, message=message):
+                alert = normalize(self.event('gcode_error', text=message))
+                self.assertEqual((alert['code'], alert.get('slot')), (code, slot))
+                self.assertNotIn('text', alert)
+                if code.startswith('ifs_'):
+                    self.assertTrue(alert['id'].endswith(':ifs'))
+
     def test_missing_empty_invalid_and_bounded_journal(self):
         with TemporaryDirectory() as directory:
             journal = Path(directory) / 'event_journal.json'

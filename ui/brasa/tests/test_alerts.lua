@@ -41,10 +41,11 @@ helix.printer.get=function(key)
  if key=='connected' then return online elseif key=='klippy_state' then return klippy end
 end
 local query_count=0
+local diagnosed_ifs={connected=true,loaded_channels={1,3}}
 helix.moonraker.query=function(objects)
  query_count=query_count+1
  assert(objects['filament_switch_sensor toolhead'])
- return {result={status={ifs={connected=true,loaded_channels={1,3}},
+ return {result={status={ifs=diagnosed_ifs,
   extruder={temperature=31.5},heater_bed={temperature=30},
   ['filament_switch_sensor toolhead']={enabled=true,filament_detected=false}}}}
 end
@@ -104,6 +105,38 @@ assert(has('Klipper stopped') and has('Live · 1 active'))
 close()
 klippy='ready';historical={};status={};handlers.alerts()
 assert(has('No alerts have been recorded.'))
+status.ifs={connected=true,error='load channel 2: filament did not reach the toolhead',error_channel=2}
+handlers.alerts_refresh()
+handlers.alerts_item('1')
+assert(last().attrs.event=='Filament did not reach the toolhead')
+assert(last().attrs.context:find('Slot 2',1,true) and last().attrs.context:find('Loading',1,true))
+close()
+locale=require('locales.pt')
+status.ifs={connected=true,error='unload channel 4: filament still in the toolhead',error_channel=4}
+historical={{id='ifs-load',time=1760000000,code='ifs_load',slot=2}}
+handlers.alerts_refresh()
+handlers.alerts_item('1')
+assert(last().attrs.event=='Filamento ficou no cabeçote')
+assert(last().attrs.context:find('Slot 4',1,true) and last().attrs.context:find('Recolhimento',1,true))
+close()
+handlers.alerts_item('2')
+assert(last().attrs.event=='Filamento não chegou ao cabeçote' and last().attrs.state=='Lido')
+close()
+status.ifs={connected=false,error='unload channel 4: filament still in the toolhead',error_channel=4}
+diagnosed_ifs={connected=false}
+handlers.alerts_refresh()
+handlers.alerts_item('1')
+assert(last().attrs.event=='IFS sem comunicação' and not last().attrs.context:find('Slot',1,true))
+close()
+handlers.alerts_diagnostics()
+assert(last().attrs.ifs_value=='IFS sem comunicação')
+close()
+status.ifs={connected=true,error='load channel 2 timed out (state 7, stall 0)',error_channel=2}
+handlers.alerts_refresh()
+handlers.alerts_item('1')
+assert(last().attrs.event=='Problema no IFS')
+close()
+status={};historical={};locale=require('locales.en')
 close()
 journal_available=false
 require('alerts')(T,function()return status end,function()return 'Test Wi-Fi','192.0.2.1' end)

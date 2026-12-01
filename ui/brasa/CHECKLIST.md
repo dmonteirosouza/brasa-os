@@ -185,6 +185,18 @@ impressora.
 - [x] Conferir o SHA-256 do backup da interface 0.21.0 na AD5X 2 e no Mac.
 - [ ] Habilitar português no diálogo nativo de falhas da próxima imagem candidata. Validar a partida em PT e EN e preservar a mensagem da placa e as ações nativas de recuperação.
 
+## 0.21.2 · Diagnóstico de alimentação do IFS
+
+- [x] Inventariar na AD5X 2 os sinais disponíveis sem câmera. O IFS informa slot, operação, etapa, falha e comunicação. O sensor do cabeçote informa presença do filamento.
+- [x] Distinguir na Central de Avisos a carga que não chegou ao cabeçote, o recolhimento que deixou filamento no cabeçote, a falta de filamento e a perda de comunicação com o IFS. Mostrar etapa, slot quando conhecido e orientação em PT e EN.
+- [x] Testar as classificações com falhas simuladas na Central de Avisos e no histórico. Manter o aviso genérico quando um tempo limite sozinho não identifica a causa.
+- [x] Conferir o histórico e as leituras dos quatro slots e do sensor do cabeçote no painel físico, com a AD5X 2 parada. Preservar rede e calibração, verificar o backup da interface 0.21.1 na impressora e no Mac e confirmar que Klipper e Moonraker continuaram ativos durante a instalação.
+- [ ] Conferir carga, troca, ejeção e pausa em operação após a atualização.
+- [ ] Validar em bancada as falhas de carga e recolhimento e a falta de filamento. Conferir o registro da ocorrência no histórico e o desaparecimento do aviso ativo depois da recuperação.
+- [ ] Validar o retorno da comunicação com o IFS e distinguir troca normal, parada solicitada e falha do alimentador.
+- [ ] Avaliar avisos antecipados por tempo de carga por slot e avisos para aquecimento fora do esperado. Medir falsos alarmes antes de acrescentar ações automáticas.
+- [ ] Avaliar um encoder para detectar filamento presente que deixou de avançar enquanto o extrusor é comandado.
+
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 
 A instalação física por pendrive fica para o fim do desenvolvimento, depois da matriz de impressão e da revisão do painel, antes da primeira versão pública.

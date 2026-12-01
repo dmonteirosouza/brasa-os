@@ -265,6 +265,18 @@ then sends the emergency command directly to Moonraker. Brasa shows firmware
 fault and connection states in Portuguese and English. The installed base
 image still supplies an English fault dialog with its own recovery actions.
 
+The Alerts panel distinguishes filament that failed to reach the toolhead,
+filament that remained during retraction, runout, and loss of IFS communication.
+It reports the affected slot when the driver identifies it. Unclassified IFS
+failures keep the generic guidance. The panel uses existing Klipper readings
+and journal events. The toolhead sensor reports filament presence.
+
+While the printer is idle, use the verified interface backup to restore 0.21.1.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.21.2/restore-0.21.1.sh
+```
+
 To restore the 0.21.0 panel from 0.21.1, use the verified interface backup while
 the printer is idle.
 

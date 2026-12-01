@@ -41,11 +41,14 @@ for view in ('screen','progress'):
   assert time.get('y')==layers.get('y') and int(time.get('x'))+int(time.get('width'))<int(layers.get('x'))
   subjects=('brasa__nozzle','brasa__bed','brasa__fan_applied')
   cells=[e for e in root.iter('lv_obj') if any(label.get('bind_text') in subjects for label in e.findall('lv_label'))]
-  assert [e.find('lv_label').get('bind_text') for e in cells]==list(subjects)
-  assert {e.get('y') for e in cells}=={'216'} and {e.get('width') for e in cells}=={'117'}
-  assert all(e.get('style_flex_main_place')==e.get('style_flex_cross_place')=='center' for e in cells)
-  assert all(e.find('icon') is not None and e.find('lv_label').get('width')=='content' for e in cells)
-  assert all(int(a.get('x'))+int(a.get('width'))==int(b.get('x')) for a,b in zip(cells,cells[1:]))
+  assert len(cells)==3 and all(e.get('height')=='42' for e in cells)
+  assert all(not list(cell.iter('icon')) for cell in cells)
+  for cell, subject, heading in zip(cells,subjects,('brasa__t_nozzle','brasa__t_bed','$fan_title')):
+   caption, value = cell.findall('lv_label')
+   assert (caption.get('bind_text') or caption.get('text'))==heading
+   assert value.get('bind_text')==subject and value.get('y')=='18'
+   assert all(label.get('align')=='top_mid' and label.get('width')=='content' for label in (caption,value))
+
 badge=E.parse(p/'ui/brasa__badge_icon.xml').find('./view/icon')
 assert badge.get('align')=='center'
 motion=E.parse(p/'ui/brasa__motion.xml')

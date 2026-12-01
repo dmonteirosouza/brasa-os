@@ -138,7 +138,8 @@ return function(T,guard,read_status,command,brasa_open,open_home)
   if status_view then return end
   draw_metrics()
   status_view=helix.ui.overlay('brasa__progress',{
-   title=T('preparation'),phase_label=T('print_phases'),tune=T('tune_title'),light=T('print_light'),
+   title=T('preparation'),phase_label=T('print_phases'),fan_title=T('print_part_fan'),
+   tune=T('tune_title'),light=T('print_light'),
    cancel=T('cancel'),on_close=function() status_view=nil;return_home() end,
   })
  end

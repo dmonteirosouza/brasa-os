@@ -197,14 +197,22 @@ from **More → Getting started**. The panel saves the active step in
 **Finish** on Wi-Fi keeps the current connection. **View networks** opens the
 existing Brasa Wi-Fi screen.
 
-On a configured printer, Brasa opens as the panel starts. To reach the printer
-menus during the transition, use **More → Printer menus**. The Brasa tile
-returns to the Brasa home screen. If Klipper is unavailable, the home screen
-points to **Alerts** for connection details.
+On a configured printer, Brasa opens as the panel starts. The HelixScreen
+build patch `0112-brasa-home-before-first-refresh.patch` moves this handoff
+before the first refresh and keeps the native hardware setup wizard visible
+until it finishes. The plugin still uses its timed startup on existing builds.
+**More → Printer menus** opens the native menus. The Brasa tile returns to
+Brasa. If Klipper is unavailable, the home screen points to **Alerts**.
 
-If the 0.20 panel fails to open, connect to the printer through SSH while it is
-idle and restore its 0.19.1 interface snapshot. The restore script verifies the
+If the 0.20.1 panel fails to open, connect to the printer through SSH while it is
+idle and restore its 0.20.0 interface snapshot. The restore script verifies the
 archive before it restarts the panel.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.20.1/restore-0.20.0.sh
+```
+
+To return from 0.20.0 to 0.19.1, use the preceding backup.
 
 ```sh
 sh /data/ad5x/backups/brasa-before-0.20/restore-0.19.1.sh

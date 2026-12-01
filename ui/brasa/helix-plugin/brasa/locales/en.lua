@@ -306,6 +306,7 @@ return {
   ["edit"] = "Edit",
   ["adjust"] = "Adjust",
   ["applied"] = "Applied",
+  print_part_fan = "Part fan",
   ["part_fan"] = "Part fan",
   ["electronics"] = "Electronics",
   ["protected"] = "Automatic · protected",

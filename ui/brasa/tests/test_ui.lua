@@ -5,7 +5,7 @@ local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
 local connected,klippy=false,'ready'
 local settings={language='pt',setup_step='done'};local change_handlers={}
 local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
-local deliver,dialog,dialog_closing,edit,last_overlay
+local deliver,dialog,dialog_closing,edit,last_overlay,last_handle
 helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
 local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
@@ -18,11 +18,12 @@ helix.ui.toast=function()end
 helix.ui.overlay=function(component,attrs)
  last_overlay={component,attrs}
  local open=true
- return {is_open=function()return open end,close=function()
+ last_handle={is_open=function()return open end,close=function()
   if not open then return end
   open=false
   if attrs and attrs.on_close then attrs.on_close() end
  end}
+ return last_handle
 end
 helix.ui.dialog=function(component,attrs)
  assert(component=='brasa__confirmation' and not dialog)
@@ -71,9 +72,16 @@ local function run_startup_timer(delay)
 end
 run_startup_timer(150)
 assert(last_overlay[1]=='brasa__screen','Home must open while waiting for Klipper')
+last_handle:close()
+last_overlay=nil
+handlers.boot('wizard')
+run_startup_timer(4000)
+assert(last_overlay==nil,'Startup must leave the native wizard in front')
+handlers.boot('ready')
+assert(last_overlay[1]=='brasa__screen','The host must be able to show Brasa before the first refresh')
 handlers.close()
 last_overlay=nil
-run_startup_timer(4000)
+handlers.boot('ready')
 assert(last_overlay==nil,'Startup must respect a deliberate return to native menus')
 handlers.open()
 assert(last_overlay[1]=='brasa__screen','Brasa must remain accessible from native menus')

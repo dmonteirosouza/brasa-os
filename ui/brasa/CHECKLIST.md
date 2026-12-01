@@ -1,6 +1,6 @@
 # Brasa OS — checklist de implementação e validação
 
-Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.20.0**.
+Atualizado em 2026-11-30. A versão instalada na AD5X 2 é a **0.20.1**.
 
 `[ ]` indica trabalho pendente. `[x]` indica que o resultado descrito foi
 conferido. Uma função validada em simulação mantém seu teste físico em um
@@ -96,12 +96,19 @@ impressora.
 - [x] Diferenciar a espera inicial de uma conexão indisponível e apontar para **Avisos** em PT e EN. Conferir a transição e o retorno da conexão em simulação.
 - [x] Conferir no painel da AD5X 2 o retorno de **Andamento** à tela **Inicial**, a abertura de **Avisos** e o acesso temporário a **Menus da impressora**, com retorno pelo atalho Brasa.
 - [x] Verificar o backup da 0.19.1 na impressora e no Mac. Conferir que a atualização do painel preserva a rede, a calibração e as preferências.
-- [ ] Integrar o Brasa à primeira tela renderizada e validar o primeiro início após a configuração inicial. Na AD5X 2 já configurada, a tela original ainda aparece brevemente na partida do painel.
 - [ ] Conferir todas as rotas acessíveis no uso normal, incluindo voltar, fechar um diálogo, terminar uma impressão e reconectar ao Klipper. Cada rota deve permanecer no Brasa.
 - [ ] Substituir o atalho de volta aos menus originais depois que as funções necessárias estiverem acessíveis por rotas do Brasa.
-- [ ] Validar a tela de espera e a orientação em uma desconexão real, desde a partida até o retorno do Klipper.
+- [ ] Validar a espera desde uma partida a frio com o Klipper indisponível até a recuperação completa.
 - [ ] Manter um caminho próprio para recuperação, com instruções executáveis mesmo quando o painel principal não abre.
 - [ ] Validar início a frio, reinício do painel, reinício do Klipper, troca de tema e retorno após desconexão. Conferir que a tela original não aparece por trás durante a operação normal.
+
+## Revisão · 0.20.1 · Andamento e partida do painel
+
+- [x] Agrupar as temperaturas em um cartão e dar à ventoinha uma leitura separada. Conferir no painel de 800 × 480 os três rótulos, os valores centralizados e o fluxo de **Ajustes → Andamento** com uma impressão concluída.
+- [x] Reiniciar apenas o Moonraker com a AD5X 2 parada. Conferir que Andamento permanece aberto, mostra a orientação para **Avisos** quando perde a conexão e recupera temperatura, camada, miniatura e IFS. O processo do Klipper continuou ativo.
+- [x] Conferir o backup da 0.20.0 na impressora e no Mac, e comparar rede, preferências e calibração antes e depois da atualização.
+- [x] Preparar a integração nativa para montar o Brasa antes da primeira atualização da tela. Conferir a aplicação do patch sobre a versão do HelixScreen usada pelo firmware e simular o fim do assistente nativo, a abertura do Brasa e a saída deliberada para os menus de recuperação.
+- [ ] Compilar a mudança nativa para a AD5X, validar a primeira tela visível em partida a frio e confirmar que o assistente de configuração e a recuperação continuam acessíveis.
 
 ## Planejamento · 0.21.0 · Validação física do MVP
 

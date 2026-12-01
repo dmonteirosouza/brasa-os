@@ -540,20 +540,30 @@ helix.printer.watch('klippy_state',function()render()end)
 helix.printer.watch('progress',function()render()end)
 helix.timer.every(10000,network)
 helix.timer.after(1000,function()network();refresh()end)
--- On a configured printer, enter Brasa as soon as the plugin's UI is available.
--- Keep the later handoff for enrollment or when native startup closes an early overlay.
-if helix.settings.get('setup_step')=='done' then
- helix.timer.after(150,function()if not native_menus_requested then open() end end)
-end
-helix.timer.after(4000,function()
+local host_boot_managed=false
+local function open_at_startup()
  if native_menus_requested then return end
  open()
- local state=(status.ad5x_setup or {}).state
- if not busy() and state~='running' and state~='waiting_user' then
-  helix.timer.after(150,function()
-   if not native_menus_requested and surface and surface:is_open() then resume_setup() end
-  end)
- end
+ helix.timer.after(150,function()
+  local state=(status.ad5x_setup or {}).state
+  if not native_menus_requested and surface and surface:is_open()
+      and not busy() and state~='running' and state~='waiting_user' then
+   resume_setup()
+  end
+ end)
+end
+helix.ui.on('boot',function(state)
+ host_boot_managed=true
+ if state=='ready' then open_at_startup() end
+end)
+-- Keep the timed handoff on older builds of the panel that do not send the boot event.
+if helix.settings.get('setup_step')=='done' then
+ helix.timer.after(150,function()
+  if not host_boot_managed and not native_menus_requested then open() end
+ end)
+end
+helix.timer.after(4000,function()
+ if not host_boot_managed then open_at_startup() end
 end)
 helix.timer.after(8000,function()
  if startup_waiting then

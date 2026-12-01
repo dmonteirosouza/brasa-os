@@ -306,6 +306,7 @@ return {
   ["edit"] = "Editar",
   ["adjust"] = "Ajustar",
   ["applied"] = "Aplicado",
+  print_part_fan = "Ventoinha",
   ["part_fan"] = "Ventoinha da peça",
   ["electronics"] = "Placa eletrônica",
   ["protected"] = "Automática · protegida",

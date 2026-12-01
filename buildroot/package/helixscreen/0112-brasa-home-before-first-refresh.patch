@@ -1,0 +1,87 @@
+diff --git a/include/printer_session.h b/include/printer_session.h
+index d3df0ca..34cc540 100644
+--- a/include/printer_session.h
++++ b/include/printer_session.h
+@@ -112,6 +112,8 @@ class PrinterSession {
+ #if HELIX_HAS_PLUGINS
+     /// Rebuilds the plugin host, watcher and sync driver against the active printer.
+     void init_plugins();
++    /// Hands startup to Brasa. True when it has requested an overlay for the first frame.
++    bool start_brasa(bool wizard_active);
+ #endif
+
+     /// Tears down the current printer scope for a switch.
+diff --git a/src/application/application.cpp b/src/application/application.cpp
+index dcab851..77dc699 100644
+--- a/src/application/application.cpp
++++ b/src/application/application.cpp
+@@ -838,6 +838,9 @@ int Application::run(int argc, char** argv) {
+             // build could see ams_slot_count from Moonraker discovery. Finalize
+             // now that the wizard (and thus the initial connect) is done.
+             get_global_home_panel().finalize_setup();
++#if HELIX_HAS_PLUGINS
++            m_session.start_brasa(false);
++#endif
+         });
+
+         // Cancel callback registered by add_printer_via_wizard() when recovery state exists.
+@@ -1071,6 +1074,13 @@ int Application::run(int argc, char** argv) {
+         // Phases 14d and 15
+         init_monitoring_services();
+
++#if HELIX_HAS_PLUGINS
++        // Run the plugin's queued navigation before drawing the first frame.
++        // With no Brasa plugin (or a failed load), the native home still renders.
++        if (m_session.start_brasa(m_wizard_active))
++            helix::ui::UpdateQueue::instance().drain_until_empty();
++#endif
++
+         // Phase 16b: Force full screen refresh
+         // On framebuffer displays with PARTIAL render mode, some widgets may not paint
+         // on the first frame. Schedule a deferred refresh after the first few frames
+diff --git a/src/application/printer_session.cpp b/src/application/printer_session.cpp
+index b9146ee..4afa67d 100644
+--- a/src/application/printer_session.cpp
++++ b/src/application/printer_session.cpp
+@@ -365,6 +365,13 @@ void PrinterSession::init_plugins() {
+     update_plugins_row_visibility();
+ }
+
++bool PrinterSession::start_brasa(bool wizard_active) {
++    if (!m_plugin_host || !m_plugin_host->runtime("brasa"))
++        return false;
++    m_plugin_host->dispatch_event(wizard_active ? "brasa__boot:wizard" : "brasa__boot:ready");
++    return !wizard_active && m_plugin_host->overlays().open_count("brasa") > 0;
++}
++
+ void PrinterSession::on_plugin_sync(const helix::plugin::SyncResult& result) {
+     std::vector<std::string> fresh;
+     for (const auto& id : result.changed) {
+diff --git a/src/ui/ui_nav_transitions.cpp b/src/ui/ui_nav_transitions.cpp
+index eaabcf1..0300a0e 100644
+--- a/src/ui/ui_nav_transitions.cpp
++++ b/src/ui/ui_nav_transitions.cpp
+@@ -13,6 +13,8 @@
+
+ #include <spdlog/spdlog.h>
+
++#include <string_view>
++
+ namespace helix::nav {
+
+ lv_obj_t* make_loading_scrim() {
+@@ -94,9 +96,11 @@ static int32_t overlay_slide_offset(lv_obj_t* panel, int32_t fallback) {
+ void NavigationManager::overlay_animate_slide_in(lv_obj_t* panel) {
+     const int32_t offset = overlay_slide_offset(panel, kOverlaySlideOffset);
+
+-    // Final state when animations are off, or on a tier where a near-full-screen
+-    // slide plus fade costs more than the frame budget
+-    if (!DisplaySettingsManager::instance().get_animations_enabled() ||
++    const char* name = lv_obj_get_name(panel);
++    const bool brasa_home = name && std::string_view(name) == "brasa__screen";
++
++    // The full-screen Brasa home must cover the native home on its first frame.
++    if (brasa_home || !DisplaySettingsManager::instance().get_animations_enabled() ||
+         !helix::ui::full_style_effects_active()) {
+         lv_obj_set_style_translate_x(panel, 0, LV_PART_MAIN);
+         lv_obj_set_style_opa(panel, LV_OPA_COVER, LV_PART_MAIN);

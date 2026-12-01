@@ -210,7 +210,9 @@ impressora.
 - [x] Simular o slot vazio, a perda de leitura e a retirada durante a confirmação. Reproduzir os dados da troca e ejeção anteriores em PT e EN e conferir o bloqueio dos controles durante a operação.
 - [x] Instalar a interface na AD5X 2, conferir o cabeçalho físico com os quatro slots reconhecidos, abrir e cancelar a confirmação de carga de um slot com filamento e verificar o backup da 0.21.2 na impressora e no Mac.
 - [x] Conferir na tela da AD5X 2 uma troca de PLA iniciada por **Carregar**. O painel mostrou aquecimento e recolhimento do slot de origem, depois avanço e purga do slot de destino. Em **Ejetar**, mostrou a ejeção do slot e voltou ao resumo ao terminar.
-- [ ] Conferir no painel físico o aviso de carga com o slot vazio e a recuperação após reinserir o filamento.
+- [x] Conferir no painel físico que **Carregar** no slot vazio mostra o aviso e mantém a tela do IFS. O cabeçote ficou parado e os aquecedores desligados. Nenhuma nova falha de comando foi registrada.
+- [x] Conferir a retomada após reinserir o filamento. O IFS concluiu a pré-carga, o slot ficou disponível e a confirmação de carga voltou a abrir. O painel terminou em **Pronta**, com o slot inicial no bico, os quatro slots reconhecidos e os aquecedores desligados.
+- [ ] Localizar o aviso nativo que pergunta se o carretel é o mesmo após a reinserção. Manter o indicador de pré-carga visível enquanto o aviso aparece.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 

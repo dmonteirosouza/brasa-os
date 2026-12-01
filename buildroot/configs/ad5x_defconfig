@@ -114,6 +114,7 @@ BR2_PACKAGE_NGINX_HTTP_GUNZIP_MODULE=y
 # Touch screen UI on the panel (S70helixscreen, on by default;
 # /data/ad5x/helixscreen.disable keeps it off)
 BR2_PACKAGE_HELIXSCREEN=y
+BR2_PACKAGE_BRASA_UI=y
 BR2_PACKAGE_AD5X_SYSTEM=y
 # Extended memory mode: the high bank tested once on its first start
 # (S05ad5x-memtest; main OS only)

@@ -1,0 +1,9 @@
+config BR2_PACKAGE_BRASA_UI
+	bool "Brasa touchscreen UI"
+	depends on BR2_PACKAGE_PYTHON3
+	depends on BR2_PACKAGE_HELIXSCREEN
+	select BR2_PACKAGE_PYTHON_ZEROCONF
+	help
+	  Bundle the Brasa touchscreen, initial setup, and local printer
+	  discovery. The first boot prepares the interface on the data
+	  partition before the touchscreen and Moonraker start.

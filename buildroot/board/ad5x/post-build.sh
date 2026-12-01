@@ -159,14 +159,18 @@ if [ -n "${AD5X_RECOVERY_IMAGE:-}" ]; then
 	echo "post-build: recovery OS image included ($(wc -c < "$R/rootfs.squashfs") bytes)"
 fi
 
-# Marks our root filesystem (USB test mode looks for it)
-echo "Kiln OS $KVER ($KDATE)" > "$TARGET/etc/ad5x-release"
+# Marks our root filesystem (USB test mode looks for it).
+OS_NAME="Kiln OS"
+if [ -f "$TARGET/usr/share/ad5x/brasa/helix-plugin/brasa/manifest.json" ]; then
+	OS_NAME="Brasa OS"
+fi
+echo "$OS_NAME $KVER ($KDATE)" > "$TARGET/etc/ad5x-release"
 # HelixScreen tells the AD5X from a K1 by this (or by stock's /usr/prog,
 # which our root doesn't have), and then uses its factory touch fit.
 echo 'VERSION_CODENAME="AD5X"' >> "$TARGET/usr/lib/os-release"
 # The OS name Fluidd/Moonraker show (ID stays buildroot)
-sed -i -e 's/^NAME=.*/NAME="Kiln OS"/' \
-	-e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"Kiln OS $KVER ($KDATE)\"/" \
+sed -i -e "s/^NAME=.*/NAME=\"$OS_NAME\"/" \
+	-e "s/^PRETTY_NAME=.*/PRETTY_NAME=\"$OS_NAME $KVER ($KDATE)\"/" \
 	"$TARGET/usr/lib/os-release"
 # Plugin API version (docs/plugin-api.md), from ad5x_plugins.py
 api=$(sed -n 's/^PLUGIN_API_VERSION = "\(.*\)"$/\1/p' \

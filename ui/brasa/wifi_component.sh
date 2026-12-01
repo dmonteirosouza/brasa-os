@@ -8,14 +8,16 @@ CONFIG=$D/printer_data/config/plugins.cfg
 changed=0
 case "${1:-}" in
  install)
-  for file in moonraker.conf moonraker/components/brasa_wifi.py; do
+  for file in plugin.cfg plugin.json moonraker.conf moonraker/components/brasa_wifi.py; do
    if ! cmp -s "$HERE/brasa-wifi/$file" "$PLUGIN/$file"; then changed=1; fi
   done
-  mkdir -p "$PLUGIN"
-  cp -R "$HERE/brasa-wifi/." "$PLUGIN/"
-  chown -R root:root "$PLUGIN"
-  find "$PLUGIN" -type d -exec chmod 755 {} +
-  find "$PLUGIN" -type f -exec chmod 644 {} +
+  if [ "$changed" = 1 ]; then
+   mkdir -p "$PLUGIN"
+   cp -R "$HERE/brasa-wifi/." "$PLUGIN/"
+   chown -R root:root "$PLUGIN"
+   find "$PLUGIN" -type d -exec chmod 755 {} +
+   find "$PLUGIN" -type f -exec chmod 644 {} +
+  fi
   ;;
  remove) ;;
  *) exit 2 ;;
@@ -47,10 +49,10 @@ os.chown(temporary, owner.st_uid, owner.st_gid)
 os.replace(temporary, config)
 PY
 then
- /etc/init.d/S62moonraker restart
+ [ "${2:-}" = --at-boot ] || /etc/init.d/S62moonraker restart
 else
  case "$?" in
-  3) [ "$changed" = 0 ] || /etc/init.d/S62moonraker restart ;;
+  3) [ "$changed" = 0 ] || [ "${2:-}" = --at-boot ] || /etc/init.d/S62moonraker restart ;;
   *) exit 1 ;;
  esac
 fi

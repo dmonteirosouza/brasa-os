@@ -1,0 +1,13 @@
+#!/bin/sh
+# Populate the offline panel cache and register the Wi-Fi component before Moonraker.
+set -eu
+[ "${1:-}" = start ] || exit 0
+bundle=/usr/share/ad5x/brasa
+if python3 "$bundle/seed.py" /data/ad5x /usr/share/ad5x/helixscreen-settings.json; then
+	sh "$bundle/wifi_component.sh" install --at-boot
+else
+	case "$?" in
+	3) exit 0 ;; # A newer Brasa is already installed.
+	*) exit 1 ;;
+	esac
+fi

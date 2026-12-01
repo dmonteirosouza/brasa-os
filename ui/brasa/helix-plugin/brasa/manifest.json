@@ -1,9 +1,9 @@
 {
   "id": "brasa",
   "name": "Brasa OS",
-  "version": "0.20.4",
+  "version": "0.20.5",
   "author": "Danilo Monteiro e colaboradores",
-  "description": "Interface Brasa OS para AD5X 2, sobre Kiln OS e HelixScreen.",
+  "description": "Interface Brasa OS para Flashforge AD5X, sobre Kiln OS e HelixScreen.",
   "permissions": [
     "gcode",
     "moonraker_write"
@@ -47,6 +47,12 @@
       "type": "string",
       "label": "Appearance request",
       "default": "none"
+    },
+    {
+      "key": "printer_display_name",
+      "type": "string",
+      "label": "Printer name",
+      "default": ""
     },
     {
       "key": "setup_step",

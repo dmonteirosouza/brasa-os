@@ -76,6 +76,8 @@ align the header, status cards and controls. The filename is fixed on Home and w
   step and marks completion for observed steps. The Brasa job panel also shows
   the thumbnail, current nozzle temperature, part fan and active IFS slot.
   Pause, resume, light, cancel and tuning are available on that panel.
+  The back action restores Brasa Home even when the native status panel sits
+  between the Brasa progress panel and its home screen.
 - **Ajustes / Tuning:** speed multiplier, extrusion multiplier, pressure advance
   and Z-offset. Live speed and volumetric flow are shown where Klipper reports
   them. Adjustment commands require an active layer and an idle IFS. Reset
@@ -135,6 +137,8 @@ align the header, status cards and controls. The filename is fixed on Home and w
   **Claro / Light** or **Escuro / Dark**. The choice is saved and the touchscreen
   service reloads briefly when the printer and IFS are idle. Choose
   **Português / English** to switch Brasa screens and dialogs immediately.
+  Tap **Nome da impressora / Printer name** to edit the name on Home and in
+  local discovery. The discovery identifier stays stable when you rename it.
   Open **Sons / Sounds** for the print-alert switch, 0–100% volume slider, and
   test tone. Dragging the slider previews the percentage. The printer stores
   the new volume when the slider is released.
@@ -222,11 +226,12 @@ the `brasa-ui` database namespace.
 The home unload shortcut becomes the Brasa launcher; native filament controls
 remain reachable. On installation error the prior UI/settings are restored.
 
-In 0.19, the guided setup opens on a fresh installation. On an upgrade, start it
+The guided setup opens on a fresh installation. On an upgrade, start it
 from **More → Getting started**. The panel saves the active step in
-`setup_step` and resumes it on restart while the printer is idle. Selecting
-**Finish** on Wi-Fi keeps the current connection. **View networks** opens the
-existing Brasa Wi-Fi screen.
+`setup_step` and resumes it on restart while the printer is idle. **Continue**
+on Wi-Fi keeps the current connection. **View networks** opens the existing
+Brasa Wi-Fi screen. The final step shows the current printer name and lets you
+edit it before selecting **Finish**.
 
 On a configured printer, Brasa opens as the panel starts. The HelixScreen
 build patch `0112-brasa-home-before-first-refresh.patch` moves this handoff

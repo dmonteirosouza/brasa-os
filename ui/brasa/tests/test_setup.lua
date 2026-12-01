@@ -4,6 +4,8 @@ local pt,en=require('locales.pt'),require('locales.en')
 local events,prefs,timers={},{language='pt'},{}
 local view,toast,opened_wifi
 local current_theme='dark'
+local printer_name='AD5X 2'
+local rename
 local network={wifi=true,ssid='Test Wi-Fi'}
 local function flush()
  while #timers>0 do table.remove(timers,1)() end
@@ -15,6 +17,7 @@ helix={
   on=function(name,callback)events[name]=callback end,
   overlay=function(name,attrs)
    assert(name=='brasa__setup' and not view)
+   assert(attrs.name==nil,'The host reserves name for the XML object ID')
    for key,value in pairs(attrs) do
     assert(key=='on_close' or type(value)=='string','Native overlay option must be a string')
    end
@@ -33,7 +36,7 @@ local function create()
  end,function()return network end,function(callback)
   opened_wifi=callback
   return true
- end,function()end)
+ end,function()end,{get=function()return printer_name end,edit=function(saved)rename=saved end})
 end
 local resume=create()
 resume()
@@ -54,7 +57,7 @@ create()()
 assert(view.heading==en.setup_theme_heading and view.left_mark=='check_circle')
 events.setup_next();flush()
 assert(current_theme=='light' and view.left_detail=='Test Wi-Fi' and not opened_wifi)
-assert(view.back_icon=='chevron_left' and view.action_icon=='check_circle')
+assert(view.back_icon=='chevron_left' and view.action_icon=='chevron_right')
 events.setup_back();flush()
 assert(view.heading==en.setup_theme_heading)
 events.setup_next();flush()
@@ -63,6 +66,15 @@ assert(not view and prefs.setup_step=='wifi' and opened_wifi)
 network={ethernet=true}
 opened_wifi();flush()
 assert(view.heading==en.setup_wifi_heading and view.left_detail==en.ethernet)
+events.setup_next();flush()
+assert(view.heading==en.setup_name_heading and view.left_detail=='AD5X 2' and view.hide_right=='true')
+assert(prefs.setup_step=='name' and view.action_icon=='check_circle')
+events.setup_choice('left')
+printer_name='AD5X Studio';rename();flush()
+assert(view.left_detail=='AD5X Studio')
+events.setup_later()
+create()()
+assert(view.heading==en.setup_name_heading and view.left_detail=='AD5X Studio')
 events.setup_next()
 assert(not view and prefs.setup_step=='done' and toast==en.setup_finished)
 create()()
@@ -73,6 +85,7 @@ events.setup_next();flush()
 network={}
 events.setup_next();flush()
 assert(view.left_detail==en.network_offline and view.left_mark=='alert_circle' and view.note==en.setup_wifi_offline_note)
+events.setup_next();flush()
 events.setup_next()
 assert(prefs.setup_step=='done','Setup can finish with no Wi-Fi')
 print('PASS: bilingual setup, draft persistence, theme reload, Wi-Fi return and offline finish')

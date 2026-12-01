@@ -30,7 +30,12 @@ for i=1,#model.steps do str('step'..i) end
 int('state_color',0x70d5a1)
 str('logo','A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/flame.png')
 for _,key in ipairs(require('labels')) do str('t_'..key,T(key)) end
-str('current_theme');str('theme_status','')
+str('theme_status','')
+local function printer_name()
+ local name=helix.settings.get('printer_display_name')
+ return type(name)=='string' and name~='' and name or 'AD5X'
+end
+str('printer_name',printer_name())
 int('dark_theme',-1)
 int('sound_enabled',-1)
 int('phase_index')
@@ -271,10 +276,35 @@ local function localized_overlay(component, labels, attrs)
  for _,key in ipairs(labels) do attrs[key]=T(key) end
  return helix.ui.overlay('brasa__'..component,attrs)
 end
-local function open()if not surface or not surface:is_open() then surface=helix.ui.overlay('brasa__screen') end end
+local home_requested=false
+local function open()
+ if surface and surface:is_open() then return end
+ local home
+ home=helix.ui.overlay('brasa__screen',{on_close=function()
+  if surface~=home then return end
+  surface=nil
+  if home_requested and not native_menus_requested then
+   home_requested=false
+   helix.timer.after(50,function()if not native_menus_requested then open() end end)
+  end
+ end})
+ surface=home
+end
+local function return_home()
+ if native_menus_requested then return end
+ S.page:set(0)
+ -- The native print panel can be stacked above a Brasa home that is still open.
+ -- Reopen it at the top once the old overlay has finished closing.
+ if surface and surface:is_open() then
+  home_requested=true
+  surface:close()
+ else
+  open()
+ end
+end
 local more_surface
 local close_system=require('system')(T,guard,function()return status end,busy,confirm)
-helix.ui.on('open',open)
+helix.ui.on('open',function()native_menus_requested=false;open()end)
 helix.ui.on('more',function()
  if more_surface then return end
  more_surface=helix.ui.overlay('brasa__more',{
@@ -290,6 +320,7 @@ helix.ui.on('more',function()
 end)
 helix.ui.on('close',function()
  native_menus_requested=true
+ home_requested=false
  close_system()
  if more_surface then more_surface:close() end
  if surface then surface:close() end
@@ -304,9 +335,7 @@ helix.ui.on('select',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 t
 helix.ui.on('select_open',function(arg)local n=tonumber(arg);if n and n>=1 and n<=4 then S.selected_slot:set(n);S.page:set(1);render() end end)
 helix.ui.on('about',function()confirm(T('about'),T('credits'),{confirm_text=T('close')})end)
 local function update_preferences()
- local theme_label=current_theme and T('theme_'..current_theme) or T('no_data')
  S.dark_theme:set(current_theme=='dark' and 1 or current_theme=='light' and 0 or -1)
- S.current_theme:set(T('theme_current',theme_label))
 end
 local function network_text()
  local n=network_state
@@ -344,11 +373,30 @@ local function open_preferences()
  for _,locale in ipairs(registry) do
   if locale.code==language then current_language=locale.label;break end
  end
- preferences_surface=localized_overlay('preferences',{'appearance','language','theme_dark','theme_light','sounds'},{
+ preferences_surface=localized_overlay('preferences',{'appearance','language','theme_dark','theme_light','sounds','printer_name'},{
   title=T('preferences'),note=T('theme_hint'),current_language=current_language,on_close=function()preferences_surface=nil end
  })
 end
 helix.ui.on('preferences',open_preferences)
+local function rename_printer(on_saved)
+ local function normalize(input) return input:match('^ *(.-) *$') end
+ local name=printer_name()
+ local limit=utf8.offset(name,33)
+ helix.ui.edit_text({
+  title=T('printer_name'),value=limit and name:sub(1,limit-1) or name,max_length=32,
+  validate=function(input)
+   local length=utf8.len(normalize(input))
+   return length and length>0 and length<=32 and not input:find('%c') or false,T('printer_name_invalid')
+  end,
+  on_accept=function(input)
+   local name=normalize(input)
+   helix.settings.set('printer_display_name',name)
+   S.printer_name:set(name)
+   if on_saved then on_saved() end
+  end,
+ })
+end
+helix.ui.on('rename_printer',function() if preferences_surface then rename_printer() end end)
 local function apply_theme(mode)
  if mode~='light' and mode~='dark' then return end
  if mode==current_theme then
@@ -365,7 +413,7 @@ local resume_setup=require('setup')(T,function()return current_theme end,apply_t
  return network_state
 end,wifi,function()
  if more_surface then more_surface:close() end
-end)
+end,{get=printer_name,edit=rename_printer})
 helix.ui.on('language',function()
  local opts={};for n,locale in ipairs(registry) do opts[#opts+1]=locale.label;if locale.code==language then S.preference_choice:set(n-1) end end
  language_surface=localized_overlay('language',{'apply','select_language'},{title=T('language'),options=table.concat(opts,'\n')})
@@ -387,7 +435,7 @@ helix.settings.on_change('language',function(code)
 end)
 print_view=require('print_view')(T,guard,function()return status end,command,function()
  return surface and surface:is_open()
-end,open)
+end,return_home)
 local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started,confirm)
 require('history')(T,S.file_preview_thumb,saved_files.preview)
 helix.ui.on('job',function()

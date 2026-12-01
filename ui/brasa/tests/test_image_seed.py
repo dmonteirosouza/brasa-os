@@ -44,7 +44,9 @@ class ImageSeedTest(unittest.TestCase):
         config["active_printer_id"] = "saved-printer"
         config["dark_mode"] = True
         config["plugins"] = {
-            "settings": {"brasa": {"language": "en", "setup_step": "done"}},
+            "settings": {"brasa": {
+                "language": "en", "setup_step": "done", "printer_display_name": "Studio AD5X",
+            }},
             "enabled": {"another": {"version": "1.0.0"}},
         }
         self.settings.parent.mkdir(parents=True)

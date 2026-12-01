@@ -39,7 +39,10 @@ class Discovery:
                 return
             ident = uuid.UUID(IDENTITY.read_text().strip())
             settings = json.loads(SETTINGS.read_text())
-            name = settings.get('printers', {}).get('default', {}).get('printer_name')
+            brasa = settings.get('plugins', {}).get('settings', {}).get('brasa', {})
+            name = brasa.get('printer_display_name')
+            if not name:
+                name = settings.get('printers', {}).get('default', {}).get('printer_name')
             if not isinstance(name, str) or name.strip().casefold() in ('', 'ad5x', 'flashforge ad5x'):
                 name = 'AD5X ' + ident.hex[:6].upper()
             if (addresses, name, ident) == self.key:

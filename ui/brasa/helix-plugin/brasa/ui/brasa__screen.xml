@@ -46,11 +46,11 @@
     <lv_obj x="71" y="0" width="1" height="480" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="0" scrollable="false" clickable="false" style_bg_color="#border" />
     <lv_obj x="72" y="0" width="728" height="64" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="0" scrollable="false" clickable="false" style_bg_color="#screen_bg">
       <lv_obj x="0" y="63" width="728" height="1" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="0" scrollable="false" clickable="false" style_bg_color="#border" />
-      <lv_label x="16" y="15" width="106" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" text="AD5X 2" />
-      <lv_obj x="128" y="29" width="8" height="8" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="false" style_bg_color="#primary">
+      <lv_label x="16" y="5" width="309" height="34" style_text_font="#font_heading" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__printer_name" long_mode="dots"/>
+      <lv_obj x="17" y="45" width="7" height="7" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="10" scrollable="false" clickable="false" style_bg_color="#primary">
         <bind_style_prop prop="bg_color" subject="brasa__state_color" />
       </lv_obj>
-      <lv_label x="144" y="23" width="186" style_text_font="#font_small" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__state_text" height="22" long_mode="dots" />
+      <lv_label x="31" y="39" width="294" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false" scrollable="false" bind_text="brasa__state_text" height="19" long_mode="dots" />
       <lv_obj x="344" y="9" width="190" height="46" style_pad_all="0" style_bg_opa="255" style_border_width="1" style_radius="12" scrollable="false" clickable="true" style_bg_color="#card_bg" style_border_color="#border">
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network" />
         <icon src="wifi" x="12" y="0" size="sm" variant="success" clickable="false" align="left_mid" />

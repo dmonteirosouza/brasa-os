@@ -13,11 +13,12 @@ def configure_settings(config, manifest, first_run):
     plugins.setdefault("enabled", {})["brasa"] = {
         "version": manifest["version"], "permissions": manifest["permissions"],
     }
-    if first_run:
-        plugins.setdefault("settings", {}).setdefault("brasa", {}).setdefault("setup_step", "language")
-
     printer = config["printers"]["default"]
     printer.setdefault("printer_name", "AD5X")
+    brasa = plugins.setdefault("settings", {}).setdefault("brasa", {})
+    brasa.setdefault("printer_display_name", printer["printer_name"])
+    if first_run:
+        brasa.setdefault("setup_step", "language")
     for layout in printer.get("panel_widgets", {}).values():
         if not isinstance(layout, dict):
             continue

@@ -143,6 +143,14 @@ impressora.
 - [x] Conferir na AD5X 2 a transição da nova tela de boot para a Inicial após desligar e religar pela chave. Comparar a rede, a calibração salva (malha padrão e altura Z de 0,080 mm) e as preferências com o estado anterior.
 - [ ] Conferir visualmente a tela da nova imagem de recuperação na impressora e voltar ao sistema principal.
 
+## 0.20.5 · Navegação e identidade da impressora
+
+- [x] Fazer **Voltar** no andamento reabrir a Inicial do Brasa. Validar na AD5X 2 a partir da impressão concluída e cobrir em simulação a Inicial atrás de um painel nativo durante o trabalho.
+- [x] Editar o nome em **Preferências → Nome da impressora** e no último passo de **Mais → Configuração inicial**. Conferir em português e inglês, persistir após recarregar o painel, retomar o passo salvo e restaurar o nome AD5X 2.
+- [x] Usar o nome salvo no anúncio de descoberta local e manter o identificador estável. Conferir que o anúncio da AD5X 2 voltou ao nome de uso após o teste.
+- [x] Validar o backup da interface 0.20.4 antes de instalar a atualização do painel.
+- [x] Ocultar a estimativa no resumo quando o Moonraker não informar um tempo válido. Conferir com uma impressão concluída na AD5X 2.
+
 ## Planejamento · 0.21.0 · Validação física do MVP
 
 - [ ] Medir na AD5X 2 o tempo desde a inserção até o início da pré-carga e até o filamento parar. Registrar o comportamento de carga, ejeção e troca com os materiais que usam o IFS na prática.
@@ -151,8 +159,10 @@ impressora.
 - [ ] Conferir ventoinhas automáticas e ventilação configurável durante aquecimento, impressão e resfriamento, preservando as proteções térmicas.
 - [ ] Validar busca de Wi-Fi repetida, troca de rede e reconexão. Repetir com a imagem candidata o teste de reconexão automática da rede salva que já passou na AD5X 2.
 - [x] Validar envio em PLA pelo Orca com a imagem v0.20.4-test.2 na AD5X 2. O painel mostrou preparo, nivelamento, miniatura e leituras de bico, mesa e ventoinha. O histórico registrou a conclusão, e o resumo mostrou camadas, tempo e material aproximado.
-- [ ] Completar a matriz física com PETG e uma peça com troca de cores. Registrar a primeira camada, o andamento e o consumo exibido.
-- [ ] Corrigir a estimativa do fatiador no resumo de conclusão quando o Moonraker retornar zero para um G-code com tempo válido.
+- [x] Reproduzir a troca indevida de processo ao abrir um 3MF legado. Incluir o perfil Universal na compatibilidade do processo e conferir no Orca que o fatiamento preserva o preenchimento, os demais ajustes e os filamentos do arquivo.
+- [ ] Comparar o acabamento com uma próxima impressão em PLA da placa 2 fatiada com o processo original.
+- [ ] Retomar depois os testes de PETG e troca de cores. Adiados para priorizar navegação, configuração e revisão do painel.
+- [ ] Investigar por que o Moonraker pode retornar estimativa zero em um G-code com tempo válido no Orca.
 - [ ] Conferir a abertura de 3MF com perfis antigos no Orca oficial. Reproduzir o seletor vazio com perfil legado e verificar o envio após selecionar o AD5X Universal.
 - [ ] Rever mensagens, ícones, alinhamento, estados vazios e contraste nos dois idiomas e temas. Registrar os problemas encontrados no uso normal da tela.
 - [ ] Fazer backup da imagem candidata e demonstrar o retorno a uma versão anterior na unidade de teste, com os dados da máquina restaurados.

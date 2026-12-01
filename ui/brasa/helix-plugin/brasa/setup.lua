@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
+return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more, printer)
  local settings=helix.settings
- local steps={language=1,theme=2,wifi=3}
- local icons={language='translate',theme='palette',wifi='wifi'}
+ local steps={language=1,theme=2,wifi=3,name=4}
+ local icons={language='translate',theme='palette',wifi='wifi',name='pencil'}
  local surface, wifi_open
 
  local function step()
@@ -16,11 +16,11 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
   local attrs={
    title=T('setup_title'), heading=T('setup_'..current..'_heading'),
    detail=T('setup_'..current..'_detail'), note=T('setup_'..current..'_note'),
-   language=T('language'), theme=T('appearance'), wifi='Wi-Fi',
-   action=T(current=='wifi' and 'setup_finish' or 'setup_next'),
+   language=T('language'), theme=T('appearance'), wifi='Wi-Fi', name_label=T('setup_name'),
+   action=T(current=='name' and 'setup_finish' or 'setup_next'),
    back=T(current=='language' and 'setup_later' or 'setup_back'),
    back_icon=current=='language' and 'clock' or 'chevron_left',
-   action_icon=current=='wifi' and 'check_circle' or 'chevron_right',
+   action_icon=current=='name' and 'check_circle' or 'chevron_right',
    later=T('setup_later'), hide_later=current=='language' and 'true' or 'false',
    on_close=function()surface=nil end,
   }
@@ -51,7 +51,7 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
    if theme~='light' and theme~='dark' then theme=get_theme() end
    select_option('left',T('theme_light'),'lightbulb_on',theme=='light')
    select_option('right',T('theme_dark'),'lightbulb_outline',theme=='dark')
-  else
+  elseif current=='wifi' then
    local network=get_network()
    local connected=network.wifi or network.ethernet
    if not connected then attrs.note=T('setup_wifi_offline_note') end
@@ -62,6 +62,10 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
    choice('left',T('setup_network_current'),status,'wifi',
           connected and 'check_circle' or 'alert_circle',connected)
    choice('right',T('setup_network_choose'),T('setup_network_detail'),'magnify','chevron_right',false)
+  else
+   choice('left',T('setup_name'),printer.get(),'pencil','chevron_right',true)
+   attrs.left_width='676'
+   attrs.hide_right='true'
   end
   attrs.left_clickable=current=='wifi' and 'false' or 'true'
   surface=helix.ui.overlay('brasa__setup',attrs)
@@ -103,6 +107,9 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
    helix.timer.after(150,function()
     if not open_wifi(resume) then resume() end
    end)
+  elseif current=='name' and side=='left' then
+   local owner=surface
+   printer.edit(function()if surface==owner then redraw() end end)
   end
  end)
  helix.ui.on('setup_next',function()
@@ -121,6 +128,9 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
    end
    redraw()
   elseif current=='wifi' then
+   settings.set('setup_step','name')
+   redraw()
+  elseif current=='name' then
    settings.set('setup_step','done')
    close()
    helix.ui.toast(T('setup_finished'),'success')
@@ -132,7 +142,7 @@ return function(T, get_theme, apply_theme, get_network, open_wifi, leave_more)
   if current=='language' then
    close()
   else
-   settings.set('setup_step',current=='theme' and 'language' or 'theme')
+   settings.set('setup_step',({theme='language',wifi='theme',name='wifi'})[current])
    redraw()
   end
  end)

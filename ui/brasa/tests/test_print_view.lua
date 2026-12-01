@@ -8,7 +8,7 @@ local state={
  gcode_move={speed_factor=1,extrude_factor=1,homing_origin={0,0,.10}},
  extruder={pressure_advance=.04},toolhead={homed_axes='xyz'},ifs={busy=false},
 }
-local metadata={filament_total=209.54,filament_weight_total=.62}
+local metadata={filament_total=209.54,filament_weight_total=.62,estimated_time=0}
 local accessible,warning=true,nil
 local home_open,reopened=true,0
 helix={
@@ -45,18 +45,20 @@ assert(#opened==0,'An old job must not open a modal on launch')
 handlers.progress()
 assert(opened[1].component=='brasa__print_report')
 assert(opened[1].attrs.material=='1,81 g' and opened[1].attrs.elapsed=='11 min 46 s')
+assert(opened[1].attrs.estimate=='','Zero metadata is not a slicer estimate')
 assert(model.weight_text(model.mass({filament_weights={823.5,426.5}}),'en')=='1.25 kg')
 assert(model.weight_text(model.mass({filament_total=500},370),'pt')=='—')
 handlers.print_report_close()
+drain()
 state.print_stats.state='printing'
 state.print_stats.info.current_layer=0
 view.started('test.gcode');view.update();drain()
 assert(#opened==2 and opened[2].component=='brasa__progress','Open Brasa status once')
 assert(not view.can_pause(),'Preparation is not a safe layer pause')
-home_open=false
+local previous_returns=reopened
 opened[2].attrs.on_close()
 drain()
-assert(reopened==1,'Closing progress must return to Brasa when the native print screen displaced it')
+assert(reopened==previous_returns+1,'Return to Brasa even when its home is buried below a native screen')
 handlers.print_status()
 handlers.tune()
 assert(opened[4].component=='brasa__tuning')

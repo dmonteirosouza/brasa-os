@@ -12,10 +12,10 @@
             style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
       <icon src="$glyph" size="sm" variant="secondary" align="center" clickable="false"/>
     </lv_obj>
-    <icon x="282" y="19" src="$mark" size="sm" variant="secondary" clickable="false"/>
-    <lv_label x="15" y="67" width="290" height="28" text="$title" style_text_font="#font_heading"
+    <icon x="-18" y="19" align="top_right" src="$mark" size="sm" variant="secondary" clickable="false"/>
+    <lv_label x="15" y="67" width="88%" height="28" text="$title" style_text_font="#font_heading"
               style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-    <lv_label x="15" y="100" width="290" height="24" text="$detail" style_text_font="#font_body"
+    <lv_label x="15" y="100" width="88%" height="24" text="$detail" style_text_font="#font_body"
               style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
   </view>
 </component>

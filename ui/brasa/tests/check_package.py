@@ -19,7 +19,8 @@ for f in (p/'ui').glob('*.xml'):
    if k=='user_data' or k.endswith('_user_data'):assert v.split(':')[0].removeprefix('brasa__') in handlers,(f,v)
    if k=='subject' or k.endswith('_subject') or k.startswith('bind_'):assert v.startswith('brasa__'),(f,k,v)
 assert re.findall(r'''command\(['"](SET_FAN_SPEED[^'"]+)''',lua)==['SET_FAN_SPEED FAN=fanM106 SPEED=']
-assert 'edit_text' not in lua, 'IFS must not accept free-form input'
+ifs_editor=lua.split("helix.ui.on('edit',",1)[1].split("helix.ui.on('palette',",1)[0]
+assert 'edit_text' not in ifs_editor, 'IFS must not accept free-form input'
 assert 'verify_heater' not in lua
 # Structural centering is independent from the icon font's baseline.
 r=E.parse(p/'ui/brasa__screen.xml')

@@ -106,10 +106,13 @@ return function(T,guard,read_status,command,brasa_open,open_home)
  local function close_report()
   if report_view then report_view:close() end
  end
+ local home_pending=false
  local function return_home()
-  if not open_home then return end
+  if not open_home or home_pending then return end
+  home_pending=true
   helix.timer.after(150,function()
-   if not status_view and not report_view and not brasa_open() then open_home() end
+   home_pending=false
+   if not status_view and not report_view then open_home() end
   end)
  end
  local open_status
@@ -128,7 +131,7 @@ return function(T,guard,read_status,command,brasa_open,open_home)
   report_view=helix.ui.overlay('brasa__print_report',{
    title=T('phase_complete'),filename=name,elapsed_label=T('report_elapsed'),
    elapsed=model.duration(p.total_duration or p.print_duration,T),
-   estimate=estimate and T('report_slicer_time',model.duration(estimate,T)) or '',
+   estimate=estimate and estimate>0 and T('report_slicer_time',model.duration(estimate,T)) or '',
    layers_label=T('file_layers'),layers=tostring((p.info or {}).total_layer or meta.layer_count or '—'),
    material_label=T('report_material'),material=model.weight_text(mass,language),
    done=T('close'),status=T('report_status'),on_close=function() report_view=nil;return_home() end,

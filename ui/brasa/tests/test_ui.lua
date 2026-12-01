@@ -5,7 +5,7 @@ local subjects,handlers,watches,timers,commands,rpcs={},{},{},{},{},{}
 local connected,klippy=false,'ready'
 local settings={language='pt',setup_step='done'};local change_handlers={}
 local snapshot={print_stats={state='complete',filename='test.gcode',info={current_layer=10,total_layer=10},print_duration=120},ifs={connected=true,busy=false,channel=2,loaded_channels={1,2,3,4}},ifs_materials={slots={['1']={type='PLA',color='#000000',temp=220},['2']={type='PETG',color='#FFFFFF',temp=255},['3']={type='PLA',color='#AA7733',temp=220},['4']={type='PLA',color='#FFFFFF',temp=220}}},thermal_fan={enabled=true,active=false,requested_speed=.9,applied_speed=.45,reason='temperature_low'},extruder={temperature=35.2,target=0},heater_bed={temperature=29,target=0},virtual_sdcard={progress=1},['heater_fan heat_fan']={speed=0},['fan_generic pcb_fan']={speed=1},['fan_generic fanM106']={speed=.45},display_status={}}
-local deliver,dialog,dialog_closing,edit,last_overlay,last_handle
+local deliver,dialog,dialog_closing,edit,edit_text,last_overlay,last_handle
 helix={subject={},ui={},printer={},moonraker={},timer={},settings={}}
 local function subject(k,v)
  assert(not subjects[k],'Duplicate subject: '..k)
@@ -36,7 +36,10 @@ local function finish_dialog(reason)
  closed.on_close(reason)
 end
 helix.ui.edit_number=function(opts)edit=opts.on_accept end
-helix.ui.edit_text=function()error('Free-form IFS editor forbidden')end
+helix.ui.edit_text=function(options)
+ assert(options.title=='Nome da impressora','Free-form IFS editor forbidden')
+ edit_text=options
+end
 helix.printer.get=function(k)if k=='connected'then return connected elseif k=='klippy_state'then return klippy end end
 helix.printer.watch=function(k,f)watches[k]=f end
 helix.settings.get=function(k)return settings[k]end
@@ -85,6 +88,12 @@ handlers.boot('ready')
 assert(last_overlay==nil,'Startup must respect a deliberate return to native menus')
 handlers.open()
 assert(last_overlay[1]=='brasa__screen','Brasa must remain accessible from native menus')
+handlers.preferences();handlers.rename_printer()
+assert(edit_text.value=='AD5X' and not edit_text.validate('   ') and not edit_text.validate(('a'):rep(33)))
+assert(not edit_text.validate('line\nbreak') and edit_text.validate('  AD5X Produção  '))
+edit_text.on_accept('  AD5X Produção  ')
+assert(settings.printer_display_name=='AD5X Produção' and subjects.printer_name:get()=='AD5X Produção')
+last_handle:close()
 run_startup_timer(8000)
 assert(subjects.state_text:get()=='Sem conexão com Klipper')
 assert(subjects.stage:get()=='Abra Avisos para detalhes')

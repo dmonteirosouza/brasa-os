@@ -23,23 +23,20 @@
 
 /* ------------------------------------------------------------------ style */
 
-/* The brand's Nord colours, as the boot logos and install screens
- * (tools/make_logo.py, docs/brand) and HelixScreen's Nord theme tokens in
- * brackets. Flat ground. Contrast: C_TEXT on the fills 3.5:1 (their labels
- * are 20 px bold), C_ACCENT text 5.0:1 and C_DANGER icons 3.7:1 on C_CARD. */
-#define C_BG_TOP   lv_color_hex(0x2E3440)	/* [screen_bg] */
-#define C_BG_BOT   lv_color_hex(0x2E3440)
-#define C_CARD     lv_color_hex(0x3B4252)	/* [overlay_bg] */
-#define C_CARD_HI  lv_color_hex(0x434C5E)	/* [card_bg] */
-#define C_BORDER   lv_color_hex(0x4C566A)	/* [elevated_bg] */
-#define C_TEXT     lv_color_hex(0xECEFF4)	/* [text] */
-#define C_MUTED    lv_color_hex(0xD8DEE9)	/* [text_muted] */
-#define C_ACCENT   lv_color_hex(0x88C0D0)	/* [primary]: text, icons, lines */
-#define C_ACCENT_FILL lv_color_hex(0x5E81AC)	/* [tertiary]: under C_TEXT */
-#define C_DANGER   lv_color_hex(0xCC8C93)	/* [danger] + 30% text: text, icons */
-#define C_DANGER_FILL lv_color_hex(0xBF616A)	/* [danger]: under C_TEXT */
-#define C_WARN     lv_color_hex(0xEBCB8B)	/* [warning] */
-#define C_OK       lv_color_hex(0xA3BE8C)	/* [success] */
+/* The Brasa panel's dark palette. Solid colours also match the boot frames. */
+#define C_BG_TOP   lv_color_hex(0x11191E)
+#define C_BG_BOT   lv_color_hex(0x11191E)
+#define C_CARD     lv_color_hex(0x1B272E)
+#define C_CARD_HI  lv_color_hex(0x24343D)
+#define C_BORDER   lv_color_hex(0x304650)
+#define C_TEXT     lv_color_hex(0xF0F6F7)
+#define C_MUTED    lv_color_hex(0xA5BAC4)
+#define C_ACCENT   lv_color_hex(0x57D8CE)
+#define C_ACCENT_FILL lv_color_hex(0x0B807A)
+#define C_DANGER   lv_color_hex(0xF08A96)
+#define C_DANGER_FILL lv_color_hex(0xB43B45)
+#define C_WARN     lv_color_hex(0xECAA73)
+#define C_OK       lv_color_hex(0x70D5A1)
 
 #define W 800
 #define H 480

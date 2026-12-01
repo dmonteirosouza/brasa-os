@@ -43,7 +43,7 @@ impressora.
 - [x] Pausar o cupom na terceira camada e retomar pelo painel. Conferir a confirmação de cancelamento e sair sem interromper o trabalho.
 - [ ] Confirmar o cancelamento de uma impressão dedicada e conferir o registro resultante no histórico.
 - [x] Acompanhar pelo painel o início, a etapa de purga e a primeira camada do cupom. Confirmar a troca para o slot 4, a conclusão de oito camadas, o consumo estimado em gramas e o novo registro no histórico.
-- [ ] Conferir fisicamente o acabamento da primeira camada e a posição da linha de purga. A AD5X 2 disponibiliza a captura do painel.
+- [x] Conferir fisicamente a primeira camada e a posição da linha de purga. Na AD5X 2, o teste em PLA confirmou boa aderência e purga na frente da mesa.
 - [x] Fatiar uma amostra descartável no OrcaSlicer oficial 2.5.3, confirmar o destino e o nivelamento no diálogo de impressão e exportar a placa no formato 3MF fatiado.
 - [x] Validar a leitura ao vivo dos slots nas quatro AD5X e o transporte da amostra sem iniciar impressão pelo agente no Mac. A AD5X 2 recebeu o G-code do slot 4 com `LEVEL=1`, verificado no arquivo salvo. A AD5X 1 aceitou o pacote 3MF com mapeamento para o slot 3 e o sinal de nivelamento. A API da AD5X 1 lista os trabalhos recentes.
 - [x] Conferir o arquivo de teste na memória interna da AD5X 1. O painel o listou como `AD5X_Validacao_Sem_Imprimir_1_181213.gcode`. O agente enviou a placa em um pacote `.gcode.3mf`.
@@ -150,11 +150,16 @@ impressora.
 - [ ] Validar calibração completa e procedimentos isolados pelo painel principal. Conferir as etapas observadas, o resultado salvo e o retorno após reiniciar com alterações pendentes.
 - [ ] Conferir ventoinhas automáticas e ventilação configurável durante aquecimento, impressão e resfriamento, preservando as proteções térmicas.
 - [ ] Validar busca de Wi-Fi repetida, troca de rede e reconexão. Repetir com a imagem candidata o teste de reconexão automática da rede salva que já passou na AD5X 2.
-- [ ] Repetir a matriz de impressão com PLA, PETG e uma peça com troca de cores. Registrar os resultados do painel e do Orca, incluindo a primeira camada e o consumo exibido.
+- [x] Validar envio em PLA pelo Orca com a imagem v0.20.4-test.2 na AD5X 2. O painel mostrou preparo, nivelamento, miniatura e leituras de bico, mesa e ventoinha. O histórico registrou a conclusão, e o resumo mostrou camadas, tempo e material aproximado.
+- [ ] Completar a matriz física com PETG e uma peça com troca de cores. Registrar a primeira camada, o andamento e o consumo exibido.
+- [ ] Corrigir a estimativa do fatiador no resumo de conclusão quando o Moonraker retornar zero para um G-code com tempo válido.
+- [ ] Conferir a abertura de 3MF com perfis antigos no Orca oficial. Reproduzir o seletor vazio com perfil legado e verificar o envio após selecionar o AD5X Universal.
 - [ ] Rever mensagens, ícones, alinhamento, estados vazios e contraste nos dois idiomas e temas. Registrar os problemas encontrados no uso normal da tela.
 - [ ] Fazer backup da imagem candidata e demonstrar o retorno a uma versão anterior na unidade de teste, com os dados da máquina restaurados.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
+
+A instalação física por pendrive fica para o fim do desenvolvimento, depois da matriz de impressão e da revisão do painel, antes da primeira versão pública.
 
 - [x] Integrar o painel, a configuração inicial, o tema e os serviços do Brasa à imagem principal da AD5X. Montar a candidata v0.20.4-test.1 com a base e o sistema de recuperação da AD5X 2. Conferir em simulação a preparação a partir de dados vazios, a preservação das preferências e a segunda partida.
 - [x] Verificar o ZIP de instalação v0.20.4-test.1 e copiar seu conteúdo para um volume FAT32 simulado. Conferir os dois guias, o arquivo de início e todos os checksums da pasta de instalação após copiar de volta.

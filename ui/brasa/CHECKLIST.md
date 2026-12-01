@@ -69,13 +69,15 @@ impressora.
 - [ ] Validar a persistência das preferências, incluindo sons, após desligar e ligar a impressora.
 - [ ] Conferir na tela física de 800 × 480 a legibilidade e o tamanho de toque das telas de manutenção e mensagens.
 
-## AD5X Universal · 0.2.0 · Integração com o Orca
+## AD5X Universal · 0.2.0 e 0.2.1 · Integração com o Orca
 
 - [x] Criar a aba Brasa em PT e EN no Orca original. Conferir na AD5X 2 temperaturas, progresso, quatro slots do IFS e abertura do Fluidd dentro da aba.
 - [x] Anunciar a AD5X com Brasa pelo Bonjour. Validar na AD5X 2 a descoberta por nome e a leitura do IFS com a lista manual vazia, preservando a rede e a calibração.
 - [x] Consultar o estado e os quatro slots das AD5X 1, 3 e 4 com firmware original, incluindo impressões em andamento.
 - [x] Reabrir o Orca após corrigir os avisos repetidos de auditoria. Autorizar a busca local e conferir a AD5X 2 conectada na aba Brasa.
-- [ ] Enviar uma impressão pelo Orca com seleção de slots para uma máquina presente apenas pela descoberta.
+- [x] Corrigir o aviso repetido da assinatura de status e sincronizar a máquina descoberta com o vínculo LAN do Orca. Conferir a seleção de A3 na janela **Imprimir placa** com a AD5X 2 fora do cadastro manual do Universal.
+- [x] Enviar o cupom de 12 × 12 × 1 mm pelo caminho de upload do agente em modo de teste. Baixar o arquivo da impressora, conferir o mapeamento para A3 e observar os aquecedores desligados, sem iniciar o trabalho.
+- [x] Imprimir o cupom pela janela **Imprimir placa** do Orca original, usando a AD5X 2 descoberta e o PLA branco de A3. Confirmar o nivelamento, o canal 3, as cinco camadas e a conclusão registrada em 9 min 45 s. Restaurar o cadastro manual após o teste.
 - [ ] Validar a descoberta com duas AD5X usando Brasa na mesma rede e a instalação pelo pacote público.
 
 ## Planejamento · 0.20.0 · Brasa como interface principal

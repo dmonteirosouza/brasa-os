@@ -108,7 +108,8 @@ impressora.
 - [x] Reiniciar apenas o Moonraker com a AD5X 2 parada. Conferir que Andamento permanece aberto, mostra a orientação para **Avisos** quando perde a conexão e recupera temperatura, camada, miniatura e IFS. O processo do Klipper continuou ativo.
 - [x] Conferir o backup da 0.20.0 na impressora e no Mac, e comparar rede, preferências e calibração antes e depois da atualização.
 - [x] Preparar a integração nativa para montar o Brasa antes da primeira atualização da tela. Conferir a aplicação do patch sobre a versão do HelixScreen usada pelo firmware e simular o fim do assistente nativo, a abertura do Brasa e a saída deliberada para os menus de recuperação.
-- [ ] Compilar a mudança nativa para a AD5X, validar a primeira tela visível em partida a frio e confirmar que o assistente de configuração e a recuperação continuam acessíveis.
+- [x] Compilar o painel para a AD5X e executar o binário temporariamente na AD5X 2. Em dois reinícios do painel, a primeira tela completa capturada foi a Inicial do Brasa. A comparação com o painel anterior mostrou a interface da base durante cerca de três segundos. Restaurar o binário anterior e conferir a continuidade do Klipper e os dados de rede, calibração e preferências.
+- [ ] Validar a primeira tela visível na partida a frio com a imagem completa. Conferir o assistente de configuração no primeiro início e o retorno pelo modo de recuperação.
 
 ## Revisão · 0.20.2 · Alinhamento de Andamento e Ajustes
 

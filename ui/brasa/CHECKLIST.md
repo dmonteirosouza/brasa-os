@@ -209,7 +209,8 @@ impressora.
 - [x] Avisar antes da confirmação quando o slot selecionado estiver vazio. Consultar novamente na confirmação para cobrir retirada ou perda de leitura do sensor enquanto o diálogo estiver aberto.
 - [x] Simular o slot vazio, a perda de leitura e a retirada durante a confirmação. Reproduzir os dados da troca e ejeção anteriores em PT e EN e conferir o bloqueio dos controles durante a operação.
 - [x] Instalar a interface na AD5X 2, conferir o cabeçalho físico com os quatro slots reconhecidos, abrir e cancelar a confirmação de carga de um slot com filamento e verificar o backup da 0.21.2 na impressora e no Mac.
-- [ ] Conferir o alerta de slot vazio e as etapas na tela física durante uma troca de PLA.
+- [x] Conferir na tela da AD5X 2 uma troca de PLA iniciada por **Carregar**. O painel mostrou aquecimento e recolhimento do slot de origem, depois avanço e purga do slot de destino. Em **Ejetar**, mostrou a ejeção do slot e voltou ao resumo ao terminar.
+- [ ] Conferir no painel físico o aviso de carga com o slot vazio e a recuperação após reinserir o filamento.
 
 ## Planejamento · 0.22.0 · Instalação por pendrive e recuperação
 

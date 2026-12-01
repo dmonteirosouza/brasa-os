@@ -98,4 +98,10 @@ for _,terminal in ipairs({'cancelled','error'}) do
  assert(#opened==count,'A cancelled or failed print must not show the completion report')
  opened[#opened].attrs.on_close();drain()
 end
+state.print_stats.state='printing'
+view.update()
+home_open=false
+local count=#opened
+drain()
+assert(#opened==count,'A pending print screen must not cover deliberately opened native menus')
 print('PASS: printer lifecycle, estimated mass, safe live tuning, Z limits and auto completion')

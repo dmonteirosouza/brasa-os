@@ -76,8 +76,10 @@ end
 run_startup_timer(150)
 assert(last_overlay[1]=='brasa__screen','Home must open while waiting for Klipper')
 last_handle:close()
+local pending_startup_home=timers[#timers][2]
 last_overlay=nil
 handlers.boot('wizard')
+pending_startup_home()
 run_startup_timer(4000)
 assert(last_overlay==nil,'Startup must leave the native wizard in front')
 handlers.boot('ready')
@@ -88,6 +90,7 @@ handlers.boot('ready')
 assert(last_overlay==nil,'Startup must respect a deliberate return to native menus')
 handlers.open()
 assert(last_overlay[1]=='brasa__screen','Brasa must remain accessible from native menus')
+local home=last_handle
 handlers.preferences();handlers.rename_printer()
 assert(edit_text.value=='AD5X' and not edit_text.validate('   ') and not edit_text.validate(('a'):rep(33)))
 assert(not edit_text.validate('line\nbreak') and edit_text.validate('  AD5X Produção  '))
@@ -99,6 +102,24 @@ assert(subjects.state_text:get()=='Sem conexão com Klipper')
 assert(subjects.stage:get()=='Abra Avisos para detalhes')
 connected=true
 watches.connected()
+connected=false
+watches.connected()
+home:close()
+last_overlay=nil
+assert(timers[#timers][1]==50,'Host dismissal must schedule Home restoration')
+timers[#timers][2]()
+assert(last_overlay[1]=='brasa__screen' and subjects.ifs_locked:get()==1,'Home stays accessible with controls locked while offline')
+home=last_handle
+connected=true
+watches.connected()
+assert(last_handle==home,'Reconnection must not duplicate Home')
+home:close()
+local pending_recovery=timers[#timers][2]
+handlers.close()
+last_overlay=nil
+pending_recovery()
+assert(last_overlay==nil,'Explicit printer menus cancel a queued Home restoration')
+handlers.open()
 local count=0;for _ in pairs(subjects)do count=count+1 end;assert(count<=128,'Native subject quota exceeded')
 deliver(snapshot,true)
 assert(subjects.material2:get()=='PETG' and subjects.color3:get()==0xAA7733)

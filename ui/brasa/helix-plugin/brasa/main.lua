@@ -276,35 +276,33 @@ local function localized_overlay(component, labels, attrs)
  for _,key in ipairs(labels) do attrs[key]=T(key) end
  return helix.ui.overlay('brasa__'..component,attrs)
 end
-local home_requested=false
+local home_enabled=false
 local function open()
- if surface and surface:is_open() then return end
+ if not home_enabled or surface then return end
  local home
  home=helix.ui.overlay('brasa__screen',{on_close=function()
   if surface~=home then return end
   surface=nil
-  if home_requested and not native_menus_requested then
-   home_requested=false
-   helix.timer.after(50,function()if not native_menus_requested then open() end end)
-  end
+  -- The host can retire the whole stack on a connection or panel change.
+  -- Restore Home after that navigation finishes, including while offline.
+  if home_enabled then helix.timer.after(50,open) end
  end})
  surface=home
 end
+local function enter_brasa()
+ home_enabled=true
+ open()
+end
 local function return_home()
- if native_menus_requested then return end
+ if not home_enabled then return end
  S.page:set(0)
  -- The native print panel can be stacked above a Brasa home that is still open.
  -- Reopen it at the top once the old overlay has finished closing.
- if surface and surface:is_open() then
-  home_requested=true
-  surface:close()
- else
-  open()
- end
+ if surface and surface:is_open() then surface:close() else open() end
 end
 local more_surface
 local close_system=require('system')(T,guard,function()return status end,busy,confirm)
-helix.ui.on('open',function()native_menus_requested=false;open()end)
+helix.ui.on('open',function()native_menus_requested=false;enter_brasa()end)
 helix.ui.on('more',function()
  if more_surface then return end
  more_surface=helix.ui.overlay('brasa__more',{
@@ -320,7 +318,7 @@ helix.ui.on('more',function()
 end)
 helix.ui.on('close',function()
  native_menus_requested=true
- home_requested=false
+ home_enabled=false
  close_system()
  if more_surface then more_surface:close() end
  if surface then surface:close() end
@@ -434,7 +432,7 @@ helix.settings.on_change('language',function(code)
  render();network_text();update_preferences()
 end)
 print_view=require('print_view')(T,guard,function()return status end,command,function()
- return surface and surface:is_open()
+ return home_enabled
 end,return_home)
 local saved_files=require('files')(S,T,guard,function() return status end,command,color_name,print_view.started,confirm)
 require('history')(T,S.file_preview_thumb,saved_files.preview)
@@ -593,7 +591,7 @@ helix.timer.after(1000,function()network();refresh()end)
 local host_boot_managed=false
 local function open_at_startup()
  if native_menus_requested then return end
- open()
+ enter_brasa()
  helix.timer.after(150,function()
   local state=(status.ad5x_setup or {}).state
   if not native_menus_requested and surface and surface:is_open()
@@ -604,12 +602,17 @@ local function open_at_startup()
 end
 helix.ui.on('boot',function(state)
  host_boot_managed=true
- if state=='ready' then open_at_startup() end
+ if state=='ready' then
+  open_at_startup()
+ elseif state=='wizard' then
+  home_enabled=false
+  if surface then surface:close() end
+ end
 end)
 -- Keep the timed handoff on older builds of the panel that do not send the boot event.
 if helix.settings.get('setup_step')=='done' then
  helix.timer.after(150,function()
-  if not host_boot_managed and not native_menus_requested then open() end
+  if not host_boot_managed and not native_menus_requested then enter_brasa() end
  end)
 end
 helix.timer.after(4000,function()

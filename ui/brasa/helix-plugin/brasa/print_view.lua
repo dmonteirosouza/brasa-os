@@ -2,7 +2,7 @@
 -- Brasa job lifecycle, completion and guarded live adjustments.
 local model=require('model')
 
-return function(T,guard,read_status,command,brasa_open,open_home)
+return function(T,guard,read_status,command,brasa_enabled,open_home)
  local status_view,tune_view,report_view
  local canvas=helix.canvas('print_tuning')
  local metrics=helix.canvas('print_metrics')
@@ -180,11 +180,11 @@ return function(T,guard,read_status,command,brasa_open,open_home)
   if active and p.filename and p.filename~='' and p.filename~=active_file then
    active_file=p.filename
    z_base=nil
-   if brasa_open() then
+   if brasa_enabled() then
     follow=true
     local file=p.filename
     helix.timer.after(850,function()
-     if follow and active_file==file and not status_view then open_status() end
+     if brasa_enabled() and follow and active_file==file and not status_view then open_status() end
     end)
    end
   elseif not active and active_file and p.state then
@@ -192,7 +192,7 @@ return function(T,guard,read_status,command,brasa_open,open_home)
     local file=p.filename
     helix.timer.after(500,function()
      local current=read_status().print_stats or {}
-     if current.filename==file and current.state=='complete' then report() end
+     if brasa_enabled() and current.filename==file and current.state=='complete' then report() end
     end)
    end
    active_file,follow,z_base=nil,false,nil
@@ -204,7 +204,7 @@ return function(T,guard,read_status,command,brasa_open,open_home)
   follow=true
   helix.timer.after(850,function()
    local p=read_status().print_stats or {}
-   if p.filename==file and (p.state=='printing' or p.state=='paused') and not status_view then open_status() end
+   if brasa_enabled() and p.filename==file and (p.state=='printing' or p.state=='paused') and not status_view then open_status() end
   end)
  end
  return {update=update,started=started,can_pause=function()return layer_active(read_status())end}

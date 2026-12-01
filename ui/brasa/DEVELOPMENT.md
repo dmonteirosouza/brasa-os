@@ -238,13 +238,24 @@ build patch `0112-brasa-home-before-first-refresh.patch` moves this handoff
 before the first refresh and keeps the native hardware setup wizard visible
 until it finishes. The plugin still uses its timed startup on existing builds.
 **More → System → Printer menus** opens the native menus. The Brasa tile returns to
-Brasa. If Klipper is unavailable, the home screen points to **Alerts**.
+Brasa. If the navigation host discards the Brasa home during a panel change or
+connection loss, Brasa restores it after the host finishes closing the overlays.
+If Klipper is unavailable, Home points to **Alerts** and disables unavailable
+actions. The native hardware setup wizard and the explicit **Printer menus**
+action keep their own navigation until Brasa is opened again.
 
 **More → System** shows the base firmware and kernel versions and opens
 Diagnostics directly. Restart panel reloads only the touchscreen. Recovery
 mode reboots to the installed recovery system. Use **Boot main OS** there to
 return. Both actions check for an idle printer before and after confirmation,
 and Moonraker checks the request again.
+
+To restore the 0.20.5 panel from 0.21.0, use the verified interface backup while
+the printer is idle.
+
+```sh
+sh /data/ad5x/backups/brasa-before-0.21.0/restore-0.20.5.sh
+```
 
 If the 0.20.4 panel fails to open, connect to the printer through SSH while it is
 idle and restore its 0.20.3 interface snapshot. The restore script verifies the

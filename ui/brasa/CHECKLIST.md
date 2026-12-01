@@ -151,7 +151,18 @@ impressora.
 - [x] Validar o backup da interface 0.20.4 antes de instalar a atualização do painel.
 - [x] Ocultar a estimativa no resumo quando o Moonraker não informar um tempo válido. Conferir com uma impressão concluída na AD5X 2.
 
-## Planejamento · 0.21.0 · Validação física do MVP
+## 0.21.0 · Navegação e validação física do MVP
+
+- [x] Restaurar a Inicial quando o HelixScreen descarta a tela do Brasa. Simular o descarte com a conexão indisponível e reforçar os testes do primeiro início, do acesso aos menus da impressora e das telas automáticas de impressão.
+- [x] Interromper e voltar a conexão do Moonraker com a AD5X 2 parada. Em **Andamento**, conferir a mensagem de dados indisponíveis e a volta da miniatura, das temperaturas e dos slots. Voltar à Inicial pelo ícone da barra do painel.
+- [x] Trocar do tema escuro para o claro e voltar ao escuro na AD5X 2. As capturas da recarga mostraram a Inicial do Brasa. Abrir os menus da impressora por **Mais → Sistema** e voltar pelo atalho Brasa.
+- [x] Reiniciar o Klipper com a AD5X 2 parada. Conferir a reconexão na Inicial, o ajuste Z salvo de 0,080 mm e a malha padrão. Durante o reinício, o painel exibiu o diálogo nativo de firmware desconectado em inglês.
+- [x] Verificar o SHA-256 do backup do painel 0.20.5 na AD5X 2 e no Mac.
+- [x] Mapear o que ainda exige os menus originais na AD5X 2. Na Inicial, pré-aquecimento por material e luz da câmara fora de uma impressão. Em **Ferramentas**, parada de emergência, reinícios, extração a frio, macros e console. Em **Configurações**, tela e toque, bico, caixa de purga, estabilização da mesa e reposição automática do filamento.
+- [ ] Priorizar a parada de emergência e os reinícios do Klipper e do Moonraker no Brasa. Conferir acesso e mensagens em PT e EN antes de restringir o acesso aos menus originais.
+- [ ] Integrar o aviso de firmware desconectado e as ações de recuperação ao Brasa. Preservar a sinalização de falhas inesperadas e testar também um reinício intencional.
+- [ ] Trazer luz da câmara e pré-aquecimento por material para a Inicial, com indicação de estado e bloqueios durante preparo, impressão e calibração.
+- [ ] Trazer as demais funções de manutenção confirmadas na AD5X para o Brasa. Conferir a disponibilidade dos acessórios, a configuração de timelapse e as ações avançadas antes de incluir seus atalhos.
 
 - [ ] Medir na AD5X 2 o tempo desde a inserção até o início da pré-carga e até o filamento parar. Registrar o comportamento de carga, ejeção e troca com os materiais que usam o IFS na prática.
 - [ ] Conferir que mover, aquecer ou carregar filamento a partir de telas diferentes respeita os mesmos bloqueios durante impressão, calibração ou operação do IFS.
@@ -160,7 +171,7 @@ impressora.
 - [ ] Validar busca de Wi-Fi repetida, troca de rede e reconexão. Repetir com a imagem candidata o teste de reconexão automática da rede salva que já passou na AD5X 2.
 - [x] Validar envio em PLA pelo Orca com a imagem v0.20.4-test.2 na AD5X 2. O painel mostrou preparo, nivelamento, miniatura e leituras de bico, mesa e ventoinha. O histórico registrou a conclusão, e o resumo mostrou camadas, tempo e material aproximado.
 - [x] Reproduzir a troca indevida de processo ao abrir um 3MF legado. Incluir o perfil Universal na compatibilidade do processo e conferir no Orca que o fatiamento preserva o preenchimento, os demais ajustes e os filamentos do arquivo.
-- [ ] Comparar o acabamento com uma próxima impressão em PLA da placa 2 fatiada com o processo original.
+- [ ] Comparar o acabamento em PLA com o processo preservado após a migração de um 3MF legado.
 - [ ] Retomar depois os testes de PETG e troca de cores. Adiados para priorizar navegação, configuração e revisão do painel.
 - [ ] Investigar por que o Moonraker pode retornar estimativa zero em um G-code com tempo válido no Orca.
 - [ ] Conferir a abertura de 3MF com perfis antigos no Orca oficial. Reproduzir o seletor vazio com perfil legado e verificar o envio após selecionar o AD5X Universal.

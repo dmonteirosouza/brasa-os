@@ -18,6 +18,14 @@ A versão pública disponível é **beta**, para a Flashforge Adventurer 5X. A i
 
 Se você já usa o Brasa OS, veja como usar `-update.zip` ou atualizar pelo painel. [Como atualizar e recuperar o sistema](docs/brasa/instalacao.md#atualizar-uma-impressora-que-já-usa-o-brasa-os)
 
+## Telas do Brasa OS
+
+![Painel do Brasa OS com os controles da ventoinha da peça e o estado das ventoinhas automáticas](docs/brasa/images/ventoinhas.png)
+
+![Menu de recuperação do Brasa OS com opções para iniciar o sistema, instalar, fazer backup e restaurar](docs/brasa/images/recuperacao.png)
+
+*Capturas de bancada com dados de demonstração.*
+
 ## Acompanhar o projeto
 
 - [O que já funciona e o que falta validar](ui/brasa/CHECKLIST.md)

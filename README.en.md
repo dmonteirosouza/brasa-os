@@ -18,6 +18,14 @@ The public build is a **beta** for the Flashforge Adventurer 5X. A clean USB ins
 
 If you already use Brasa OS, see how to use `-update.zip` or update from the touchscreen. [Update and recovery guide](docs/brasa/installation.en.md#update-a-printer-already-running-brasa-os)
 
+## Brasa OS screens
+
+![Brasa OS touchscreen with part fan controls and automatic fan status](docs/brasa/images/ventoinhas.png)
+
+![Brasa OS recovery menu with options to boot, install, back up, and restore](docs/brasa/images/recuperacao.png)
+
+*Screenshots from bench testing with example data. The interface is shown in Portuguese.*
+
 ## Follow the project
 
 - [Features and testing checklist](ui/brasa/CHECKLIST.md)

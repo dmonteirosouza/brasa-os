@@ -8,17 +8,18 @@ from tempfile import NamedTemporaryFile
 def configure_settings(config, manifest, first_run):
     config.setdefault("display", {})["theme"] = "brasa"
     config.setdefault("dark_mode", False)
-    config["completion_alert"] = 1
+    if first_run:
+        config["completion_alert"] = 1
+    else:
+        config.setdefault("completion_alert", 1)
+    # Brasa manages print integration through its firmware packages.
+    config["plugin_install_declined"] = True
     plugins = config.setdefault("plugins", {})
     plugins.setdefault("enabled", {})["brasa"] = {
         "version": manifest["version"], "permissions": manifest["permissions"],
     }
-    printers = config["printers"]
-    printer = printers["default"]
+    printer = config["printers"]["default"]
     printer.setdefault("printer_name", "AD5X")
-    active_printer = printers.get(config.get("active_printer_id"), printer)
-    # Brasa's IFS keeps showing the operation. Its Edit button opens the slot editor.
-    active_printer.setdefault("filament", {})["auto_open_editor"] = False
     brasa = plugins.setdefault("settings", {}).setdefault("brasa", {})
     brasa.setdefault("printer_display_name", printer["printer_name"])
     if first_run:

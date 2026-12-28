@@ -46,6 +46,8 @@ handlers.bed_mesh_tab('saved')
 assert(shows('narrow  ·  1/2') and shows('0,000 mm'))
 handlers.bed_mesh_saved('next')
 assert(shows('wide  ·  2/2') and shows('200 × 210 mm') and shows('0,300 mm'))
+handlers.bed_mesh_saved('previous')
+assert(shows('narrow  ·  1/2') and shows('0,000 mm'))
 assert(queries==1,'Switching profiles is a local view change')
 mock={profile_name='',probed_matrix={{0},{1,2}},mesh_min={0,0},mesh_max={1,1},profiles={}}
 handlers.bed_mesh_refresh()

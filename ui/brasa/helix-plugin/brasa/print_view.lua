@@ -1,12 +1,18 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local messages=require('messages')
+local submenus=require('submenus')
 -- Brasa job lifecycle, completion and guarded live adjustments.
 local model=require('model')
 
-return function(T,guard,read_status,command,brasa_enabled,open_home)
- local status_view,tune_view,report_view
+return function(T,guard,read_status,command,brasa_enabled,open_home,offer_resume,confirm,ready)
+ local status_view,tune_view,report_view,report_file
+ local reprint=require('reprint')(T,ready,guard,read_status,command,confirm)
+ local after_status_close,after_report_close
+ local report_raises_home
  local canvas=helix.canvas('print_tuning')
  local metrics=helix.canvas('print_metrics')
  local active_file,follow,z_base,last_draw,last_metrics
+ local was_recovering,saw_layer=false,false
  local step=.01
  local changes=false
  local deltas={speed={[-10]=true,[-5]=true,[5]=true,[10]=true},
@@ -14,9 +20,9 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
                pa={[-5]=true,[-1]=true,[1]=true,[5]=true}}
  local steps={[5]=.005,[10]=.01,[25]=.025,[50]=.05}
  local function layer_active(s)
-  local p=s.print_stats or {}
+  local p,recovery=model.job(s)
   local ifs=s.ifs or {}
-  return p.state=='printing' and ((p.info or {}).current_layer or 0)>0 and not ifs.busy
+  return p.state=='printing' and model.layers_started(s,p,recovery) and not ifs.busy
       and (not ifs.operation or ifs.operation=='') and not (s.pause_resume or {}).is_paused
  end
  local function rounded(value)
@@ -101,23 +107,29 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
   changes=true
   local ok,err=pcall(command,script)
   changes=false
-  if not ok then helix.ui.toast(tostring(err),'error') end
+  if not ok then helix.ui.toast(messages.describe(T,err),'error') end
  end
- local function close_report()
-  if report_view then report_view:close() end
+ local function close_report(reopen)
+  if not report_view then return end
+  after_report_close=reopen or after_report_close
+  if report_view:is_open() then report_view:close() end
  end
- local home_pending=false
- local function return_home()
-  if not open_home or home_pending then return end
+ local home_pending,raise_after_close=false,false
+ local function return_home(raise_home)
+  if not open_home then return end
+  raise_after_close=raise_after_close or raise_home==true
+  if home_pending then return end
   home_pending=true
   helix.timer.after(150,function()
+   local raise=raise_after_close
    home_pending=false
-   if not status_view and not report_view then open_home() end
+   raise_after_close=false
+   if not status_view and not report_view then open_home(raise) end
   end)
  end
- local open_status
- local function report()
-  local p=read_status().print_stats or {}
+ local open_status,started
+ local function report(raise_home)
+  local p=model.job(read_status())
   if report_view then return end
   if p.state~='complete' or not p.filename or p.filename=='' then return end
   if tune_view then tune_view:close() end
@@ -128,32 +140,94 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
   local mass=actual and model.mass(meta,actual)
   local estimate=tonumber(meta.estimated_time)
   local name=p.filename:match('[^/]+$') or p.filename
-  report_view=helix.ui.overlay('brasa__print_report',{
+  report_raises_home=raise_home==true
+  report_file=p.filename
+  report_view=submenus.show('brasa__print_report',{
    title=T('phase_complete'),filename=name,elapsed_label=T('report_elapsed'),
    elapsed=model.duration(p.total_duration or p.print_duration,T),
    estimate=estimate and estimate>0 and T('report_slicer_time',model.duration(estimate,T)) or '',
    layers_label=T('file_layers'),layers=tostring((p.info or {}).total_layer or meta.layer_count or '—'),
    material_label=T('report_material'),material=model.weight_text(mass,language),
-   done=T('close'),status=T('report_status'),on_close=function() report_view=nil;return_home() end,
+   done=T('close'),status=T('report_status'),reprint=T('reprint'),on_close=function(reason)
+    local reopen=after_report_close
+    after_report_close=nil
+    report_view=nil;report_file=nil;report_raises_home=nil
+    if reason=='sidebar' then return end
+    if reopen then reopen() else return_home(raise_home) end
+   end,
   })
  end
- open_status=function()
+ open_status=function(raise_home)
   if status_view then return end
   draw_metrics()
-  status_view=helix.ui.overlay('brasa__progress',{
-   title=T('preparation'),phase_label=T('print_phases'),fan_title=T('print_part_fan'),
+  local view
+  view=submenus.show('brasa__progress',{
+   title=T('preparation'),fan_title=T('print_part_fan'),
+   current_layer=T('layer_view'),
+   skip_piece=T('skip_piece'),
    tune=T('tune_title'),light=T('print_light'),
-   cancel=T('cancel'),emergency=T('system_stop_short'),on_close=function() status_view=nil;return_home() end,
+   cancel=T('stop_print_short'),on_close=function(reason)
+    if status_view~=view then return end
+    status_view=nil
+    local reopen=after_status_close
+    after_status_close=nil
+    if reason=='sidebar' then return end
+    if reopen then reopen() else return_home(raise_home) end
+   end,
   })
+  status_view=view
+ end
+ local function follow_status(file,replace)
+  local previous_view=replace and status_view
+  local function followed_job()
+   local p=model.job(read_status())
+   if brasa_enabled() and follow and active_file==file and p.filename==file
+      and (p.state=='recovering' or p.state=='printing' or p.state=='paused')
+      and not tune_view and not report_view then return p end
+  end
+  helix.timer.after(850,function()
+   local p=followed_job()
+   if not p then return end
+   if replace then
+    if not previous_view or status_view~=previous_view or not previous_view:is_open() then return end
+    -- The host deduplicates overlays until their queued close finishes.
+    -- Reopen from the close callback so the new view lands above native status.
+    after_status_close=function()
+     if followed_job() then open_status(true) end
+    end
+    previous_view:close()
+   else
+    open_status(p.state~='recovering')
+   end
+  end)
  end
  helix.ui.on('progress',function()
+  if offer_resume and offer_resume() then return end
   if (read_status().print_stats or {}).state=='complete' then report() else open_status() end
  end)
  helix.ui.on('print_status',open_status)
+ helix.ui.on('skip_piece',function()
+  if not status_view or not status_view:is_open() or not guard(false) then return end
+  if not model.can_skip_piece(read_status()) then return end
+  if not helix.ui.brasa_skip_objects then
+   helix.ui.toast(T('skip_piece_legacy'),'info')
+  elseif not helix.ui.brasa_skip_objects() then
+   helix.ui.toast(T('skip_piece_unavailable'),'info')
+  end
+ end)
  helix.ui.on('print_report',report)
+ helix.ui.on('print_report_reprint',function()
+  local view=report_view
+  if not view then return end
+  reprint.request(report_file,function()return report_view==view and view:is_open() end,function(file)
+   started(file)
+   if report_view==view then close_report(function()end) end
+  end)
+ end)
  helix.ui.on('print_report_status',function()
+  local raise_home=report_raises_home
   close_report()
-  if not status_view then open_status() end
+  if not status_view then open_status(raise_home) end
  end)
  helix.ui.on('print_report_close',function()
   close_report()
@@ -162,7 +236,7 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
  helix.ui.on('tune',function()
   guard(false)
   draw_tune(true)
-  tune_view=helix.ui.overlay('brasa__tuning',{
+  tune_view=submenus.show('brasa__tuning',{
    title=T('tune_title'),speed=T('tune_speed'),flow=T('tune_flow'),pa=T('tune_pa'),
    z=T('tune_z'),reset=T('tune_reset'),on_close=function() tune_view=nil end,
   })
@@ -174,38 +248,63 @@ return function(T,guard,read_status,command,brasa_enabled,open_home)
   if color and color[4] then command('SET_LED LED=chamber_led WHITE='..(color[4]>0 and '0' or '1')) end
  end)
  local function update()
+  reprint.observe()
   local s=read_status()
-  local p=s.print_stats or {}
-  local active=p.state=='printing' or p.state=='paused'
-  if active and p.filename and p.filename~='' and p.filename~=active_file then
+  local p,recovery=model.job(s)
+  local warming=p.state=='recovering'
+  local resumed=was_recovering and recovery and p.state=='printing' and p.filename==active_file
+  local in_layer=p.state=='printing' and ((p.info or {}).current_layer or 0)>0
+  was_recovering=warming
+  local active=p.state=='printing' or p.state=='paused' or warming
+  if active and p.filename and p.filename~='' and
+     (p.filename~=active_file or recovery and not follow and brasa_enabled()) then
    active_file=p.filename
    z_base=nil
+   saw_layer=in_layer
    if brasa_enabled() then
     follow=true
-    local file=p.filename
-    helix.timer.after(850,function()
-     if brasa_enabled() and follow and active_file==file and not status_view then open_status() end
-    end)
+    follow_status(p.filename,status_view~=nil)
    end
+  elseif follow and (resumed or in_layer and not saw_layer) then
+   -- Native print navigation can land over Brasa when preparation ends.
+   follow_status(p.filename,true)
   elseif not active and active_file and p.state then
    if follow and p.state=='complete' and active_file==p.filename then
     local file=p.filename
     helix.timer.after(500,function()
      local current=read_status().print_stats or {}
-     if brasa_enabled() and current.filename==file and current.state=='complete' then report() end
+     if brasa_enabled() and current.filename==file and current.state=='complete' then report(true) end
     end)
    end
    active_file,follow,z_base=nil,false,nil
+   saw_layer=false
+  end
+  if in_layer then saw_layer=true end
+  if active and report_view and not after_report_close then
+   close_report(function()
+    if follow and active_file and brasa_enabled() then
+     follow_status(active_file,status_view~=nil)
+    else
+     return_home()
+    end
+   end)
   end
   if tune_view then draw_tune(false) end
   if status_view then draw_metrics() end
  end
- local function started(file)
+ started=function(file)
   follow=true
   helix.timer.after(850,function()
    local p=read_status().print_stats or {}
-   if brasa_enabled() and p.filename==file and (p.state=='printing' or p.state=='paused') and not status_view then open_status() end
+   if brasa_enabled() and p.filename==file and (p.state=='printing' or p.state=='paused') and not status_view then open_status(true) end
   end)
  end
- return {update=update,started=started,can_pause=function()return layer_active(read_status())end}
+ local function reprint_job(file,home_visible)
+  if home_visible then return reprint.request(file,home_visible,started) end
+  local view=status_view
+  if view then reprint.request(file,function()return status_view==view and view:is_open()end,started) end
+ end
+ return {update=update,started=started,can_pause=function()return layer_active(read_status())end,
+         reprint=reprint_job,
+         close_status=function()if status_view then status_view:close() end end}
 end

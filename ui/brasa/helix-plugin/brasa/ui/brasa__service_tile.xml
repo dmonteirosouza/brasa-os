@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="left" type="int" default="0"/>
+    <prop name="top" type="int" default="0"/>
+    <prop name="width" type="int" default="332"/>
+    <prop name="height" type="int" default="90"/>
+    <prop name="label_width" type="int" default="222"/>
+    <prop name="glyph" type="string" default="info"/>
+    <prop name="tone" type="string" default="secondary"/>
+    <prop name="label" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+  </api>
+  <view extends="lv_obj" x="$left" y="$top" width="$width" height="$height"
+        style_pad_all="0" style_radius="13" style_bg_color="#card_bg" style_bg_opa="255"
+        style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
+    <brasa__menu_content label_width="$label_width" glyph="$glyph" tone="$tone"
+                         label="$label" detail="$detail"/>
+  </view>
+</component>

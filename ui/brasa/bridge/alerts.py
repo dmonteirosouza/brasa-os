@@ -24,16 +24,6 @@ FAULTS = {
     'mcu': 'mcu', 'temperature': 'heater',
 }
 
-# Interpret messages the IFS emits after reading its sensors. A timeout or a
-# stall on its own does not establish where the strand stopped.
-IFS_REASONS = {
-    'filament did not reach the toolhead': 'ifs_load',
-    'filament still in the toolhead': 'ifs_retract',
-    'ifs not connected': 'ifs_offline',
-    'ifs link lost': 'ifs_offline',
-    'ifs not available on': 'ifs_offline',
-}
-
 
 def event_code(kind, category, text, detail):
     if kind == 'job_end':
@@ -45,6 +35,8 @@ def event_code(kind, category, text, detail):
     if kind == 'pause':
         return 'runout' if detail == 'runout' else 'pause'
     if kind in ('gcode_error', 'klippy_shutdown'):
+        if re.search(r'load channel [1-4]: filament did not reach the toolhead', text):
+            return 'ifs_load'
         if re.search(r'\brun[ -]?out\b|\bfilament ran out\b', text):
             return 'runout'
         if re.search(r'\bifs\b|\bslot [1-4]\b', text):
@@ -74,17 +66,8 @@ def normalize(entry):
         native_id = 0
     result = {'id': f'{int(stamp * 1000)}:{native_id}:{code}',
               'time': int(stamp), 'code': code}
-    if code in ('ifs', 'runout'):
-        primary = text.partition(' (reset failed:')[0]
-        if code == 'ifs':
-            for message, reason in IFS_REASONS.items():
-                if message in primary:
-                    result['code'] = reason
-                    break
-            if ('no filament at the toolhead after' in primary
-                    and 'no head_sensor' not in primary):
-                result['code'] = 'ifs_load'
-        slot = re.search(r'\b(?:slot|channel) ([1-4])\b', primary)
+    if code in ('ifs', 'ifs_load'):
+        slot = re.search(r'\b(?:slot|channel) ([1-4])\b', text)
         if slot:
             result['slot'] = int(slot.group(1))
     elif code == 'heater':
@@ -112,5 +95,20 @@ def read_journal(path=JOURNAL):
         event = normalize(entry)
         if event:
             events[event['id']] = event
-    newest = sorted(events.values(), key=lambda event: event['time'], reverse=True)
-    return {'available': True, 'events': newest[:MAX_EVENTS]}
+    def millis(event):
+        return int(event['id'].split(':', 1)[0])
+
+    newest = sorted(events.values(), key=millis, reverse=True)
+    visible = []
+    last_load_by_slot = {}
+    for event in newest:
+        if event['code'] == 'ifs_load':
+            slot = event.get('slot')
+            stamp = millis(event)
+            if slot in last_load_by_slot and last_load_by_slot[slot] - stamp <= 1000:
+                continue
+            last_load_by_slot[slot] = stamp
+        visible.append(event)
+        if len(visible) == MAX_EVENTS:
+            break
+    return {'available': True, 'events': visible}

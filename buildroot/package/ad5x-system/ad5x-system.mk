@@ -47,6 +47,8 @@ define AD5X_SYSTEM_INSTALL_TARGET_CMDS
 		$(TARGET_DIR)/usr/lib/ad5x/wifi_recovery.py
 	$(INSTALL) -D -m 0644 $(@D)/lib/slot.sh \
 		$(TARGET_DIR)/usr/lib/ad5x/slot.sh
+	$(INSTALL) -D -m 0644 $(@D)/lib/klipper-status.sh \
+		$(TARGET_DIR)/usr/lib/ad5x/klipper-status.sh
 	$(INSTALL) -D -m 0644 $(@D)/lib/kernel.sh \
 		$(TARGET_DIR)/usr/lib/ad5x/kernel.sh
 	$(INSTALL) -D -m 0644 $(@D)/lib/apps.sh \

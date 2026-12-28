@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="step" type="string" default=""/>
+    <prop name="options" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="14" width="676" height="358" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <plugin_canvas name="brasa__purge_box" width="676" height="358" clickable="false"/>
+          <brasa__badge_icon left="12" top="7" glyph="trash_can_outline"/>
+          <brasa__badge_icon left="9" top="158" glyph="ruler"/>
+          <lv_label x="55" y="166" width="346" text="$step" style_text_font="#font_small" style_text_color="#text" clickable="false"/>
+          <lv_dropdown x="430" y="152" width="246" height="48" options="$options" bind_value="brasa__preference_choice" scrollbar_mode="off"/>
+          <lv_obj x="0" y="213" width="128" height="48" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="arrow_left" x="12" y="0" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:xm"/>
+          </lv_obj>
+          <lv_obj x="137" y="213" width="128" height="48" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="arrow_right" x="12" y="0" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:xp"/>
+          </lv_obj>
+          <lv_obj x="274" y="213" width="128" height="48" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="arrow_down" x="12" y="0" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:ym"/>
+          </lv_obj>
+          <lv_obj x="411" y="213" width="128" height="48" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="arrow_up" x="12" y="0" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:yp"/>
+          </lv_obj>
+          <lv_obj x="548" y="213" width="128" height="48" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="refresh" x="12" y="0" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:factory"/>
+          </lv_obj>
+          <lv_obj x="0" y="285" width="220" height="54" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="crosshairs_gps" x="15" y="0" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_position"/>
+          </lv_obj>
+          <lv_obj x="228" y="285" width="220" height="54" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="check_circle" x="15" y="0" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:save"/>
+          </lv_obj>
+          <lv_obj x="456" y="285" width="220" height="54" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <icon src="close" x="15" y="0" align="left_mid" size="sm" variant="muted" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_adjust:discard"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

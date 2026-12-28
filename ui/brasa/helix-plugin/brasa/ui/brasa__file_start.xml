@@ -3,40 +3,114 @@
   <api>
     <prop name="title" type="string" default=""/>
     <prop name="name_text" type="string" default=""/>
+    <prop name="duration_label" type="string" default=""/>
+    <prop name="duration" type="string" default=""/>
+    <prop name="layers_label" type="string" default=""/>
+    <prop name="layers" type="string" default=""/>
+    <prop name="material_label" type="string" default=""/>
+    <prop name="mass" type="string" default=""/>
+    <prop name="filaments" type="string" default=""/>
+    <prop name="project_label" type="string" default=""/>
     <prop name="checks" type="string" default=""/>
     <prop name="back" type="string" default=""/>
     <prop name="print" type="string" default=""/>
+    <prop name="first_width" type="int" default="332"/>
+    <prop name="first_height" type="int" default="48"/>
+    <prop name="hide1" type="string" default="true"/>
+    <prop name="hide2" type="string" default="true"/>
+    <prop name="hide3" type="string" default="true"/>
+    <prop name="hide4" type="string" default="true"/>
+    <prop name="source1" type="string" default=""/>
+    <prop name="source2" type="string" default=""/>
+    <prop name="source3" type="string" default=""/>
+    <prop name="source4" type="string" default=""/>
+    <prop name="source_color1" type="string" default="#border"/>
+    <prop name="source_color2" type="string" default="#border"/>
+    <prop name="source_color3" type="string" default="#border"/>
+    <prop name="source_color4" type="string" default="#border"/>
+    <prop name="slot1" type="string" default=""/>
+    <prop name="slot2" type="string" default=""/>
+    <prop name="slot3" type="string" default=""/>
+    <prop name="slot4" type="string" default=""/>
+    <prop name="destination1" type="string" default=""/>
+    <prop name="destination2" type="string" default=""/>
+    <prop name="destination3" type="string" default=""/>
+    <prop name="destination4" type="string" default=""/>
+    <prop name="destination_color1" type="string" default="#border"/>
+    <prop name="destination_color2" type="string" default="#border"/>
+    <prop name="destination_color3" type="string" default="#border"/>
+    <prop name="destination_color4" type="string" default="#border"/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame" sidebar_selection_top="282">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
-      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
-        <lv_obj x="0" y="0" width="208" height="275" style_pad_all="0" style_radius="13"
-                style_bg_color="0xE5EDF0" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-          <lv_image x="9" y="9" width="188" height="255" inner_align="contain" bind_src="brasa__file_preview_thumb" clickable="false"/>
-        </lv_obj>
-        <lv_obj x="224" y="0" width="452" height="275" style_pad_all="0" style_radius="13"
+      <lv_obj x="16" y="14" width="676" height="387" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="0" y="0" width="676" height="134" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-          <lv_label x="16" y="14" width="418" height="66" text="$name_text" style_text_font="#font_heading" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
-          <lv_obj x="14" y="84" width="422" height="55" style_pad_all="0" style_radius="13"
-                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-            <icon src="check_circle" x="12" y="17" size="sm" variant="secondary" clickable="false"/>
-            <lv_label x="45" y="8" width="361" height="38" text="$checks" style_text_font="#font_small" style_text_color="#text" long_mode="wrap" scrollable="false" clickable="false"/>
+          <lv_obj x="11" y="11" width="174" height="110" style_pad_all="0" style_radius="10"
+                  style_bg_color="0xE5EDF0" style_bg_opa="255" style_border_width="0" clickable="false" scrollable="false">
+            <lv_image width="162" height="102" align="center" inner_align="contain"
+                      bind_src="brasa__file_preview_thumb" clickable="false"/>
           </lv_obj>
-          <lv_label x="16" y="153" width="418" height="112" bind_text="brasa__job_summary" style_text_font="#font_small" style_text_color="#text" long_mode="wrap" scrollable="false" clickable="false"/>
+          <lv_label x="199" y="11" width="460" height="60" text="$name_text" style_text_font="#font_heading"
+                    style_text_color="#text" long_mode="clip" clickable="false" scrollable="false"/>
+          <lv_obj x="199" y="73" width="148" height="48" style_pad_all="0" style_radius="8"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" clickable="false" scrollable="false">
+            <icon src="progress_clock" x="10" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+            <lv_label x="39" y="5" width="104" text="$duration_label" style_text_font="#font_xs"
+                      style_text_color="#text_muted" long_mode="dots" clickable="false" scrollable="false"/>
+            <lv_label x="39" y="23" width="104" text="$duration" style_text_font="#font_small"
+                      style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          </lv_obj>
+          <lv_obj x="355" y="73" width="148" height="48" style_pad_all="0" style_radius="8"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" clickable="false" scrollable="false">
+            <icon src="layers" x="10" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+            <lv_label x="39" y="5" width="104" text="$layers_label" style_text_font="#font_xs"
+                      style_text_color="#text_muted" long_mode="dots" clickable="false" scrollable="false"/>
+            <lv_label x="39" y="23" width="104" text="$layers" style_text_font="#font_small"
+                      style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          </lv_obj>
+          <lv_obj x="511" y="73" width="152" height="48" style_pad_all="0" style_radius="8"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" clickable="false" scrollable="false">
+            <icon src="filament_outline" x="10" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+            <lv_label x="39" y="5" width="108" text="$material_label" style_text_font="#font_xs"
+                      style_text_color="#text_muted" long_mode="dots" clickable="false" scrollable="false"/>
+            <lv_label x="39" y="23" width="108" text="$mass" style_text_font="#font_small"
+                      style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+          </lv_obj>
         </lv_obj>
-        <lv_obj x="0" y="302" width="190" height="50" style_pad_all="0" style_radius="13"
+        <icon src="filament_outline" x="2" y="146" size="xs" variant="secondary" clickable="false"/>
+        <lv_label x="26" y="144" width="640" text="$filaments" style_text_font="#font_small"
+                  style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+        <brasa__file_review_assignment top="171" width="$first_width" height="$first_height" hide="$hide1"
+              project_label="$project_label" slot_label="$slot1" source="$source1" source_color="$source_color1"
+              destination="$destination1" destination_color="$destination_color1"/>
+        <brasa__file_review_assignment left="344" top="171" height="$first_height" hide="$hide2"
+              project_label="$project_label" slot_label="$slot2" source="$source2" source_color="$source_color2"
+              destination="$destination2" destination_color="$destination_color2"/>
+        <brasa__file_review_assignment top="231" hide="$hide3" project_label="$project_label" slot_label="$slot3"
+              source="$source3" source_color="$source_color3" destination="$destination3" destination_color="$destination_color3"/>
+        <brasa__file_review_assignment left="344" top="231" hide="$hide4" project_label="$project_label" slot_label="$slot4"
+              source="$source4" source_color="$source_color4" destination="$destination4" destination_color="$destination_color4"/>
+        <lv_obj x="0" y="291" width="676" height="36" style_pad_all="0" style_radius="10"
+                style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                clickable="false" scrollable="false">
+          <icon src="info" x="11" align="left_mid" size="xs" variant="secondary" clickable="false"/>
+          <lv_label x="35" width="625" align="left_mid" text="$checks" style_text_font="#font_small"
+                    style_text_color="#text" long_mode="dots" clickable="false" scrollable="false"/>
+        </lv_obj>
+        <lv_obj x="0" y="339" width="220" height="48" style_pad_all="0" style_radius="12"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <icon src="chevron_left" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
-          <lv_label x="42" y="13" width="144" height="25" text="$back" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <brasa__action_content glyph="chevron_left" label="$back" label_width="173"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_edit_mapping"/>
         </lv_obj>
-        <lv_obj x="416" y="302" width="260" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="416" y="339" width="260" height="48" style_pad_all="0" style_radius="12"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <icon src="print" size="sm" x="12" align="left_mid" color="0xFFFFFF" clickable="false"/>
-          <lv_label x="42" y="13" width="214" height="25" text="$print" style_text_font="#font_small" style_text_color="0xFFFFFF" long_mode="clip" scrollable="false" clickable="false"/>
+          <brasa__action_content glyph="print" label="$print" label_width="199" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_send"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

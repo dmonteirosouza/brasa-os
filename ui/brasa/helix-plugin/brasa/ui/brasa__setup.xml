@@ -21,6 +21,10 @@
     <prop name="name_status" type="string" default=""/>
     <prop name="name_icon" type="string" default="pencil"/>
     <prop name="name_tone" type="string" default="muted"/>
+    <prop name="checks" type="string" default=""/>
+    <prop name="checks_status" type="string" default=""/>
+    <prop name="checks_icon" type="string" default="check_circle"/>
+    <prop name="checks_tone" type="string" default="muted"/>
     <prop name="hide_right" type="string" default="false"/>
     <prop name="left_title" type="string" default=""/>
     <prop name="left_detail" type="string" default=""/>
@@ -41,13 +45,15 @@
     <prop name="later" type="string" default=""/>
     <prop name="hide_later" type="string" default="true"/>
   </api>
-  <view extends="overlay_panel" title="$title" bg_color="#screen_bg">
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" title="$title" bg_color="#screen_bg">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="398" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <brasa__setup_step x="0" y="0" title="$language" detail="$language_status" glyph="$language_icon" tone="$language_tone"/>
-        <brasa__setup_step x="172" y="0" title="$theme" detail="$theme_status" glyph="$theme_icon" tone="$theme_tone"/>
-        <brasa__setup_step x="344" y="0" title="$wifi" detail="$wifi_status" glyph="$wifi_icon" tone="$wifi_tone"/>
-        <brasa__setup_step x="516" y="0" title="$name_label" detail="$name_status" glyph="$name_icon" tone="$name_tone"/>
+        <brasa__setup_step x="137" y="0" title="$theme" detail="$theme_status" glyph="$theme_icon" tone="$theme_tone"/>
+        <brasa__setup_step x="274" y="0" title="$wifi" detail="$wifi_status" glyph="$wifi_icon" tone="$wifi_tone"/>
+        <brasa__setup_step x="411" y="0" title="$name_label" detail="$name_status" glyph="$name_icon" tone="$name_tone"/>
+        <brasa__setup_step x="548" y="0" title="$checks" detail="$checks_status" glyph="$checks_icon" tone="$checks_tone"/>
         <lv_label x="0" y="75" width="676" height="32" text="$heading" style_text_font="#font_heading"
                   style_text_color="#text" long_mode="dots" scrollable="false"/>
         <lv_label x="0" y="111" width="676" height="28" text="$detail" style_text_font="#font_body"
@@ -69,26 +75,18 @@
         <lv_obj x="0" y="334" width="160" height="54" style_pad_all="0" style_radius="12"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
                 clickable="true" scrollable="false">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="$back_icon" size="sm" variant="secondary" clickable="false"/>
-            <lv_label width="content" text="$back" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false"/>
-          </lv_obj>
+          <brasa__action_content glyph="$back_icon" label="$back" label_width="109" glyph_size="sm" label_font="#font_body"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_back"/>
         </lv_obj>
         <lv_obj x="174" y="334" width="158" height="54" style_pad_all="0" style_radius="12" style_bg_opa="0"
                 style_border_width="0" clickable="true" scrollable="false" hidden="$hide_later">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="clock" size="sm" variant="muted" clickable="false"/>
-            <lv_label width="content" text="$later" style_text_font="#font_body" style_text_color="#text_muted" clickable="false" scrollable="false"/>
-          </lv_obj>
+          <brasa__action_content glyph="clock" label="$later" label_width="107" glyph_size="sm" glyph_color="#text_muted" label_color="#text_muted" label_font="#font_body"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__setup_later"/>
         </lv_obj>
         <lv_obj x="458" y="334" width="218" height="54" style_pad_all="0" style_radius="12"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="0" clickable="true" scrollable="false">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="8"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+          <lv_obj width="100%" height="100%" style_pad_hor="8" style_pad_ver="4" style_pad_gap="8"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_flex_main_place="center" scrollable="false" clickable="false">
             <lv_label width="content" text="$action" style_text_font="#font_body" style_text_color="0xFFFFFF" clickable="false" scrollable="false"/>
             <icon src="$action_icon" size="sm" color="0xFFFFFF" clickable="false"/>
           </lv_obj>
@@ -96,5 +94,6 @@
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

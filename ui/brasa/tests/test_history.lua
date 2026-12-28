@@ -3,6 +3,7 @@ local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
 package.path=root..'/?.lua;'..package.path
 local handlers,rpc_calls={},{}
 local overlay,properties,drawn,thumbnail,opened
+local timer,preview_request
 local canceled={filename='nested/Peça.gcode',status='cancelled',exists=false,
  start_time=1709251140,total_duration=22.7,filament_used=37,
  metadata={filament_total=100,filament_weight_total=2,estimated_time=45,
@@ -25,12 +26,25 @@ helix={
    text=function(_,_,_,value) drawn[#drawn+1]=value end,commit=function()end}
  end,
  settings={get=function() return 'pt' end},
+ timer={every=function(_,fn) timer=fn;return {cancel=function()end} end},
  moonraker={call=function(method,args)
+  if method=='server.database.post_item' and args.key=='file_thumbnail_request' then
+   preview_request=args.value
+   return {}
+  end
+  if method=='server.database.get_item' and args.key=='file_thumbnail' then
+   return {value={id=preview_request.id,images={['completed.gcode']='brasa-thumb-abcd.png'}}}
+  end
   assert(method=='server.history.list' and args.limit==5 and args.order=='desc','History must only read one page')
   rpc_calls[#rpc_calls+1]=args.start
   if fail then return nil,'Disconnected' end
   if empty then return {result={jobs={}}} end
-  if args.start==0 then return {result={jobs={canceled,completed,completed,completed,completed}}} end
+  if args.start==0 then
+   return {result={jobs={canceled,
+    {filename='second.gcode',status='completed'},
+    {filename='third.gcode',status='error'},
+    {filename='fourth.gcode',status='cancelled'},completed}}}
+  end
   assert(args.start==4)
   return {jobs={completed}}
  end},
@@ -51,10 +65,18 @@ handlers.history_reprint()
 assert(not opened)
 assert(thumbnail:find('file-placeholder.png',1,true))
 properties.on_close()
+for index,name in ipairs({'second.gcode','third.gcode','fourth.gcode'}) do
+ handlers.history_job(tostring(index+1))
+ assert(overlay=='brasa__history_detail' and properties.filename==name)
+ properties.on_close()
+end
+assert(#rpc_calls==1,'Opening a row must use metadata from the already loaded page')
 handlers.history_page('next')
 assert(#rpc_calls==2 and rpc_calls[2]==4)
 handlers.history_job('1')
-assert(thumbnail:find('.thumbs/completed.png',1,true))
+assert(preview_request.files[1]=='completed.gcode')
+timer()
+assert(thumbnail:find('.thumbs/brasa-thumb-abcd.png',1,true))
 assert(properties.material=='—','Missing measured usage must not show the slicer estimate as consumed')
 assert(properties.hide_reprint=='false')
 handlers.history_reprint()
@@ -66,9 +88,12 @@ assert(#rpc_calls==3 and rpc_calls[3]==0)
 close()
 fail=true
 handlers.history()
-assert(drawn[1]=='Histórico indisponível')
-properties.on_close()
+local function contains(value) return table.concat(drawn,'\n'):find(value,1,true)~=nil end
+assert(contains(pt.history_unavailable) and contains(pt.history_unavailable_detail))
 fail,empty=false,true
-handlers.history()
-assert(drawn[1]=='Nenhuma impressão no histórico')
+handlers.history_refresh()
+assert(contains(pt.history_empty) and contains(pt.history_empty_detail))
+empty=false
+handlers.history_refresh()
+assert(contains('Peça.gcode') and not contains(pt.history_unavailable))
 print('PASS: bounded read-only history, status, timestamp, original metadata, missing data and pagination')

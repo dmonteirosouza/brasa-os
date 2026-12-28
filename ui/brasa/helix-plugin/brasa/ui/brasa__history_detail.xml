@@ -15,7 +15,8 @@
     <prop name="hide_reprint" type="string" default="true"/>
     <prop name="file_state" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame" sidebar_selection_top="282">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="393" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <lv_obj x="0" y="0" width="218" height="222" style_pad_all="0" style_radius="13"
@@ -26,17 +27,17 @@
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
           <lv_label x="16" y="17" width="414" height="70" text="$filename" style_text_font="#font_heading"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="16" y="91" width="414" height="42" style_pad_all="0" style_radius="10"
+          <lv_obj x="16" y="99" width="414" height="42" style_pad_all="0" style_radius="10"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false">
             <icon src="print" size="sm" x="12" align="left_mid" variant="secondary" clickable="false"/>
             <lv_label x="46" width="355" align="left_mid" text="$status" style_text_font="#font_small"
                       style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
           </lv_obj>
-          <icon src="clock" size="xs" x="16" y="149" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="145" width="382" height="24" text="$start" style_text_font="#font_small"
+          <icon src="clock" size="xs" x="16" y="157" variant="secondary" clickable="false"/>
+          <lv_label x="41" y="153" width="382" height="24" text="$start" style_text_font="#font_small"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <icon src="folder" size="xs" x="16" y="180" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="176" width="382" height="24" text="$file_state" style_text_font="#font_small"
+          <icon src="folder" size="xs" x="16" y="188" variant="secondary" clickable="false"/>
+          <lv_label x="41" y="184" width="382" height="24" text="$file_state" style_text_font="#font_small"
                     style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
         </lv_obj>
         <lv_obj x="0" y="236" width="218" height="96" style_pad_all="0" style_radius="13"
@@ -63,14 +64,13 @@
           <lv_label x="15" y="54" width="188" height="34" text="$material" style_text_font="#font_heading"
                     style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
         </lv_obj>
-        <lv_obj x="458" y="342" width="218" height="46" hidden="$hide_reprint" style_pad_all="0" style_radius="12"
+        <lv_obj x="458" y="344" width="218" height="46" hidden="$hide_reprint" style_pad_all="0" style_radius="12"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="0" clickable="true" scrollable="false">
-          <icon src="print" size="sm" align="left_mid" x="14" color="0xFFFFFF" clickable="false"/>
-          <lv_label text="$reprint" x="45" width="161" align="left_mid" style_text_font="#font_small"
-                    style_text_color="0xFFFFFF" long_mode="dots" clickable="false"/>
+          <brasa__action_content glyph="print" label="$reprint" label_width="151" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__history_reprint"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

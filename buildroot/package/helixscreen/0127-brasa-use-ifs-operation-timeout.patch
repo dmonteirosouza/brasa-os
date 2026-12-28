@@ -1,0 +1,22 @@
+Subject: [PATCH] Allow manual IFS load and eject to finish before the Lua RPC expires
+
+The Brasa panel sends these commands through the plugin backend. Heating,
+homing and purging can outlast the default RPC deadline. Use the same
+timeout that the native IFS controls already use.
+
+diff --git a/src/plugin/plugin_backend_app.cpp b/src/plugin/plugin_backend_app.cpp
+--- a/src/plugin/plugin_backend_app.cpp
++++ b/src/plugin/plugin_backend_app.cpp
+@@ -188,8 +188,11 @@ PluginBackend make_app_backend() {
+         auto* api = get_moonraker_api();
+         if (!api)
+             return cb(failure(kNotConnected));
++        const bool ifs_operation = script.rfind("IFS_LOAD ", 0) == 0 ||
++                                   script.rfind("IFS_EJECT ", 0) == 0;
+         api->execute_gcode(
+             script, [cb]() { cb(success()); },
+-            [cb](const MoonrakerError& e) { cb(failure(e.message)); });
++            [cb](const MoonrakerError& e) { cb(failure(e.message)); },
++            ifs_operation ? IMoonrakerAPI::kAmsOperationTimeoutMs : 0);
+     };
+ 

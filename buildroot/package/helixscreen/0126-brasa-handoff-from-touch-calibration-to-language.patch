@@ -1,0 +1,42 @@
+Subject: [PATCH] Brasa: continue from touch calibration to Brasa setup
+
+Reuse the first-run completion lifecycle after the touch step commits its
+calibration. Set the language step through the live Brasa plugin so its
+startup handler can open the setup screen using the current settings.
+
+diff --git a/src/ui/wizard/ui_wizard.cpp b/src/ui/wizard/ui_wizard.cpp
+--- a/src/ui/wizard/ui_wizard.cpp
++++ b/src/ui/wizard/ui_wizard.cpp
+@@ -52,6 +52,10 @@
+ #include "wizard_step_registry.h"
+ #include "xml_registration.h"
+ 
++#if HELIX_HAS_PLUGINS && defined(HELIX_KILN_AD5X)
++#include "plugin_host.h"
++#endif
++
+ #include <spdlog/spdlog.h>
+ 
+ #include <cstdio>
+@@ -1260,6 +1264,21 @@ static void on_next_clicked(lv_event_t* e) {
+         return;
+     }
+ 
++#if HELIX_HAS_PLUGINS && defined(HELIX_KILN_AD5X)
++    // The touch step has committed its calibration. The loaded Brasa plugin
++    // owns the rest of setup, including language, Wi-Fi and hardware checks.
++    if (current == StepId::TouchCalibration) {
++        auto* host = helix::plugin::PluginHost::live();
++        if (host && host->set_setting("brasa", "setup_step", "language")) {
++            // The Brasa setup takes the place of the native first-run tour.
++            helix::tour::FirstRunTour::mark_completed();
++            ui_wizard_complete();
++            navigating = false;
++            return;
++        }
++    }
++#endif
++
+     // Ensure the filament manager is populated so the filament step's skip
+     // decision (and the single-sensor auto-config side effect) is accurate.
+     ui_wizard_ensure_filament_sensors_discovered();

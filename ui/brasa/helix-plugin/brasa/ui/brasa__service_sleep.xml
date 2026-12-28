@@ -1,0 +1,35 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="options" type="string" default=""/>
+    <prop name="hint" type="string" default=""/>
+    <prop name="apply" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <lv_obj x="0" y="0" width="676" height="144" style_pad_all="0" style_bg_opa="255"
+                  style_bg_color="#card_bg" style_border_width="1" style_border_color="#border" style_radius="13" scrollable="false">
+            <brasa__badge_icon left="10" top="11" glyph="clock" tone="secondary"/>
+            <lv_label x="54" y="16" width="550" height="26" text="$title" style_text_font="#font_body"
+                      style_text_color="#text" long_mode="wrap" scrollable="false" clickable="false"/>
+            <lv_dropdown x="16" y="54" width="644" height="48" options="$options" bind_value="brasa__preference_choice" scrollbar_mode="off">
+              <lv_dropdown-list style_max_height="248" scrollbar_mode="auto" scroll_dir="ver" scroll_elastic="false"/>
+            </lv_dropdown>
+            <lv_label x="16" y="112" width="644" height="25" text="$hint" style_text_font="#font_xs"
+                      style_text_color="#text_muted" long_mode="wrap" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <lv_obj x="0" y="160" width="222" height="46" style_pad_all="0" style_radius="10"
+                  style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                  clickable="true" scrollable="false">
+
+            <brasa__action_content glyph="check" label="$apply" label_width="175" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_sleep_apply"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

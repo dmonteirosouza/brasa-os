@@ -1,33 +1,77 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 local model=require('model')
+local messages=require('messages')
 local colors={
- offline='warning', klipper='danger', mcu='danger', ifs='warning', runout='warning',
- ifs_load='warning', ifs_retract='warning', ifs_offline='warning',
+ offline='warning', klipper='danger', mcu='danger', ifs='warning', ifs_load='warning', runout='warning',
  pause='warning', heater='danger', homing='danger', motion='danger', filament='warning',
  command='danger', job_error='danger', interrupted='warning', reconnected='success',
  finished='success', restart='secondary', cancelled='text_muted', event='secondary',
 }
 local rows_per_page=4
-local row_start,row_height=30,62
+local row_start,row_height,row_pitch,footer=30,52,64,286
 local seen_limit=64
-local ifs_phases={ifs_load='alerts_ifs_loading',ifs_retract='alerts_ifs_retracting'}
 
 local function slot_number(slot)
  return type(slot)=='number' and slot%1==0 and slot>=1 and slot<=4 and slot or nil
 end
 
--- Match the specific observations recognized by the history bridge in alerts.py.
-local function ifs_reason(message)
- local text=message:lower()
- if text:find('runout',1,true) or text:find('run out',1,true) or text:find('filament ran out',1,true) then
-  return 'runout'
+local function rpc_result(method)
+ local reply=helix.moonraker.call(method,{})
+ if type(reply)=='table' and not reply.error then return reply.result or reply end
+end
+
+local function remote_screen(url)
+ if type(url)~='string' then return false end
+ local path=url:gsub('^https?://[^/]+',''):match('^[^?#]+')
+ return path=='/screen' or path and path:match('^/screen/')~=nil
+end
+
+local function accessory_labels(T,online)
+ local unknown=T('alerts_no_reading')
+ if not online then return unknown,unknown end
+ local webcam_list=rpc_result('server.webcams.list')
+ local cameras=type(webcam_list)=='table' and webcam_list.webcams
+ local enabled,disabled,capture=0,0,{}
+ if type(cameras)=='table' then
+  for _,cam in ipairs(cameras) do
+   if type(cam)=='table' and not remote_screen(cam.stream_url)
+       and not remote_screen(cam.snapshot_url) then
+    if cam.enabled==true then
+     enabled=enabled+1
+     if type(cam.name)=='string' and type(cam.snapshot_url)=='string' and cam.snapshot_url~='' then
+      capture[cam.name]=true
+     end
+    elseif cam.enabled==false then disabled=disabled+1 end
+   end
+  end
  end
- if text:find('filament did not reach the toolhead',1,true)
-  or text:find('no filament at the toolhead after',1,true) and not text:find('no head_sensor',1,true) then
-  return 'ifs_load'
+ local camera=type(cameras)~='table' and unknown
+  or enabled==1 and T('alerts_camera_one')
+  or enabled>1 and T('alerts_camera_many',enabled)
+  or disabled>0 and T('alerts_camera_disabled') or T('alerts_camera_none')
+
+ local info=rpc_result('server.info')
+ if type(info)~='table' or type(info.components)~='table' then return camera,unknown end
+ if type(info.failed_components)=='table' then
+  for _,name in ipairs(info.failed_components) do
+   if name=='timelapse' then return camera,T('alerts_timelapse_failed') end
+  end
  end
- if text:find('filament still in the toolhead',1,true) then return 'ifs_retract' end
- return 'ifs'
+ for _,name in ipairs(info.components) do
+  if name=='timelapse' then
+   local settings=rpc_result('machine.timelapse.get_settings')
+   if type(settings)~='table' or type(settings.enabled)~='boolean' then return camera,unknown end
+   if not settings.enabled then return camera,T('alerts_timelapse_disabled') end
+   if type(cameras)~='table' then return camera,unknown end
+   if enabled==0 then return camera,T('alerts_timelapse_no_camera') end
+   if capture[settings.camera] and not remote_screen(settings.snapshoturl) then
+    return camera,T('alerts_timelapse_enabled')
+   end
+   return camera,T('alerts_timelapse_select')
+  end
+ end
+ return camera,T('alerts_timelapse_inactive')
 end
 
 local function findings(connected, klippy, snapshot)
@@ -39,18 +83,22 @@ local function findings(connected, klippy, snapshot)
   result[#result+1]={code=code,active=true,slot=slot_number(slot)}
  end
  local ifs=snapshot.ifs or {}
- if ifs.connected==false then add('ifs_offline')
- elseif type(ifs.error)=='string' and ifs.error~='' then
-  add(ifs_reason(ifs.error),ifs.error_channel)
+ local job=snapshot.print_stats or {}
+ local load_slot=messages.ifs_load_slot(ifs.error) or job.state=='error' and messages.ifs_load_slot(job.message)
+ if load_slot then
+  add('ifs_load',load_slot)
+ elseif ifs.connected==false or type(ifs.error)=='string' and ifs.error~='' then
+  local err=type(ifs.error)=='string' and ifs.error:lower() or ''
+  local runout=err:find('runout',1,true) or err:find('run out',1,true)
+  add(runout and 'runout' or 'ifs',ifs.error_channel)
  end
- local print_state=(snapshot.print_stats or {}).state
- if print_state=='paused' then add('pause')
- elseif print_state=='error' then add('job_error') end
+ if job.state=='paused' then add('pause')
+ elseif job.state=='error' and not load_slot then add('job_error') end
  return result
 end
 
 return function(T,snapshot,network)
- local view,detail,diagnosis
+ local view,detail,diagnosis,diagnosing
  local page=1
  local entries,history={},{}
  local seen,order={},{}
@@ -82,13 +130,6 @@ return function(T,snapshot,network)
    if not saved then seen_dirty=true end
   end
  end
- local function context(item)
-  local text=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
-  if item.slot then text=text..'  ·  '..T('alerts_slot',item.slot) end
-  local phase=ifs_phases[item.code]
-  if phase then text=text..'  ·  '..T(phase) end
-  return text
- end
  local function draw()
   if not view then return end
   local live=findings(connected(),helix.printer.get('klippy_state'),snapshot())
@@ -103,13 +144,14 @@ return function(T,snapshot,network)
   for i=1,rows_per_page do
    local item=entries[(page-1)*rows_per_page+i]
    if item then
-    local y=row_start+(i-1)*row_height
+    local y=row_start+(i-1)*row_pitch
     local color=colors[item.code]
-    canvas:rect(0,y,676,55,{fill='card_bg',border='border',border_width=1,radius=12})
+    canvas:rect(0,y,676,row_height,{fill='card_bg',border='border',border_width=1,radius=12})
     canvas:circle(20,y+18,4,{fill=color})
     canvas:text(33,y+7,model.title_lines(T('alert_'..item.code),402,1,'small'),{font='small'})
-    local subtitle=context(item)
-    canvas:text(33,y+31,model.title_lines(subtitle,453,1,'xs'),{font='xs',color='text_muted'})
+    local subtitle=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
+    if item.slot then subtitle=subtitle..'  ·  '..T('alerts_slot',item.slot) end
+    canvas:text(33,y+31,subtitle,{font='xs',color='text_muted'})
     local state=item.active and 'alerts_active' or (seen[item.id] and 'alerts_read' or 'alerts_new')
     canvas:text(509,y+16,T(state),{font='small',color=item.active and color or 'secondary'})
     canvas:line(648,y+21,654,y+27,{width=2,color='secondary'})
@@ -117,16 +159,18 @@ return function(T,snapshot,network)
    end
   end
   if #entries==0 then
-   canvas:rect(0,row_start,676,81,{fill='card_bg',border='border',border_width=1,radius=12})
-   local message=loading and 'alerts_loading' or (available and 'alerts_empty' or 'alerts_unavailable')
-   canvas:text(16,55,model.title_lines(T(message),632,1,'small'),{font='small',color='text_muted'})
+   local title=loading and 'alerts_loading' or (available and 'alerts_empty' or 'alerts_unavailable')
+   local detail=loading and 'state_wait_detail' or (available and 'alerts_empty_detail' or 'history_unavailable_detail')
+   local tone=loading and 'loading' or (not available and 'warning' or nil)
+   model.status_card(canvas,0,row_start,676,T(title),T(detail),tone)
+  else
+   canvas:rect(0,footer,134,42,{fill='card_bg',border='border',border_width=1,radius=12})
+   model.button_caption(canvas,0,footer,134,42,T('file_previous'),page>1 and 'text' or 'text_muted')
+   canvas:rect(542,footer,134,42,{fill='card_bg',border='border',border_width=1,radius=12})
+   model.button_caption(canvas,542,footer,134,42,T('file_next'),page<pages and 'text' or 'text_muted')
+   local label=T('alerts_page',page,pages)
+   canvas:text((676-helix.ui.text_width(label,'small'))//2,footer+11,label,{font='small',color='text_muted'})
   end
-  canvas:rect(0,282,134,42,{fill='card_bg',border='border',border_width=1,radius=12})
-  canvas:text(15,293,T('file_previous'),{font='small',color=page>1 and 'text' or 'text_muted'})
-  canvas:rect(542,282,134,42,{fill='card_bg',border='border',border_width=1,radius=12})
-  canvas:text(558,293,T('file_next'),{font='small',color=page<pages and 'text' or 'text_muted'})
-  local label=T('alerts_page',page,pages)
-  canvas:text((676-helix.ui.text_width(label,'small'))//2,293,label,{font='small',color='text_muted'})
   canvas:commit()
  end
  local function refresh()
@@ -139,8 +183,8 @@ return function(T,snapshot,network)
   local read_ids=db_get('alerts_seen')
   loading=false
   if view~=current then return end
-  if type(journal)=='table' and journal.available==true and type(journal.events)=='table' then
-   available=true
+  available=type(journal)=='table' and journal.available==true and type(journal.events)=='table'
+  if available then
    history={}
    for i,entry in ipairs(journal.events) do
     if i>48 then break end
@@ -164,7 +208,7 @@ return function(T,snapshot,network)
  helix.ui.on('alerts',function()
   if view then return end
   page=1
-  view=helix.ui.overlay('brasa__alerts',{
+  view=submenus.show('brasa__alerts',{
    title=T('alerts_title'),diagnosis=T('alerts_diagnostics'),refresh=T('alerts_refresh'),
    on_close=function()view=nil end,
   })
@@ -183,10 +227,11 @@ return function(T,snapshot,network)
   local item=entries[(page-1)*rows_per_page+row]
   if not item then return end
   if item.id and not seen[item.id] then add_seen(item.id);seen_dirty=true;draw() end
-  local description=context(item)
-  if item.component=='nozzle' or item.component=='bed' then description=description..'  ·  '..T(item.component) end
-  detail=helix.ui.overlay('brasa__alert_detail',{
-   title=T('alerts_details'),event=T('alert_'..item.code),context=description,
+  local context=item.active and T('alerts_live_source') or model.utc_date(item.time,T)
+  if item.slot then context=context..'  ·  '..T('alerts_slot',item.slot) end
+  if item.component=='nozzle' or item.component=='bed' then context=context..'  ·  '..T(item.component) end
+  detail=submenus.show('brasa__alert_detail',{
+   title=T('alerts_details'),event=T('alert_'..item.code),context=context,
    state=T(item.active and 'alerts_active' or 'alerts_read'),guide_label=T('alerts_guidance'),
    guide=T('alert_'..item.code..'_guide'),diagnosis=T('alerts_diagnostics'),
    on_close=function()detail=nil end,
@@ -198,7 +243,9 @@ return function(T,snapshot,network)
    or T('alerts_no_reading')
  end
  helix.ui.on('alerts_diagnostics',function()
-  if diagnosis then return end
+  if diagnosis or diagnosing then return end
+  diagnosing=true
+  local parent,child=view,detail
   local online=connected()
   local klippy=helix.printer.get('klippy_state')
   local network_name,ip=network()
@@ -218,7 +265,7 @@ return function(T,snapshot,network)
   if ifs.connected==true then
    ifs_state=ifs.busy and T('alerts_busy') or (type(ifs.loaded_channels)=='table' and
     T('alerts_ifs_slots',#ifs.loaded_channels) or T('alert_connected'))
-  elseif ifs.connected==false then ifs_state=T('alert_ifs_offline') end
+  elseif ifs.connected==false then ifs_state=T('disconnected') end
   local sensor_key='alerts_no_reading'
   if sensor.enabled==false then sensor_key='alerts_sensor_disabled'
   elseif sensor.enabled==true and type(sensor.filament_detected)=='boolean' then
@@ -227,7 +274,10 @@ return function(T,snapshot,network)
   local function fan(value)
    return type(value)=='table' and type(value.speed)=='number' and ('%d%%'):format(math.floor(value.speed*100+0.5)) or '—'
   end
-  diagnosis=helix.ui.overlay('brasa__diagnostics',{
+  local camera,timelapse=accessory_labels(T,online and connected())
+  diagnosing=false
+  if view~=parent or detail~=child then return end
+  diagnosis=submenus.show('brasa__diagnostics',{
    title=T('alerts_diagnostics'),network_label=T('alerts_network_label'),
    network_value=online and (network_name..'  ·  '..ip) or T('disconnected'),
    klipper_label='Klipper',klipper_value=T(not online and 'disconnected' or
@@ -235,7 +285,9 @@ return function(T,snapshot,network)
    ifs_value=ifs_state,sensor_label=T('alerts_sensor_label'),sensor_value=T(sensor_key),
    heaters_label=T('alerts_heaters_label'),heaters_value=T('alerts_heaters_value',temperature(data.extruder),temperature(data.heater_bed)),
    fans_label=T('alerts_fans_label'),fans_value=T('alerts_fans_value',fan(data['heater_fan heat_fan']),fan(data['fan_generic pcb_fan'])),
-   source=T('alerts_diagnostic_source'),on_close=function()diagnosis=nil end,
+   camera_label=T('alerts_camera_label'),camera_value=camera,
+   timelapse_label=T('alerts_timelapse_label'),timelapse_value=timelapse,
+   on_close=function()diagnosis=nil end,
   })
  end)
  helix.timer.every(10000,function()if view and not detail and not diagnosis then refresh() end end)

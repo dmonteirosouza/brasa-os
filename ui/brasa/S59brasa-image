@@ -3,6 +3,14 @@
 set -eu
 [ "${1:-}" = start ] || exit 0
 bundle=/usr/share/ad5x/brasa
+if [ -f /data/ad5x/plugins-root/brasa-ui/runtime/enabled ] &&
+	[ ! -e /data/ad5x/plugins-root/.off ]; then
+	if profile_log=$(python3 "$bundle/runtime_boot.py" /data/ad5x 2>&1); then
+		[ -z "$profile_log" ] || ad5x-bootlog "  $profile_log"
+	else
+		ad5x-bootlog "  $profile_log"
+	fi
+fi
 if python3 "$bundle/seed.py" /data/ad5x /usr/share/ad5x/helixscreen-settings.json; then
 	sh "$bundle/wifi_component.sh" install --at-boot
 else

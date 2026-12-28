@@ -1,18 +1,26 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
-return function(T, guard, read_status, busy, confirm, refresh)
- local show, services, loading, requesting, emergency
- local restart
+local submenus=require('submenus')
+return function(T, guard, read_status, busy, confirm)
+ local update_name,update_repo='Brasa OS','https://github.com/dmonteirosouza/brasa-os'
+ local show, loading, requesting, checking_updates, firmware
  local actions = {
   restart = {service='helixscreen',method='machine.services.restart',title='system_restart',prompt='system_restart_prompt'},
-  klipper = {service='klipper',method='machine.services.restart',title='system_klipper',prompt='system_klipper_prompt',progress='system_klipper_wait'},
-  moonraker = {service='moonraker',method='machine.services.restart',title='system_moonraker',prompt='system_moonraker_prompt',progress='system_moonraker_wait'},
-  firmware = {method='printer.firmware_restart',title='system_firmware_restart',prompt='system_firmware_prompt',progress='system_klipper_wait'},
+  klipper = {service='klipper',method='machine.services.restart',title='system_restart_klipper',prompt='system_klipper_prompt'},
+  moonraker = {service='moonraker',method='machine.services.restart',title='system_restart_moonraker',prompt='system_moonraker_prompt'},
   recovery = {feature='boot_recovery',method='machine.kiln_os.boot_recovery',title='system_recovery',prompt='system_recovery_prompt'},
  }
  local available = {}
+ local active_update={downloading=true,staging=true,rebooting=true}
+ local update_errors={
+  printing='system_busy',printer_busy='system_busy',resume_pending='system_updates_resume',
+  print_state_unknown='system_updates_unknown',update_changed='system_updates_changed',
+  update_busy='system_updates_busy',starting_up='system_updates_starting',
+  download_failed='system_updates_download_failed',
+ }
 
  local function result(reply)
-  return type(reply)=='table' and (reply.result or reply) or {}
+  local value=type(reply)=='table' and (reply.result or reply)
+  return type(value)=='table' and value or {}
  end
 
  local function contains(values, target)
@@ -22,67 +30,67 @@ return function(T, guard, read_status, busy, confirm, refresh)
   return false
  end
 
- local function safe(action)
-  if action==actions.firmware and helix.printer.get('connected') then
-   local info=result(helix.moonraker.call('server.info'))
-   -- A stopped firmware cannot answer the live printer-object query.
-   -- Use the recovery RPC only after Moonraker confirms the terminal fault.
-   if info.klippy_state=='shutdown' or info.klippy_state=='error' then return true end
-  end
-  if not guard(false) then return false end
+ local function safe(installing)
+  if not guard(false,installing) then return false end
   local s=read_status()
   local p,setup=s.print_stats or {},s.ad5x_setup or {}
   if not p.state or busy() or (s.virtual_sdcard or {}).is_active
       or setup.state=='running' or setup.state=='waiting_user'
-      or (action==actions.klipper or action==actions.firmware) and setup.pending_save
       or (s.extruder or {}).target~=0 or (s.heater_bed or {}).target~=0 then
    helix.ui.toast(T('system_busy'),'warning')
+   return false
+  end
+  local recovery=s.ad5x_resume or {}
+  if installing and (recovery.interrupted or recovery.preparing or recovery.recovery) then
+   helix.ui.toast(T('system_updates_resume'),'warning')
    return false
   end
   return true
  end
 
- local function connected()
-  return helix.printer.get('connected')==true
+ local function install_error(reason)
+  return T(update_errors[reason] or 'system_updates_install_failed')
  end
 
- local function clear_restart()
-  local pending=restart
-  restart=nil
-  if pending and pending.timer then pending.timer:cancel() end
+ local function read_update(reply)
+  return (reply.version_info or {})[update_name] or {}
  end
 
- local function start_restart(action)
-  if not action.progress then return end
-  local pending={progress=action.progress,initial=helix.printer.get('klippy_state'),connected=connected()}
-  restart=pending
-  pending.timer=helix.timer.after(45000,function()
-   if restart~=pending then return end
-   clear_restart()
-   refresh()
-   helix.ui.toast(T('system_restart_timeout'),'warning')
-  end)
-  refresh()
-  return pending
- end
-
- local function connection_label()
-  if not restart then return end
-  local state=helix.printer.get('klippy_state')
-  local online=connected()
-  local ready=online and state=='ready'
-  -- A successful RPC acknowledges the request. Wait for the connection to
-  -- actually go away and come back before announcing that the printer is ready.
-  if not ready then
-   if state~=restart.initial or online~=restart.connected then restart.interrupted=true end
-   if state=='startup' then restart.startup=true end
-   if restart.startup and (state=='shutdown' or state=='error') then clear_restart();return end
-  elseif restart.interrupted or restart.initial~='ready' then
-   clear_restart()
-   helix.ui.toast(T('system_restart_ready'),'success')
-   return
+ local function watch_install(version)
+  if not helix.printer.get('connected') then return end
+  local update=read_update(result(helix.moonraker.call('machine.update.status')))
+  local progress=update.panel_update or {}
+  if progress.version~=version then return end
+  if progress.state=='failed' then
+   helix.ui.toast(install_error(progress.reason),'warning')
+  elseif progress.state=='rebooting' then
+   helix.ui.toast(T('system_updates_rebooting'),'info')
+  elseif active_update[progress.state] then
+   helix.timer.after(1800,function()watch_install(version)end)
   end
-  return restart.progress
+ end
+
+ local function confirm_install(owner,version,channel)
+  if show~=owner or requesting then return end
+  confirm(T('system_updates_install'),T('system_updates_install_prompt',version),{
+   severity='warning',confirm_text=T('system_updates_install'),
+   on_confirm=function()
+    if show~=owner or requesting then return end
+    requesting=true
+    if not safe(true) or show~=owner then requesting=false;return end
+    local reply,err=helix.moonraker.call('machine.kiln_os.install_update',{
+     version=version,channel=channel,
+    })
+    requesting=false
+    if result(reply).state=='downloading' then
+     helix.ui.toast(T('system_updates_downloading',version),'info')
+     helix.timer.after(1800,function()watch_install(version)end)
+    else
+     local reason=type(err)=='string' and err:match('%[([a-z_]+)%]')
+     helix.ui.toast(install_error(reason),'warning')
+    end
+   end,
+  })
  end
 
  helix.ui.on('system',function()
@@ -95,88 +103,118 @@ return function(T, guard, read_status, busy, confirm, refresh)
   end
   loading=false
 
-  for key,action in pairs(actions) do
-   if action.service then available[key]=contains(info.available_services,action.service) end
-  end
-  available.firmware=connected()
+  available.restart=contains(info.available_services,actions.restart.service)
+  available.klipper=contains(info.available_services,actions.klipper.service)
+  available.moonraker=contains(info.available_services,actions.moonraker.service)
   available.recovery=contains(os.features,actions.recovery.feature)
-  show=helix.ui.overlay('brasa__system',{
-   title=T('system_title'),firmware_label=T('system_firmware'),firmware=os.os_version or T('no_data'),
+  firmware=os.os_version or T('no_data')
+  show=submenus.show('brasa__system',{
+   title=T('system_title'),updates=T('system_updates'),firmware=T('system_updates_installed',firmware),
    kernel_label=T('system_kernel'),kernel=os.kernel or T('no_data'),
    diagnosis=T('alerts_diagnostics'),diagnosis_detail=T('system_diagnosis_detail'),
-   restart=T('system_services'),restart_detail=T('system_services_detail'),
+   restart=T('system_restart'),restart_detail=T(available.restart and 'system_restart_detail' or 'system_unavailable'),
+   klipper=T('system_restart_klipper'),klipper_detail=T(available.klipper and 'system_klipper_detail' or 'system_unavailable'),
+   moonraker=T('system_restart_moonraker'),moonraker_detail=T(available.moonraker and 'system_moonraker_detail' or 'system_unavailable'),
    recovery=T('system_recovery'),recovery_detail=T(available.recovery and 'system_recovery_detail' or 'system_unavailable'),
-   native=T('more_native'),native_detail=T('system_native_detail'),
+   maintenance=T('service_title'),maintenance_detail=T('service_system_detail'),
    on_close=function()show=nil end,
   })
  end)
 
- helix.ui.on('system_services',function()
-  if not show or services then return end
-  local attrs={title=T('system_services'),status=T('printer_status'),on_close=function()services=nil end}
-  for _,name in ipairs({'restart','klipper','moonraker','firmware'}) do
-   attrs[name]=T(actions[name].title)
-   local detail=name=='firmware' and 'system_firmware_detail' or actions[name].title..'_detail'
-   attrs[name..'_detail']=T(available[name] and detail or 'system_unavailable')
+ local function show_updates(owner,refresh)
+  if not owner or show~=owner or checking_updates then return end
+  local online=helix.printer.get('connected')==true
+  local reply={}
+  if online then
+   checking_updates=true
+   if refresh then
+    helix.ui.toast(T('system_updates_checking'),'info')
+    reply=result(helix.moonraker.call('machine.update.refresh',{name=update_name}))
+   else
+    reply=result(helix.moonraker.call('machine.update.status'))
+   end
+   checking_updates=false
   end
-  services=helix.ui.overlay('brasa__services',attrs)
- end)
+  if show~=owner then return end
+  local update=read_update(reply)
+  local valid=update.is_valid and update.remote_url==update_repo
+  local current=valid and update.version or firmware
+  local progress=valid and update.panel_update or {}
+  local updating=active_update[progress.state]
+  local blocked=online and (busy() or reply.busy==true or updating)
+  local available_version
+  local details=T('system_updates_unavailable')
+  if valid and not next(update.warnings or {}) then
+   local published=update.remote_version
+   if type(published)~='string' or published=='' or published=='?' then
+    details=T('system_updates_empty')
+   elseif update.update_available==true then
+    details=T('system_updates_available',published)
+    if progress.state and (update.channel=='stable' or update.channel=='test') then
+     available_version=published
+    end
+   elseif update.update_available==false or published==current then
+    details=T('system_updates_current')
+   else
+    details=T('system_updates_published',published)
+   end
+  end
+  if updating then
+   details=T('system_updates_'..progress.state,progress.version or T('no_data'))
+  elseif blocked then
+   details=details..'\n\n'..T('system_updates_busy')
+  elseif progress.state=='failed' then
+   details=details..'\n\n'..install_error(progress.reason)
+  end
+  local options={confirm_text=T('close')}
+  if online and valid and not blocked then
+   local function check_now()
+    if show~=owner then return end
+    if busy() then helix.ui.toast(T('system_updates_busy'),'info');return end
+    show_updates(owner,true)
+   end
+   if available_version then
+    local channel=update.channel
+    options.confirm_text=T('system_updates_review')
+    options.cancel_text=T('close')
+    options.on_confirm=function()confirm_install(owner,available_version,channel)end
+    options.alternate_text=T('system_updates_check')
+    options.on_alternate=check_now
+   elseif not refresh then
+    options.confirm_text=T('system_updates_check')
+    options.cancel_text=T('close')
+    options.on_confirm=check_now
+   end
+  end
+  confirm(T('system_updates'),T('system_updates_installed',current)..'\n\n'..details,options)
+ end
+
+ helix.ui.on('system_updates',function()show_updates(show,false)end)
 
  helix.ui.on('system_action',function(name)
   local action=actions[name]
-  local owner=name=='recovery' and show or services
-  if not owner or not action or requesting or restart or emergency then return end
+  if not show or not action or requesting then return end
   if not available[name] then
    helix.ui.toast(T('system_unavailable'),'info')
    return
   end
-  local function current()return owner==(name=='recovery' and show or services) end
-  if not safe(action) or not current() or requesting or restart or emergency then return end
+  local current=show
+  if not safe() or show~=current or requesting then return end
   confirm(T(action.title),T(action.prompt),{
    severity='warning',confirm_text=T(action.title),
    on_confirm=function()
-    if not current() or requesting or restart or emergency then return end
+    if show~=current or requesting then return end
     requesting=true
-    if not safe(action) or not current() or emergency then requesting=false;return end
-    local pending=start_restart(action)
+    if not safe() or show~=current then requesting=false;return end
     local reply=helix.moonraker.call(action.method,action.service and {service=action.service} or {})
     requesting=false
-    if not reply and (not pending or pending==restart and not pending.interrupted) then
-     clear_restart()
-     refresh()
-     helix.ui.toast(T('system_failed'),'warning')
-    elseif not action.progress then
-     helix.ui.toast(T('system_requested'),'info')
-    end
+    if reply then helix.ui.toast(T('system_requested'),'info')
+    else helix.ui.toast(T('system_failed'),'warning') end
    end,
   })
  end)
 
- helix.ui.on('system_emergency',function()
-  if emergency then return end
-  if not connected() then helix.ui.toast(T('system_stop_offline'),'error');return end
-  confirm(T('system_stop'),T('system_stop_prompt'),{
-   severity='warning',confirm_text=T('system_stop_confirm'),
-   on_confirm=function()
-    if emergency then return end
-    if not connected() then helix.ui.toast(T('system_stop_offline'),'error');return end
-    -- The emergency RPC bypasses the normal G-code queue and all idle checks.
-    emergency=true
-    clear_restart()
-    refresh()
-    local reply=helix.moonraker.call('printer.emergency_stop')
-    emergency=false
-    if reply then helix.ui.toast(T('system_stop_sent'),'warning')
-    else helix.ui.toast(T('system_stop_failed'),'error') end
-   end,
-  })
- end)
-
- return {
-  connection_label=connection_label,
-  close=function()
-   if services then services:close() end
-   if show then show:close() end
-  end,
- }
+ return function()
+  if show then show:close() end
+ end
 end

@@ -16,7 +16,7 @@ def split_comment(value, delimiter):
     return [part.strip().strip('"') for part in value.decode('utf-8', 'replace').strip().split(delimiter)]
 
 
-def scan(filename, root=GCODE_ROOT):
+def library_path(filename, root=GCODE_ROOT):
     if not isinstance(filename, str) or not 0 < len(filename) < 512:
         raise ValueError('path')
     if any(part in ('', '.', '..') or part.startswith('.') for part in filename.split('/')):
@@ -24,17 +24,31 @@ def scan(filename, root=GCODE_ROOT):
     path = (root / filename).resolve(strict=True)
     if root.resolve() not in path.parents or not S_ISREG(path.stat().st_mode):
         raise ValueError('path')
+    return path
+
+
+def gcode_path(filename, root=GCODE_ROOT):
+    path = library_path(filename, root)
     if path.suffix.lower() != '.gcode':
         raise ValueError('format')
+    return path
 
+
+def scan(filename, root=GCODE_ROOT):
+    path = gcode_path(filename, root)
     tools, hints, used = set(), {}, {}
     start = False
     universal = False
     with path.open('rb') as source:
         stat = path.stat()
         for raw in source:
-            line = raw.strip()
+            line = raw.lstrip()
+            # Moves and ordinary machine commands cannot affect the tool plan.
+            if not line.startswith((b';', b'T', b't', b'P', b'p', b'I', b'i',
+                                    b'S', b's', b'A', b'a')):
+                continue
             if line.startswith(b';'):
+                line = line.rstrip()
                 if line.startswith(b'; brasa_tool:'):
                     hint = HINT.fullmatch(line)
                     if hint:

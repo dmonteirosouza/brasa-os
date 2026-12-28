@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 -- Read the measured matrix without loading a profile or running a calibration.
 local model=require('model')
 
@@ -66,7 +67,7 @@ return function(T)
 
  local function lighter_button(x,width,label,selected)
   panel(x,0,width,43,selected and 'elevated_bg' or 'card_bg')
-  centered(x+(width+20)/2,11,label,'small',selected and 'secondary' or 'text')
+  model.button_caption(canvas,x,0,width,43,label,selected and 'secondary' or 'text',20)
  end
 
  local function decimal(value,digits)
@@ -175,7 +176,7 @@ return function(T)
   if view or loading then return end
   active,profiles=nil,{}
   tab,saved,failure='active',1,false
-  view=helix.ui.overlay('brasa__bed_mesh',{title=T('mesh_title'),on_close=function()view=nil end})
+  view=submenus.show('brasa__bed_mesh',{title=T('mesh_title'),on_close=function()view=nil end})
   refresh()
  end)
 

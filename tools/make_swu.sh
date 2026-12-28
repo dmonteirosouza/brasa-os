@@ -16,6 +16,9 @@
 #   --zip       write a .zip instead (rootfs.squashfs, kernel.uimage, SHA256SUMS,
 #               version.txt); the recovery OS installs it like a .swu
 #   --both      write both, side by side
+#   --brasa-profile NAME MANIFEST  reactivate a saved profile from this printer
+#               on rollback. MANIFEST is its manifest.json from the backup.
+#               The profile stays on the printer. Supported in .swu only.
 #   -s, --sign  sign it (.swu only) (only for a recovery built with signing, see below)
 #   --genkey    create the signing key pair at $AD5X_SWU_KEY (see below)
 #
@@ -41,10 +44,11 @@ IMG=$REPO/buildroot/output/images
 ROOTFS=$IMG/rootfs.squashfs
 KERNEL=
 NOKERNEL=1 VERSION= OUT= SIGN= FORMAT=swu
+BRASA_PROFILE= BRASA_MANIFEST= BRASA_PROFILE_SHA=
 KEY=${AD5X_SWU_KEY:-$HOME/.config/ad5x/swupdate-private.pem}
 SCRIPT=$REPO/buildroot/package/ad5x-recovery/swupdate/ad5x-slot-b.sh
 GEN=$REPO/buildroot/package/ad5x-recovery/swupdate/mk-sw-description.sh
-usage() { sed -n '2,32p' "$0" >&2; exit 2; }
+usage() { sed -n '2,35p' "$0" >&2; exit 2; }
 die() { echo "make_swu: $*" >&2; exit 1; }
 
 inside_repo() { case "$(realpath -m "$1")/" in "$REPO"/*) return 0 ;; esac; return 1; }
@@ -60,8 +64,19 @@ if [ "${1:-}" = --genkey ]; then
 	exit 0
 fi
 ARGS=()
-for a in "$@"; do
-	case "$a" in --sign) SIGN=1 ;; --zip) FORMAT=zip ;; --both) FORMAT=both ;; *) ARGS+=("$a") ;; esac
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--sign) SIGN=1 ;;
+	--zip) FORMAT=zip ;;
+	--both) FORMAT=both ;;
+	--brasa-profile)
+		[ "$#" -ge 3 ] && [ -z "$BRASA_PROFILE" ] || usage
+		BRASA_PROFILE=$2 BRASA_MANIFEST=$3
+		[[ $BRASA_PROFILE =~ ^[a-z0-9][a-z0-9.-]*$ ]] || die "invalid Brasa profile name"
+		shift 2 ;;
+	*) ARGS+=("$1") ;;
+	esac
+	shift
 done
 set -- "${ARGS[@]+"${ARGS[@]}"}"
 while getopts "r:k:KV:o:sh" o; do
@@ -71,6 +86,12 @@ while getopts "r:k:KV:o:sh" o; do
 	V) VERSION=$OPTARG ;; o) OUT=$OPTARG ;; *) usage ;;
 	esac
 done
+
+if [ -n "$BRASA_PROFILE" ]; then
+	[ "$FORMAT" = swu ] || die "Brasa profile rollback requires a .swu"
+	[ -f "$BRASA_MANIFEST" ] || die "no saved Brasa profile manifest: $BRASA_MANIFEST"
+	BRASA_PROFILE_SHA=$(sha256sum < "$BRASA_MANIFEST" | cut -d' ' -f1)
+fi
 
 if [ -n "$SIGN" ]; then
 	[ -f "$KEY" ] || die "no signing key $KEY (AD5X_SWU_KEY); make one: $0 --genkey"
@@ -111,13 +132,14 @@ cp "$SCRIPT" "$W/ad5x-slot-b.sh"
 ln -s "$(realpath "$ROOTFS")" "$W/rootfs.squashfs"
 FILES="sw-description ad5x-slot-b.sh"
 [ -n "$SIGN" ] && FILES="sw-description sw-description.sig ad5x-slot-b.sh"
+KFILE=
 if [ -z "$NOKERNEL" ]; then
-	ln -s "$(realpath "$KERNEL")" "$W/kernel.uimage"
+	KFILE=$W/kernel.uimage
+	ln -s "$(realpath "$KERNEL")" "$KFILE"
 	FILES="$FILES kernel.uimage"
-	sh "$GEN" "$VERSION" "$W/rootfs.squashfs" "$W/ad5x-slot-b.sh" "$W/kernel.uimage" > "$W/sw-description"
-else
-	sh "$GEN" "$VERSION" "$W/rootfs.squashfs" "$W/ad5x-slot-b.sh" > "$W/sw-description"
 fi
+sh "$GEN" "$VERSION" "$W/rootfs.squashfs" "$W/ad5x-slot-b.sh" "$KFILE" \
+	"$BRASA_PROFILE" "$BRASA_PROFILE_SHA" > "$W/sw-description"
 FILES="$FILES rootfs.squashfs"
 if [ -n "$SIGN" ]; then
 	openssl dgst -sha256 -sign "$KEY" -out "$W/sw-description.sig" "$W/sw-description"
@@ -131,7 +153,7 @@ if [ "$FORMAT" != zip ]; then
 fi
 if [ "$FORMAT" != swu ]; then
 	command -v zip >/dev/null || die "zip not installed"
-	echo "Kiln OS main system, version $VERSION" > "$W/version.txt"
+	echo "Brasa OS main system, version $VERSION" > "$W/version.txt"
 	ZF="rootfs.squashfs"; [ -z "$NOKERNEL" ] && ZF="kernel.uimage $ZF"
 	(cd "$W" && sha256sum $ZF > SHA256SUMS && rm -f "$ZOUT" && \
 		zip -q -0 "$ZOUT" version.txt SHA256SUMS $ZF)

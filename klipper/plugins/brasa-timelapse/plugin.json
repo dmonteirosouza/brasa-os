@@ -1,0 +1,8 @@
+{
+  "name": "brasa-timelapse",
+  "description": "Takes layer photos with the nozzle cleaned and parked over the AD5X purge box",
+  "version": "1.0.2",
+  "requires_os": "1.10",
+  "requires": ["timelapse"],
+  "conflicts": []
+}

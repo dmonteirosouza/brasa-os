@@ -1,0 +1,158 @@
+Subject: [PATCH] Report the attempted IFS reserve in the native runout warning
+
+Read Klipper's failed refill route before evaluating a runout. The attempted
+destination remains authoritative when the head is empty and the active lane
+is unset. Clear the route when firmware clears the failure or when Klipper
+restarts. Read Brasa's independently selected language for the warning.
+
+diff --git a/include/ams_backend_ad5x_ifs.h b/include/ams_backend_ad5x_ifs.h
+index 09ac778..a909946 100644
+--- a/include/ams_backend_ad5x_ifs.h
++++ b/include/ams_backend_ad5x_ifs.h
+@@ -1853,6 +1853,8 @@ class AmsBackendAd5xIfs : public AmsSubscriptionBackend,
+         std::optional<std::array<std::vector<int>, kNumPorts>> backups;
+         /// Each slot's last non-empty list, kept after the slot ran empty.
+         std::array<std::vector<int>, kNumPorts> remembered{};
++        /// The driver's failed refill route, as 1-based source and destination slots.
++        std::optional<std::pair<int, int>> failed_route;
+         /// A refill ran since the toolhead last read filament: a runout after
+         /// it is not one the driver is still about to handle.
+         bool ran = false;
+diff --git a/src/printer/ams_backend_ad5x_ifs.cpp b/src/printer/ams_backend_ad5x_ifs.cpp
+index 49454dd..87ef734 100644
+--- a/src/printer/ams_backend_ad5x_ifs.cpp
++++ b/src/printer/ams_backend_ad5x_ifs.cpp
+@@ -830,6 +830,26 @@ void AmsBackendAd5xIfs::handle_status(const json& status) {
+     const bool indet_toggled = system_info_.operation_indeterminate != indet_before;
+     const bool timeout_changed_action = system_info_.action != action_before_timeout;
+ 
++    // A failed refill can leave the head empty and the active lane unset.
++    // Read the attempted route before evaluating or refreshing its runout warning.
++    if (const auto* refill = json_util::find_path(status, "ifs", "refill_status")) {
++        const auto blocked = json_util::read_field<std::string>(*refill, "blocked");
++        const auto from = json_util::read_integer_field(*refill, "from_slot");
++        const auto to = json_util::read_integer_field(*refill, "to_slot");
++        std::optional<std::pair<int, int>> route;
++        if ((blocked == "failed" || blocked == "tail" || blocked == "tube") &&
++            from && to && *from >= 1 && *from <= kNumPorts && *to >= 1 && *to <= kNumPorts &&
++            *from != *to) {
++            route.emplace(*from, *to);
++        }
++        if (kiln_refill_.failed_route != route) {
++            kiln_refill_.failed_route = route;
++            if (runout_active_) {
++                set_operation_detail_locked(build_runout_detail_locked());
++            }
++            state_changed = true;
++        }
++    }
+     // Unattended-runout detector (#1250). Deliberately AFTER check_action_timeout:
+     // a timed-out operation owns the ERROR state, and the runout predicate
+     // requires action == IDLE so the two can never fight over it. Its own return
+@@ -6189,6 +6209,7 @@ void AmsBackendAd5xIfs::on_klipper_restarted() {
+             kiln_owns_action_ = false;
+         }
+         kiln_step_ = KilnIfsStep{};
++        kiln_refill_.failed_route.reset();
+         system_info_.pending_target_slot = -1;
+         system_info_.operation_working_slot = -1;
+     }
+@@ -6974,6 +6995,25 @@ AmsError AmsBackendAd5xIfs::do_execute_device_action(const std::string& action_i
+ }
+ 
+ std::string AmsBackendAd5xIfs::build_runout_detail_locked() const {
++    if (const auto& route = kiln_refill_.failed_route; route && !has_ifs_vars_) {
++        constexpr auto message = TR_NOOP("Automatic refill from A{} to A{} failed. The print is "
++                                         "paused. Check the filament path and the backup spool.");
++        // Brasa has its own language preference, independent of the native picker.
++        const auto* config = Config::get_instance();
++        if (config->exists("/plugins/enabled/brasa")) {
++            const auto language = config->get<std::string>("/plugins/settings/brasa/language", "pt");
++            if (language == "pt") {
++                return fmt::format("A reposição automática de A{} para A{} falhou. A impressão "
++                                   "está pausada. Confira o caminho do filamento e a bobina reserva.",
++                                   route->first, route->second);
++            }
++            if (language == "en") {
++                return fmt::format(message, route->first, route->second);
++            }
++        }
++        return fmt::format(fmt::runtime(lv_tr(message)), route->first, route->second);
++    }
++
+     std::string detail =
+         lv_tr("Filament ran out - nothing at the toolhead and the print is paused.");
+     detail += " ";
+diff --git a/tests/unit/test_ams_ad5x_kiln_ifs.cpp b/tests/unit/test_ams_ad5x_kiln_ifs.cpp
+index 1f888c4..e78be89 100644
+--- a/tests/unit/test_ams_ad5x_kiln_ifs.cpp
++++ b/tests/unit/test_ams_ad5x_kiln_ifs.cpp
+@@ -478,6 +478,44 @@ TEST_CASE("AD5X IFS waits for Kiln's auto-refill only when it can refill",
+     }
+ }
+ 
++TEST_CASE("AD5X IFS uses the failed refill route when the loaded lane is unknown",
++          "[ams][ad5x_ifs][kiln_ifs][runout]") {
++    KilnCaptureBackend backend;
++    Ad5xIfsTestAccess::handle_status(backend, kiln_idle_frame());
++    const auto send = [&](json refill) {
++        Ad5xIfsTestAccess::handle_status(backend, json{{"ifs", {{"refill_status", refill}}}});
++    };
++    const auto detail = [&] { return Ad5xIfsTestAccess::runout_detail(backend); };
++    Ad5xIfsTestAccess::handle_status(
++        backend, json{{"ifs", {{"auto_refill", true},
++                               {"channel", 0},
++                               {"active_channel", 0},
++                               {"loaded_channels", {2, 4}},
++                               {"refill_backups", {{"1", json::array()}}}}}});
++    Ad5xIfsTestAccess::set_runout_state(backend, -1, false, std::nullopt);
++    REQUIRE(detail().find("no slot holds a backup") != std::string::npos);
++
++    const json failure{{"blocked", "failed"}, {"step", "load"}, {"from_slot", 1}, {"to_slot", 4}};
++    send(failure);
++    REQUIRE(detail().find("Automatic refill from A1 to A4 failed.") != std::string::npos);
++
++    SECTION("an unrelated diff keeps the failed route") {
++        Ad5xIfsTestAccess::handle_status(backend, json{{"ifs", {{"loaded_channels", {2}}}}});
++        CHECK(detail().find("Automatic refill from A1 to A4 failed.") != std::string::npos);
++    }
++    SECTION("a cleared or active refill does not report an old failure") {
++        send(json{{"blocked", "active"}, {"from_slot", 3}, {"to_slot", 2}});
++        CHECK(detail().find("Automatic refill from") == std::string::npos);
++        send(failure);
++        send(json{{"blocked", ""}, {"from_slot", 0}, {"to_slot", 0}});
++        CHECK(detail().find("Automatic refill from") == std::string::npos);
++    }
++    SECTION("a malformed route never names a reserve") {
++        send(json{{"blocked", "failed"}, {"from_slot", 1}, {"to_slot", "A4"}});
++        CHECK(detail().find("Automatic refill from") == std::string::npos);
++    }
++}
++
+ // --- Device operations ---
+ 
+ namespace {
+diff --git a/translations/en.yml b/translations/en.yml
+index c3f16f0..94eaf17 100644
+--- a/translations/en.yml
++++ b/translations/en.yml
+@@ -554,6 +554,7 @@ translations:
+   Automatic calibration: Automatic calibration
+   Automatic cleanup: Automatic cleanup
+   Automatic filament feeding is still running.: Automatic filament feeding is still running.
++  Automatic refill from A{} to A{} failed. The print is paused. Check the filament path and the backup spool.: Automatic refill from A{} to A{} failed. The print is paused. Check the filament path and the backup spool.
+   Automatic storage cleanup: Automatic storage cleanup
+   Aux: Aux
+   Aux Fan: Aux Fan
+diff --git a/translations/pt.yml b/translations/pt.yml
+index 2b30f17..4e9cbd1 100644
+--- a/translations/pt.yml
++++ b/translations/pt.yml
+@@ -547,6 +547,7 @@ translations:
+   Automatic calibration: 'Calibração automática'
+   Automatic cleanup: 'Limpeza automática'
+   Automatic filament feeding is still running.: 'A alimentação automática de filamento ainda está em andamento.'
++  Automatic refill from A{} to A{} failed. The print is paused. Check the filament path and the backup spool.: 'A reposição automática de A{} para A{} falhou. A impressão está pausada. Confira o caminho do filamento e a bobina reserva.'
+   Automatic storage cleanup: 'Limpeza automática do armazenamento'
+   Aux: Aux
+   Aux Fan: Ventoinha Aux

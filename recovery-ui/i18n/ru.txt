@@ -36,7 +36,7 @@ swu_not_running	SWUpdate не запущен
 boot_flag_unreadable	флаг загрузки не читается
 next_main	следующий запуск: основная ОС
 next_recovery	следующий запуск: восстановление
-home_slot	Основная ОС (слот B): %s   ·   %s
+home_slot	Основная ОС (слот B): %s
 slot_installed	установлена
 slot_not_found	не найдена
 slot_empty	пусто

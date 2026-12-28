@@ -1,0 +1,36 @@
+Subject: [PATCH] Let the IFS check whether a paused print can resume
+
+Use the same IFS guard for the native Resume webhook and SD resume commands.
+Check before restoring position or waking the virtual SD worker.
+
+diff --git a/klippy/extras/pause_resume.py b/klippy/extras/pause_resume.py
+--- a/klippy/extras/pause_resume.py
++++ b/klippy/extras/pause_resume.py
+@@ -76,8 +76,12 @@ class PauseResume:
+     cmd_RESUME_help = ("Resumes the print from a pause")
+     def cmd_RESUME(self, gcmd):
+         if not self.is_paused:
+             gcmd.respond_info("Print is not paused, resume aborted")
+             return
++        ifs = self.printer.lookup_object('ifs', None)
++        check_resume = getattr(ifs, 'check_resume', None)
++        if check_resume is not None:
++            check_resume()
+         velocity = gcmd.get_float('VELOCITY', self.recover_velocity)
+         self.gcode.run_script_from_command(
+             "RESTORE_GCODE_STATE NAME=PAUSE_STATE MOVE=1 MOVE_SPEED=%.4f"
+diff --git a/klippy/extras/virtual_sdcard.py b/klippy/extras/virtual_sdcard.py
+--- a/klippy/extras/virtual_sdcard.py
++++ b/klippy/extras/virtual_sdcard.py
+@@ -219,6 +219,11 @@ class VirtualSD:
+         self.print_stats.set_current_file(filename)
+     def cmd_M24(self, gcmd):
+         # Start/resume SD print
++        if self.print_stats.state == 'paused':
++            ifs = self.printer.lookup_object('ifs', None)
++            check_resume = getattr(ifs, 'check_resume', None)
++            if check_resume is not None:
++                check_resume()
+         self.do_resume()
+     def cmd_M25(self, gcmd):
+         # Pause SD print

@@ -1,7 +1,5 @@
-/* Reads the wizard's language from the main OS's settings.json. Busybox
- * shell and Python are not in the recovery OS, so this is a small scanner:
- * it walks the text, skips strings, and looks only at the keys of the
- * top-level object. Anything it does not understand gives English. */
+/* Read the Brasa panel language from the main OS's settings.json, falling
+ * back to the native language on installations without a Brasa preference. */
 #include "lang.h"
 
 #include <ctype.h>
@@ -51,16 +49,18 @@ static const char *skip_ws(const char *p)
 	return p;
 }
 
-rui_lang lang_from_settings_json(const char *j)
+static const char *object_member(const char *p, const char *name)
 {
+	if (!p || *p != '{')
+		return NULL;
 	int depth = 0;
-	const char *p = j;
-	while (p && *p) {
+	while (*p) {
 		char c = *p;
 		if (c == '{' || c == '[') {
 			depth++;
 		} else if (c == '}' || c == ']') {
-			depth--;
+			if (--depth == 0)
+				break;
 		} else if (c == '"') {
 			char key[32];
 			bool over;
@@ -68,25 +68,33 @@ rui_lang lang_from_settings_json(const char *j)
 			if (!end)
 				break;
 			p = end;
-			/* A string followed by ':' is a key; top level = depth 1 */
 			if (depth == 1) {
 				const char *q = skip_ws(p);
-				if (*q == ':' && !over && !strcmp(key, "language")) {
-					q = skip_ws(q + 1);
-					if (*q != '"')
-						return LANG_EN;
-					char val[16];
-					bool vover;
-					if (!json_string(q, val, sizeof(val), &vover) || vover)
-						return LANG_EN;
-					return lang_from_code(val);
-				}
+				if (*q == ':' && !over && !strcmp(key, name))
+					return skip_ws(q + 1);
 			}
 			continue;
 		}
 		p++;
 	}
-	return LANG_EN;
+	return NULL;
+}
+
+rui_lang lang_from_settings_json(const char *j)
+{
+	const char *root = j ? skip_ws(j) : NULL;
+	const char *plugins = object_member(root, "plugins");
+	const char *settings = object_member(plugins, "settings");
+	const char *brasa = object_member(settings, "brasa");
+	const char *language = object_member(brasa, "language");
+	if (!language || *language != '"')
+		language = object_member(root, "language");
+	char value[16];
+	bool overflow;
+	if (!language || *language != '"' ||
+	    !json_string(language, value, sizeof(value), &overflow) || overflow)
+		return LANG_EN;
+	return lang_from_code(value);
 }
 
 rui_lang lang_from_settings_file(const char *path)

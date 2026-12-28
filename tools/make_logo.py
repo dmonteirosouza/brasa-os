@@ -28,7 +28,10 @@ TRACK = ImageColor.getrgb(THEME["elevated_bg"])
 
 
 def font(name, size):
-    return ImageFont.truetype(str(Path(FONTS, f"NotoSans-{name}.ttf")), size)
+    path = Path(FONTS, f"NotoSans-{name}.ttf")
+    if name in ("Black", "SemiBold") and not path.is_file():
+        path = Path(FONTS, "NotoSans-Bold.ttf")
+    return ImageFont.truetype(str(path), size)
 
 
 @lru_cache

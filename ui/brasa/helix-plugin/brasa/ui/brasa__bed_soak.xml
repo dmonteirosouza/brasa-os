@@ -1,0 +1,58 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="enabled" type="string" default=""/>
+    <prop name="hint" type="string" default=""/>
+    <prop name="bed" type="string" default=""/>
+    <prop name="unavailable" type="string" default=""/>
+    <prop name="measuring" type="string" default=""/>
+    <prop name="measure" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="14" width="676" height="101" style_pad_all="0" style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" style_radius="12" scrollable="false">
+          <brasa__badge_icon left="12" top="9" side="40" glyph="thermometer_lines" tone="warning"/>
+          <lv_label x="64" y="14" width="508" text="$enabled" style_text_font="#font_body" style_text_color="#text" clickable="false" scrollable="false">
+            <bind_flag_if_lt subject="brasa__setting_toggle" flag="hidden" ref_value="0"/>
+          </lv_label>
+          <lv_label x="64" y="14" width="576" text="$unavailable" style_text_font="#font_body" style_text_color="#text_muted" clickable="false" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__setting_toggle" flag="hidden" ref_value="-1"/>
+          </lv_label>
+          <lv_label x="64" y="14" width="576" text="$measuring" style_text_font="#font_body" style_text_color="#warning" clickable="false" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__setting_toggle" flag="hidden" ref_value="-2"/>
+          </lv_label>
+          <lv_label x="64" y="47" width="578" text="$hint" style_text_font="#font_small" style_text_color="#text_muted" long_mode="wrap" clickable="false" scrollable="false"/>
+          <lv_switch x="600" y="12" width="60" height="32" ext_click_area="7">
+            <bind_flag_if_lt subject="brasa__setting_toggle" flag="hidden" ref_value="0"/>
+            <bind_state_if_eq subject="brasa__setting_toggle" state="checked" ref_value="1"/>
+            <bind_state_if_eq subject="brasa__manual_locked" state="disabled" ref_value="1"/>
+            <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__bed_soak_toggle"/>
+          </lv_switch>
+        </lv_obj>
+        <lv_obj x="16" y="127" width="676" height="48" style_pad_all="0" style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" style_radius="10" scrollable="false">
+          <icon src="radiator" x="14" y="0" align="left_mid" size="sm" variant="secondary" clickable="false"/>
+          <lv_label x="46" y="0" align="left_mid" text="$bed" style_text_font="#font_small" style_text_color="#text_muted" clickable="false"/>
+          <lv_obj x="-14" y="0" align="right_mid" width="content" height="content" style_pad_all="0" style_pad_gap="8" style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+            <lv_label bind_text="brasa__bed" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+            <lv_label bind_text="brasa__bed_target" style_text_font="#font_small" style_text_color="#text_muted" clickable="false"/>
+          </lv_obj>
+        </lv_obj>
+        <lv_obj x="16" y="187" width="676" height="213" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="false">
+          <plugin_canvas name="brasa__bed_soak_profiles" width="676" height="213" clickable="false"/>
+          <lv_obj x="0" y="169" width="130" height="44" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_soak_page:prev"/>
+          </lv_obj>
+          <lv_obj x="546" y="169" width="130" height="44" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_soak_page:next"/>
+          </lv_obj>
+        </lv_obj>
+        <lv_obj x="489" y="187" width="203" height="44" style_pad_all="0" style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" style_radius="10" scrollable="false" clickable="true">
+          <brasa__action_content glyph="tune" label="$measure" label_width="156"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__bed_soak_measure"/>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

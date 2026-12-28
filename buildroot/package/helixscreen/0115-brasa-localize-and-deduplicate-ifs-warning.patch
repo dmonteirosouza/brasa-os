@@ -1,0 +1,313 @@
+Subject: [PATCH] Localize the Brasa IFS recovery warning and show it once
+
+Use the Brasa language for the native IFS heading, actions and known
+Klipper resume refusals. Keep the generic runout dialog for external
+spools and leave the managed IFS pause to its dedicated fault dialog.
+
+diff --git a/include/brasa_ifs_notice.h b/include/brasa_ifs_notice.h
+new file mode 100644
+index 0000000..48e2fcf
+--- /dev/null
++++ b/include/brasa_ifs_notice.h
+@@ -0,0 +1,65 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++#include "config.h"
++
++#include <lvgl.h>
++#include <string_view>
++
++namespace helix::brasa_ifs_notice {
++
++enum class Language { Native, English, Portuguese };
++
++inline Language language() {
++    const auto* config = Config::get_instance();
++    if (!config->exists("/plugins/enabled/brasa")) {
++        return Language::Native;
++    }
++    const auto preference = config->get<std::string>("/plugins/settings/brasa/language", "pt");
++    if (preference == "pt") {
++        return Language::Portuguese;
++    }
++    if (preference == "en") {
++        return Language::English;
++    }
++    return Language::Native;
++}
++
++inline const char* text(Language locale, const char* en, const char* pt) {
++    switch (locale) {
++    case Language::Portuguese:
++        return pt;
++    case Language::English:
++        return en;
++    case Language::Native:
++        return lv_tr(en);
++    }
++    return en;
++}
++
++inline const char* resume_refusal(Language locale, std::string_view error) {
++    if (locale == Language::Native) {
++        return nullptr;
++    }
++    if (error.find("IFS: refill failed; check the filament path and load the mapped slot before "
++                   "resuming") != std::string_view::npos) {
++        return text(locale,
++                    "The print is still paused. Check the filament path and load the mapped slot "
++                    "before resuming.",
++                    "A impressão continua pausada. Confira o caminho do filamento e carregue o "
++                    "slot atribuído antes de retomar.");
++    }
++    if (error.find("IFS: automatic refill in progress; wait for it to finish") !=
++        std::string_view::npos) {
++        return text(locale, "Wait for the automatic refill to finish.",
++                    "Aguarde a conclusão da reposição automática.");
++    }
++    if (error.find("IFS: filament is still in the path; clear it and reload before resuming") !=
++        std::string_view::npos) {
++        return text(locale, "Clear the filament path and reload before resuming.",
++                    "Desobstrua o caminho do filamento e recarregue antes de retomar.");
++    }
++    return nullptr;
++}
++
++} // namespace helix::brasa_ifs_notice
+diff --git a/src/printer/ams_backend_ad5x_ifs.cpp b/src/printer/ams_backend_ad5x_ifs.cpp
+index 87ef734..276feff 100644
+--- a/src/printer/ams_backend_ad5x_ifs.cpp
++++ b/src/printer/ams_backend_ad5x_ifs.cpp
+@@ -9,6 +9,7 @@
+ #include "ams_fault_event.h"
+ #include "ams_state.h"
+ #include "app_globals.h"
++#include "brasa_ifs_notice.h"
+ #include "config.h"
+ #include "core/http_executor.h"
+ #include "core/static_subject_registry.h"
+@@ -2616,13 +2617,15 @@ AmsError AmsBackendAd5xIfs::cancel() {
+ std::vector<helix::RecoveryAction>
+ AmsBackendAd5xIfs::runout_recovery_actions(const RunoutRecoveryInputs& in) {
+     std::vector<helix::RecoveryAction> actions;
++    const auto locale = brasa_ifs_notice::language();
+     const bool offer_load = !in.head_has_filament && !in.load_gcode.empty();
+ 
+     // The firmware's macro resolves the lane's temperature and heats itself, so
+     // the load needs no preheat. Its leading `_G28` homes only an unhomed
+     // toolhead, which is why it is offered homed and re-checked on the tap.
+     if (offer_load) {
+-        helix::RecoveryAction load{lv_tr("Load"), in.load_gcode, "ifs::load", "primary"};
++        helix::RecoveryAction load{brasa_ifs_notice::text(locale, TR_NOOP("Load"), "Carregar"),
++                                   in.load_gcode, "ifs::load", "primary"};
+         load.requires_homed = true;
+         actions.push_back(std::move(load));
+     }
+@@ -2630,20 +2633,21 @@ AmsBackendAd5xIfs::runout_recovery_actions(const RunoutRecoveryInputs& in) {
+     // Resuming extrudes on the very next move, so the hotend has to be up: the
+     // post-op cooldown or idle_timeout has usually taken it down by now. With
+     // the head empty it is not primary, since the firmware refuses it.
+-    actions.push_back({lv_tr("Resume"), "RESUME", "ifs::resume",
++    actions.push_back({brasa_ifs_notice::text(locale, TR_NOOP("Resume"), "Retomar"),
++                       "RESUME", "ifs::resume",
+                        in.head_has_filament ? "primary" : "", /*needs_hot_nozzle=*/true});
+ 
+     // Clear the tail of the old spool and prime with the new one. Never sends
+     // `_G28`: the job is paused with its axes already homed. Hot-only.
+-    actions.push_back(
+-        {lv_tr("Purge"), in.purge_gcode, "ifs::purge", "", /*needs_hot_nozzle=*/true});
++    actions.push_back({brasa_ifs_notice::text(locale, TR_NOOP("Purge"), "Purgar"),
++                       in.purge_gcode, "ifs::purge", "", /*needs_hot_nozzle=*/true});
+ 
+     // Last resort: release the IFS if it wedged. The stock IFS_UNLOCK only
+     // unclamps, moves no filament and is what a plain dismiss sends; the
+     // module's IFS_RESET_DRIVER resets its stepper driver, so it reads as danger.
+     const bool resets_driver = in.unlock_gcode == "IFS_RESET_DRIVER";
+-    actions.push_back(
+-        {lv_tr("Recover"), in.unlock_gcode, "ifs::unlock", resets_driver ? "danger" : ""});
++    actions.push_back({brasa_ifs_notice::text(locale, TR_NOOP("Recover"), "Recuperar"),
++                       in.unlock_gcode, "ifs::unlock", resets_driver ? "danger" : ""});
+     return actions;
+ }
+ 
+@@ -2681,14 +2685,23 @@ std::optional<helix::ErrorEvent> AmsBackendAd5xIfs::current_error() const {
+     if (system_info_.action != AmsAction::ERROR)
+         return std::nullopt;
+     if (runout_active_) {
+-        // Title mirrors Happy Hare's runout wording so the two backends read the
+-        // same on screen. operation_detail carries build_runout_detail_locked()'s
+-        // text, including the plugin sentence.
+-        return helix::make_ams_fault_event(
+-            helix::ErrorSource::IFS, lv_tr("Filament runout"),
++        const auto locale = brasa_ifs_notice::language();
++        const bool refill_failed = kiln_refill_.failed_route.has_value() && !has_ifs_vars_;
++        if (refill_failed) {
++            return helix::make_ams_fault_event(
++                helix::ErrorSource::IFS,
++                brasa_ifs_notice::text(locale, TR_NOOP("Filament refill failed"),
++                                       "Falha na troca de filamento"),
++                build_runout_detail_locked(), build_recovery_actions());
++        }
++        const auto* detail =
+             system_info_.operation_detail.empty()
+-                ? std::string(lv_tr("Filament ran out at the toolhead"))
+-                : std::string(lv_tr(system_info_.operation_detail.c_str())),
++                ? brasa_ifs_notice::text(locale, TR_NOOP("Filament ran out at the toolhead"),
++                                         "O filamento acabou no cabeçote")
++                : lv_tr(system_info_.operation_detail.c_str());
++        return helix::make_ams_fault_event(
++            helix::ErrorSource::IFS,
++            brasa_ifs_notice::text(locale, TR_NOOP("Filament runout"), "Fim de filamento"), detail,
+             build_recovery_actions());
+     }
+     // A failed load or unload leaves the firmware's own `!!` text as the
+@@ -6995,23 +7008,14 @@ AmsError AmsBackendAd5xIfs::do_execute_device_action(const std::string& action_i
+ }
+ 
+ std::string AmsBackendAd5xIfs::build_runout_detail_locked() const {
++    const auto locale = brasa_ifs_notice::language();
+     if (const auto& route = kiln_refill_.failed_route; route && !has_ifs_vars_) {
+         constexpr auto message = TR_NOOP("Automatic refill from A{} to A{} failed. The print is "
+                                          "paused. Check the filament path and the backup spool.");
+-        // Brasa has its own language preference, independent of the native picker.
+-        const auto* config = Config::get_instance();
+-        if (config->exists("/plugins/enabled/brasa")) {
+-            const auto language = config->get<std::string>("/plugins/settings/brasa/language", "pt");
+-            if (language == "pt") {
+-                return fmt::format("A reposição automática de A{} para A{} falhou. A impressão "
+-                                   "está pausada. Confira o caminho do filamento e a bobina reserva.",
+-                                   route->first, route->second);
+-            }
+-            if (language == "en") {
+-                return fmt::format(message, route->first, route->second);
+-            }
+-        }
+-        return fmt::format(fmt::runtime(lv_tr(message)), route->first, route->second);
++        const auto localized = brasa_ifs_notice::text(
++            locale, message, "A reposição automática de A{} para A{} falhou. A impressão "
++                             "está pausada. Confira o caminho do filamento e a bobina reserva.");
++        return fmt::format(fmt::runtime(localized), route->first, route->second);
+     }
+ 
+     std::string detail =
+diff --git a/src/system/runtime_config.cpp b/src/system/runtime_config.cpp
+index 4cc24d4..3c97ba9 100644
+--- a/src/system/runtime_config.cpp
++++ b/src/system/runtime_config.cpp
+@@ -7,6 +7,7 @@
+ #include "ams_state.h"
+ #include "ams_types.h"
+ #include "app_globals.h"
++#include "brasa_ifs_notice.h"
+ 
+ #include <spdlog/spdlog.h>
+ 
+@@ -103,7 +104,16 @@ bool RuntimeConfig::hot_reload_enabled() {
+ }
+ 
+ bool RuntimeConfig::should_show_runout_modal() const {
+-    // If explicitly forced via env var, always show
++    auto& ams = helix::AmsState::instance();
++    // The managed IFS already has its own fault dialog. Preserve the generic
++    // path for an external spool, including when the debug override is set.
++    if (ams.is_available() && ams.primary_type() == helix::AmsType::AD5X_IFS &&
++        lv_subject_get_int(ams.get_bypass_active_subject()) == 0 &&
++        helix::brasa_ifs_notice::language() != helix::brasa_ifs_notice::Language::Native) {
++        return false;
++    }
++
++    // Allow the diagnostic override wherever the generic dialog owns the pause.
+     if (std::getenv("HELIX_FORCE_RUNOUT_MODAL") != nullptr) {
+         return true;
+     }
+@@ -114,7 +124,6 @@ bool RuntimeConfig::should_show_runout_modal() const {
+         return false;
+     }
+ 
+-    auto& ams = helix::AmsState::instance();
+     if (ams.is_available()) {
+         // Tool changers (Snapmaker U1, generic TOOL_CHANGER) have one extruder
+         // per slot and no shared hub — runout on a tool cannot be auto-resolved
+diff --git a/src/ui/notify/recovery_modal_presenter.cpp b/src/ui/notify/recovery_modal_presenter.cpp
+index ae9536e..d362f66 100644
+--- a/src/ui/notify/recovery_modal_presenter.cpp
++++ b/src/ui/notify/recovery_modal_presenter.cpp
+@@ -16,6 +16,7 @@
+ #include "ams_state.h"
+ #include "app_constants.h"
+ #include "app_globals.h"
++#include "brasa_ifs_notice.h"
+ #include "core/temperature_units.h"
+ #include "core/timer_guard.h"
+ #include "core/update_queue.h"
+@@ -359,10 +360,17 @@ void RecoveryModalPresenter::dispatch_recovery(const std::string& gcode, const s
+         [tag](const MoonrakerError& err) {
+             spdlog::error("[Recovery] {} failed: {}", tag, err.message);
+             // The callback can run on the WebSocket thread; the toast is main-thread only.
+-            helix::ui::run_on_main("error_toast", [err]() {
++            helix::ui::run_on_main("error_toast", [err, ifs_resume = tag == "ifs::resume"]() {
+                 // A refusal its classifier explains reaches the user as that
+                 // explanation, from Klipper's `!!` copy.
+-                rpc_error_correlation::report_unless_explained(err.message, [err]() {
++                rpc_error_correlation::report_unless_explained(err.message, [err, ifs_resume]() {
++                    if (ifs_resume) {
++                        if (const auto* refusal = brasa_ifs_notice::resume_refusal(
++                                brasa_ifs_notice::language(), err.message)) {
++                            ToastManager::instance().show(ToastSeverity::ERROR, refusal, 6000);
++                            return;
++                        }
++                    }
+                     ToastManager::instance().show(
+                         ToastSeverity::ERROR,
+                         fmt::format(fmt::runtime(lv_tr("Recovery failed: {}")),
+diff --git a/src/ui/print/ui_resume_dispatch.cpp b/src/ui/print/ui_resume_dispatch.cpp
+index e1058a2..e0309cb 100644
+--- a/src/ui/print/ui_resume_dispatch.cpp
++++ b/src/ui/print/ui_resume_dispatch.cpp
+@@ -13,6 +13,7 @@
+ #include "ams_print_routing.h"
+ #include "ams_state.h"
+ #include "app_globals.h"
++#include "brasa_ifs_notice.h"
+ #include "core/update_queue.h"
+ #include "i_moonraker_api.h"
+ #include "lvgl.h"
+@@ -249,7 +250,12 @@ void dispatch_prepared_resume(IMoonrakerAPI* api, std::string log_prefix,
+                         // Klipper's `!!` copy; the raw words beside it would be a
+                         // second report of one rejection.
+                         rpc_error_correlation::report_unless_explained(err.message, [err]() {
+-                            NOTIFY_ERROR(lv_tr("Failed to resume: {}"), err.localized_message());
++                            if (const auto* refusal = brasa_ifs_notice::resume_refusal(
++                                    brasa_ifs_notice::language(), err.message)) {
++                                NOTIFY_ERROR("{}", refusal);
++                            } else {
++                                NOTIFY_ERROR(lv_tr("Failed to resume: {}"), err.localized_message());
++                            }
+                         });
+                         if (on_failure)
+                             on_failure();
+diff --git a/translations/en.yml b/translations/en.yml
+index 94eaf17..5b74dcf 100644
+--- a/translations/en.yml
++++ b/translations/en.yml
+@@ -2036,6 +2036,7 @@ translations:
+   Filament ran out or jammed: Filament ran out or jammed
+   Filament ran out. Auto-Refill is off, so the CFS will not switch spools on its own. Load filament, then resume.: Filament ran out. Auto-Refill is off, so the CFS will not switch spools on its own. Load filament, then resume.
+   Filament ran out. The CFS knows which spools match, but those slots are empty. Load one of them, then resume.: Filament ran out. The CFS knows which spools match, but those slots are empty. Load one of them, then resume.
++  Filament refill failed: Filament refill failed
+   Filament reload failed: Filament reload failed
+   Filament runout: Filament runout
+   Filament runout and motion detection sensors: Filament runout and motion detection sensors
+diff --git a/translations/pt.yml b/translations/pt.yml
+index 4e9cbd1..0617f91 100644
+--- a/translations/pt.yml
++++ b/translations/pt.yml
+@@ -2042,6 +2042,7 @@ translations:
+   Filament ran out or jammed: O filamento acabou ou obstruiu
+   Filament ran out. Auto-Refill is off, so the CFS will not switch spools on its own. Load filament, then resume.: 'O filamento acabou. O reabastecimento automático está desligado, então o CFS não trocará de carretel sozinho. Carregue filamento e retome.'
+   Filament ran out. The CFS knows which spools match, but those slots are empty. Load one of them, then resume.: O filamento acabou. O CFS sabe quais carretéis correspondem, mas esses slots estão vazios. Carregue um deles e depois retome.
++  Filament refill failed: Falha na troca de filamento
+   Filament reload failed: Falha ao recarregar o filamento
+   Filament runout: Fim de filamento
+   Filament runout and motion detection sensors: Sensores de detecção de fim de filamento e movimento

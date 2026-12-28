@@ -58,7 +58,7 @@
 #   endpoint is wrapped so the cancel is noted when it arrives
 #   (printer.ad5x_soak.cancel, until CANCEL_PRINT has run); the soak and
 #   heating waits above end within a second, _PRINT_START_CHECK (ad5x.cfg)
-#   at the step boundaries, with an error that ends PRINT_START. The
+#   at the step boundaries with an intentional cancellation of PRINT_START. The
 #   waiting CANCEL_PRINT then runs as on any cancel (print_stats
 #   "cancelled", heaters off, park). A probe move, the mesh or an IFS swap
 #   isn't cut: the start ends after it.
@@ -69,6 +69,7 @@
 # This file may be distributed under the terms of the GNU GPLv3 license.
 import logging
 import time
+from gcode import PrintCancelled
 
 VARIABLE = "ad5x_bed_soak"
 ON_VARIABLE = "ad5x_bed_soak_on"
@@ -148,15 +149,19 @@ class BedSoak:
         self.gcode = self.printer.lookup_object('gcode')
         self.calibration = {}
         self.running = False
+        self.calibration_phase = ""
         self.last = []
         self.soak = 0.
         self.until = 0.
+        self.soak_state = None
         self.mode = "time"
         self.points = 1
         self.enabled = True
         self.abort = False
         self.cancel = False     # a cancel waits for the print start to end
         self.printer.register_event_handler("klippy:connect", self._connect)
+        self.printer.register_event_handler("virtual_sdcard:reset_file",
+                                            self._reset_print_soak)
         webhooks = self.printer.lookup_object('webhooks', None)
         if webhooks is not None:
             webhooks.register_endpoint("ad5x_soak/abort", self._handle_abort)
@@ -169,6 +174,7 @@ class BedSoak:
                  "print: ENABLE=0|1"),
                 ("BED_SOAK_WAIT", "PRINT_START: wait for the rest of the "
                  "bed soak"),
+                ("_PRINT_START_CANCEL_CHECK", "Stop preparation after a cancel"),
                 ("_PRINT_START_HEAT", "PRINT_START: wait for a heater, a "
                  "cancel ends it: HEATER= [MINIMUM=]")):
             self.gcode.register_command(cmd, getattr(self, "cmd_" + cmd),
@@ -212,6 +218,7 @@ class BedSoak:
         def cancel(web_request):
             self.cancel = True
             try:
+                self.printer.send_event("ad5x:cancel_print")
                 orig(web_request)
             finally:
                 self.cancel = False
@@ -219,18 +226,24 @@ class BedSoak:
 
     def _check_cancel(self):
         if self.cancel:
-            raise self.gcode.error("Print start cancelled")
+            raise PrintCancelled("Print start cancelled")
+
+    def cmd__PRINT_START_CANCEL_CHECK(self, gcmd):
+        self._check_cancel()
 
     def _handle_abort(self, web_request):
-        if self.running:
+        if self.running and self.calibration_phase != 'saving':
             self.abort = True
         web_request.send({'running': self.running})
+
+    def _check_measurement_abort(self):
+        if self.abort:
+            raise self.gcode.error("Bed soak calibration stopped")
 
     def _sleep(self, seconds, start=False):
         end = self.reactor.monotonic() + seconds
         while not self.printer.is_shutdown():
-            if self.abort:
-                raise self.gcode.error("Bed soak calibration stopped")
+            self._check_measurement_abort()
             if start:
                 self._check_cancel()
             now = self.reactor.monotonic()
@@ -252,8 +265,21 @@ class BedSoak:
         return st['last_probe_position'][2]
 
     def _probe_points(self, n):
-        return [self._probe_at(xy) for xy in (POINTS5 if n == 5
-                                              else POINTS5[:1])]
+        points = []
+        for xy in (POINTS5 if n == 5 else POINTS5[:1]):
+            self._check_measurement_abort()
+            points.append(self._probe_at(xy))
+        return points
+
+    def _wait_measurement_nozzle(self):
+        if self.printer.get_start_args().get('debugoutput') is not None:
+            return
+        heater = self.printer.lookup_object('heaters').lookup_heater('extruder')
+        toolhead = self.printer.lookup_object('toolhead')
+        while heater.check_busy(self.reactor.monotonic()):
+            toolhead.get_last_move_time()
+            self._sleep(1.)
+        self._check_measurement_abort()
 
     # Calibration
     def cmd_BED_SOAK_CALIBRATE(self, gcmd):
@@ -268,15 +294,29 @@ class BedSoak:
         stable = gcmd.get_float('STABLE', .02, above=0.)
         window = gcmd.get_float('WINDOW', 240., minval=interval)
         max_s = gcmd.get_float('MAX', 1500., minval=window)
+        now = self.reactor.monotonic()
+        for name, key, busy_values in (
+                ('print_stats', 'state', ('printing', 'paused')),
+                ('virtual_sdcard', 'is_active', (True,)),
+                ('pause_resume', 'is_paused', (True,)),
+                ('ifs', 'busy', (True,)),
+                ('ifs', 'operation', None),
+                ('ad5x_resume', 'recovery', None)):
+            obj = self.printer.lookup_object(name, None)
+            value = obj.get_status(now).get(key) if obj is not None else None
+            if (bool(value) if busy_values is None else value in busy_values):
+                raise gcmd.error("Wait for the current operation before measuring the bed")
         start = self._temp('heater_bed')
         if start > 40. and not gcmd.get_int('FORCE', 0):
             raise gcmd.error("The bed is at %.0f C: start from a cold bed "
                              "(below 40 C) for real numbers, or FORCE=1"
                              % (start,))
         self.running = True
+        self.calibration_phase = 'homing'
         self.abort = False
         self.last = []
         readings = [[] for _ in range(npts)]
+        heaters_off = False
         try:
             gcmd.respond_info("Bed soak calibration at %.0f C (from %.0f C):"
                               " nozzle %.0f C, probing %s every %.0f s until"
@@ -285,15 +325,22 @@ class BedSoak:
                                  if npts == 5 else "the centre", interval,
                                  stable, window))
             self.gcode.run_script_from_command("G28")
+            self._check_measurement_abort()
+            self.calibration_phase = 'soak_nozzle_heating'
             self._status("Bed soak test: heating nozzle")
             self.gcode.run_script_from_command(
-                "G90\nG1 X%.1f Y%.1f Z10 F30000\nM109 S%.0f" % (CENTRE + (nozzle,)))
+                "G90\nG1 X%.1f Y%.1f Z10 F30000\nM104 S%.0f" % (CENTRE + (nozzle,)))
+            if nozzle > 0.:
+                self._wait_measurement_nozzle()
+            self.calibration_phase = 'soak_nozzle_wait'
             end = self.reactor.monotonic() + nozzle_soak
             while self.reactor.monotonic() < end:
                 left = end - self.reactor.monotonic()
                 self._status("Bed soak test: nozzle settling %d:%02d"
                              % (left // 60, left % 60))
                 self._sleep(min(left, 5.))
+            self._check_measurement_abort()
+            self.calibration_phase = 'soak_bed_heating'
             self.gcode.run_script_from_command("M140 S%.0f" % (bed,))
             heat_end = self.reactor.monotonic() + 900.
             while self._temp('heater_bed') < bed - 1.:
@@ -305,9 +352,11 @@ class BedSoak:
                              % (self._temp('heater_bed'), bed))
                 self._sleep(5.)
             t0 = self.reactor.monotonic()
+            self.calibration_phase = 'probing'
             while True:
                 t = self.reactor.monotonic() - t0
                 zs = self._probe_points(npts)
+                self._check_measurement_abort()
                 for r, z in zip(readings, zs):
                     r.append((round(t, 1), round(z, 4)))
                 self.last.append([round(t, 1)] + [round(z, 4) for z in zs])
@@ -322,25 +371,43 @@ class BedSoak:
                     break
                 self._sleep(max(0., t0 + t + interval
                                 - self.reactor.monotonic()))
-        finally:
-            self.running = False
-            self.abort = False
+            self._check_measurement_abort()
+            self.calibration_phase = 'saving'
             self.gcode.run_script_from_command("M140 S0\nM104 S0")
-            self._status("")
-        if not readings[0]:
-            return
+            heaters_off = True
+            self._save_measurement(gcmd, bed, start, npts, readings, stable, window)
+        finally:
+            try:
+                if not heaters_off:
+                    self.gcode.run_script_from_command("M140 S0\nM104 S0")
+                self._status("")
+            finally:
+                self.running = False
+                self.abort = False
+                self.calibration_phase = ""
+
+    def _save_measurement(self, gcmd, bed, start, npts, readings, stable, window):
         settle = settle_time(readings[0], stable)
         corners = max([settle_time(r, stable) for r in readings[1:]] or [0.])
         last4 = [sum(z for t, z in r[-4:]) / len(r[-4:]) for r in readings]
         change = [f - r[0][1] for f, r in zip(last4, readings)]
         warp = max([abs(c - change[0]) for c in change[1:]] or [0.])
         done = all(is_stable(r, stable, window) for r in readings)
-        self.calibration["%d" % (round(bed),)] = {
+        key = str(round(bed))
+        previous = self.calibration.get(key)
+        self.calibration[key] = {
             'settle': round(settle), 'settle_corners': round(corners),
             'drift': round(change[0], 4),
             'warp': round(warp, 4), 'points': npts, 'from': round(start),
             'stable': done, 'date': time.strftime("%Y-%m-%d")}
-        self._save()
+        try:
+            self._save()
+        except Exception:
+            if previous is None:
+                del self.calibration[key]
+            else:
+                self.calibration[key] = previous
+            raise
         gcmd.respond_info(
             "Bed soak at %.0f C: the centre moved %+.3f mm and stayed within "
             "%.3f mm after %d s%s%s. PRINT_START now soaks %d s after the bed"
@@ -352,6 +419,11 @@ class BedSoak:
                "" if done else " (not all settled within MAX)", settle))
 
     # Print start
+    def _reset_print_soak(self):
+        self.soak_state = None
+        self.soak = 0.
+        self.until = 0.
+
     def cmd_BED_SOAK_START(self, gcmd):
         bed = gcmd.get_float('BED')
         start = gcmd.get_float('FROM', 0.)
@@ -372,6 +444,7 @@ class BedSoak:
                 gcmd.get_float('MAX', 600., minval=0.))
         self.soak = soak
         self.until = self.reactor.monotonic() + soak
+        self.soak_state = 'pending' if soak > 0 else 'skipped'
         if soak > 0:
             gcmd.respond_info("Bed heat soak: %s%d s (%s)" % (
                 "up to " if self.mode == 'probe' else "", soak, why))
@@ -393,20 +466,22 @@ class BedSoak:
     def cmd_BED_SOAK_WAIT(self, gcmd):
         if self.soak <= 0:
             return
+        self.soak_state = 'waiting'
         try:
             if self.mode == 'probe':
                 self._probe_until_stable(gcmd)
-                return
-            while True:
-                left = self.until - self.reactor.monotonic()
-                if left < 1.:
-                    break
-                # "Heat soak", not "Bed heat soak": HelixScreen's print start
-                # steps read "bed ... heat" as heating the bed, a step it has
-                # passed by now, and the screen stayed on the step before
-                self._status("Heat soak %d:%02d" % (left // 60, left % 60))
-                self._sleep(min(left, 5.), start=True)
+            else:
+                while True:
+                    left = self.until - self.reactor.monotonic()
+                    if left < 1.:
+                        break
+                    # Keep the native phase description for older clients.
+                    self._status("Heat soak %d:%02d" % (left // 60, left % 60))
+                    self._sleep(min(left, 5.), start=True)
+            self.soak_state = 'done'
         finally:
+            if self.soak_state == 'waiting':
+                self.soak_state = 'interrupted'
             self.soak = 0.
 
     def _probe_until_stable(self, gcmd, stable=.005, interval=60.):
@@ -452,7 +527,11 @@ class BedSoak:
     def get_status(self, eventtime):
         return {'enabled': self.enabled,
                 'calibration': self.calibration, 'running': self.running,
+                'calibration_phase': self.calibration_phase,
                 'soak': self.soak, 'last': self.last,
+                'soak_state': self.soak_state,
+                'soak_remaining': max(0., self.until - eventtime)
+                    if self.soak_state == 'waiting' and self.mode == 'time' else None,
                 'cancel': self.cancel}
 
 

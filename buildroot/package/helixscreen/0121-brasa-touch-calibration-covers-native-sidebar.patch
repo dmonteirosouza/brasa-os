@@ -1,0 +1,70 @@
+diff --git a/src/ui/calibration/ui_touch_calibration_overlay.cpp b/src/ui/calibration/ui_touch_calibration_overlay.cpp
+--- a/src/ui/calibration/ui_touch_calibration_overlay.cpp
++++ b/src/ui/calibration/ui_touch_calibration_overlay.cpp
+@@ -53,7 +53,16 @@
+     // Set failure callback to notify user of degenerate points
+     controller_.panel()->set_failure_callback([this](const char* reason) {
+         spdlog::warn("[{}] Calibration failed: {}", get_name(), reason);
+-        ToastManager::instance().show(ToastSeverity::WARNING, reason, 3000);
++        const std::string_view why(reason);
++        const char* message = reason;
++        if (why == "Touch points too close together. Please try again.") {
++            message = touch_text(reason, "Os pontos ficaram muito próximos. Tente novamente.");
++        } else if (why == "Calibration produced unusual results. Please try again.") {
++            message = touch_text(reason, "A calibração gerou um resultado inesperado. Tente novamente.");
++        } else if (why.find("Too much noise") == 0) {
++            message = touch_text(reason, "Toque instável. Toque de novo no centro do alvo, devagar.");
++        }
++        ToastManager::instance().show(ToastSeverity::WARNING, message, 3000);
+         // State subject will be updated by capture_point flow
+         update_state_subject();
+         update_instruction_text();
+@@ -62,7 +71,7 @@
+ 
+     // Set up countdown callback to update Accept button text
+     controller_.panel()->set_countdown_callback([this](int remaining) {
+-        snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "Accept (%d)", remaining);
++        snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), touch_text("Accept (%d)", "Aceitar (%d)"), remaining);
+         lv_subject_set_string(&accept_button_text_, accept_text_buffer_);
+         spdlog::debug("[{}] Countdown: {} seconds remaining", get_name(), remaining);
+     });
+@@ -84,7 +93,7 @@
+             return;
+         }
+ 
+-        snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "Accept");
++        snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "%s", touch_text("Accept", "Aceitar"));
+         lv_subject_set_string(&accept_button_text_, accept_text_buffer_);
+ 
+         lv_subject_set_string(&instruction_subject_,
+@@ -284,6 +293,12 @@
+     // early in startup - a display rotated since then would put every crosshair
+     // at the wrong ratio and bias the solve. end() unwinds it however this
+     // session finishes.
++    if (brasa_ifs_notice::language() != brasa_ifs_notice::Language::Native) {
++        // Calibration owns the full touch area. Keep the regular navigation dock covered.
++        helix::nav::set_overlay_width_unmanaged(overlay_root_);
++        lv_obj_set_width(overlay_root_, lv_pct(100));
++        lv_obj_set_style_radius(overlay_root_, 0, LV_PART_MAIN);
++    }
+     if (auto* title = lv_obj_find_by_name(overlay_root_, "header_title"))
+         lv_label_set_text(title, touch_text("TOUCH CALIBRATION", "CALIBRAÇÃO DO TOQUE"));
+     if (auto* hint = lv_obj_find_by_name(overlay_root_, "hold_hint"))
+@@ -481,7 +496,7 @@
+ 
+     unattended_verify_rounds_ = 0;
+ 
+-    snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "Accept");
++    snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "%s", touch_text("Accept", "Aceitar"));
+     lv_subject_set_string(&accept_button_text_, accept_text_buffer_);
+ 
+     // Accept in panel (transitions to COMPLETE state)
+@@ -615,7 +630,7 @@
+     unattended_verify_rounds_ = 0;
+     hold_repeat_count_ = 0;
+ 
+-    snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "Accept");
++    snprintf(accept_text_buffer_, sizeof(accept_text_buffer_), "%s", touch_text("Accept", "Aceitar"));
+     lv_subject_set_string(&accept_button_text_, accept_text_buffer_);
+ 
+     update_state_subject();

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Main OS updates go through the recovery OS in slot A (docs/recovery-os.md):
 #
-#   ad5x-update [--reboot] [--no-wait] FILE.swu|FILE.zip|- [SHA256]
+#   ad5x-update [--reboot] [--no-wait] [--require-idle] FILE.swu|FILE.zip|- [SHA256]
 #       Stage an update (.swu or .zip from tools/make_swu.sh) in /data/ad5x/update, point
 #       the boot flag at recovery and (with --reboot) reboot. Recovery checks
 #       the sha256s, installs slot B, verifies it and boots it. While the
@@ -54,7 +54,7 @@ usage() { sed -n '2,43p' "$0"; exit ${1:-2}; }
 refuse_a() { echo "ad5x-update: $*" >&2; exit 4; }
 SLOTA_MSG="this printer runs the main OS from slot A (root=/dev/mmcblk0p2). Updates don't support that layout: see docs/recovery-os.md, section 'Main OS in slot A'."
 
-mode=swu reboot_after= replace_stock= no_wait=
+mode=swu reboot_after= replace_stock= no_wait= require_idle=
 while [ $# -gt 0 ]; do
 	case "$1" in
 	--install-recovery) mode=recovery ;;
@@ -62,6 +62,7 @@ while [ $# -gt 0 ]; do
 	--replace-stock) replace_stock=1 ;;
 	--reboot) reboot_after=1 ;;
 	--no-wait) no_wait=1 ;;
+	--require-idle) require_idle=1 ;;
 	-h|--help) usage 0 ;;
 	-*) [ "$1" = - ] && break; die "unknown option $1" ;;
 	*) break ;;
@@ -175,6 +176,20 @@ if [ $mode = swu ]; then
 		[ "$have" = "$WANT" ] || { rm -f $STAGE/$name.part; die "sha256 $have, expected $WANT"; }
 	fi
 	mv $STAGE/$name.part $STAGE/$name && sync
+	if [ -n "$require_idle" ]; then
+		. "$LIB/klipper-status.sh"
+		case "$(print_state)" in
+		standby|complete|cancelled|error) ;;
+		printing|paused)
+			rm -f "$STAGE/$name"
+			echo 'ad5x-update: a print is running' >&2
+			exit 5 ;;
+		*)
+			rm -f "$STAGE/$name"
+			echo 'ad5x-update: the print state is unknown, try again' >&2
+			exit 5 ;;
+		esac
+	fi
 	set_flag A
 	echo "staged $STAGE/$name; boot flag on recovery ($(read_flag))"
 	echo "recovery installs it, then boots the main OS again"

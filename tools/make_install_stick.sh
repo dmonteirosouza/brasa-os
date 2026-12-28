@@ -99,7 +99,7 @@ echo "$VERSION" > "$B/VERSION"
 python3 "$REPO/tools/make_install_screens.py" "$B/screens" >/dev/null
 (cd "$B" && find . -type f ! -name SHA256SUMS | sed 's|^\./||' | sort | xargs sha256sum > SHA256SUMS)
 cat > "$OUT/README.txt" <<TXT
-Instalador da Flashforge AD5X · $VERSION
+Instalador do Brasa OS para a Flashforge AD5X · $VERSION
 English instructions: README.en.txt
 
 1. Extraia o ZIP direto no pendrive FAT32. Os arquivos da instalação
@@ -117,7 +117,7 @@ conectado. Use um pendrive dedicado, sem arquivos AD5X-*.tgz.
 Se aparecer um erro, guarde o arquivo ad5x-install.log para pedir ajuda.
 TXT
 cat > "$OUT/README.en.txt" <<TXT
-Flashforge AD5X installer · $VERSION
+Brasa OS installer for the Flashforge AD5X · $VERSION
 Instruções em português: README.txt
 
 1. Extract the ZIP directly to a FAT32 USB drive. The installer files

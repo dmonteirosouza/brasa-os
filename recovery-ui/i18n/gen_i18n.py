@@ -6,8 +6,7 @@ usage: gen_i18n.py [--out DIR]     (default DIR: ../src next to this file)
 Source: en.txt (the key list: id, TAB, English text) and one file per
 language code (ru.txt, de.txt, ...). Each language file has the same ids
 with the translation after the TAB; an empty text means "show English".
-Only the languages in LANGS go into the table (Kiln OS ships English and
-Russian, as on the touch screen); the files of KEPT stay here and are
+Only the languages in LANGS go into the table. The files of KEPT stay here and are
 checked the same way, so a language can come back by moving its code.
 Rules checked here:
   - ids are lower case words; every id is in en.txt and each is in en.txt once
@@ -27,9 +26,9 @@ SRC = os.path.join(HERE, "..", "src")
 # Codes of the setup wizard's language picker; index = enum value.
 # en is first: it is the fallback for every other language, and a saved
 # code that is not here (a language Kiln OS no longer ships) reads as en.
-LANGS = ["en", "ru"]
+LANGS = ["en", "ru", "pt"]
 # Translation files kept for later, checked but not built
-KEPT = ["zh", "ja", "de", "es", "it", "pt", "ko", "tr"]
+KEPT = ["zh", "ja", "de", "es", "it", "ko", "tr"]
 ID_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 SPEC_RE = re.compile(r"%[-+ #0-9.]*[lhz]*[a-zA-Z]")
 

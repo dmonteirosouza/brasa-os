@@ -70,6 +70,10 @@ TOOLS = (0, 1, 2, 3)
 
 # Auto-refill colour matching (IFS_AUTO_REFILL MATCH=)
 REFILL_MATCHES = ("exact", "similar", "any")
+# A runout tail can be longer than the tuned loading distance of a pre-fed
+# spool. Bound the extrusion at the box even if the head sensor never clears.
+RUNOUT_TAIL_MAX = 1000.
+RUNOUT_TAIL_STEP = 15.
 # Tool map: "fixed" = T0-T3 -> slots 1-4; "loaded" = tools use the slots that
 # have filament, in slot order (one loaded slot: every tool uses it)
 MAP_MODES = ("fixed", "loaded")
@@ -426,6 +430,8 @@ class IFS:
         self.prefeed_length = config.getfloat('prefeed_length', 600.,
                                               above=0.)
         self.prefeed_speed = config.getfloat('prefeed_speed', 1200., above=0.)
+        self.prefeed_advance_speed = config.getfloat(
+            'prefeed_advance_speed', self.prefeed_speed, above=0.)
         self.prefeed_backoff = config.getfloat('prefeed_backoff', 100.,
                                                minval=0.)
         # Eject (IFS_EJECT): pull a lane back out of the IFS for a spool
@@ -495,12 +501,11 @@ class IFS:
         self.prime_at_print = config.getboolean('prime_at_print', False)
         # Auto-refill (not stock, off by default; Bambu's AMS "auto refill",
         # zMod's infinite spool): when the slot in use runs empty during a
-        # print, the IFS still holds the old strand's tail, so the print
-        # pauses, swaps to another slot with filament of the same material
-        # and colour (refill_color_tolerance: RGB distance, 0-441) and
-        # resumes. Slot types must be set (IFS_SET_MATERIAL or the screen).
-        # The status poll runs every refill_poll s while printing, so the
-        # tail is caught while the IFS still grips it. IFS_AUTO_REFILL
+        # print, pause before draining the old tail at the box, load another
+        # slot of the same material and colour, and resume. The tail may
+        # have passed the IFS drive by the time the inlet reports empty.
+        # Slot types must be set (IFS_SET_MATERIAL or the screen).
+        # IFS_AUTO_REFILL
         # ENABLE=0|1 switches it (saved: ifs_auto_refill); MATCH= picks how
         # close the colour must be: exact (the same colour code), similar
         # (within refill_color_tolerance) or any (the material decides).
@@ -509,8 +514,11 @@ class IFS:
             'refill_color_tolerance', 40., minval=0.)
         self.refill_match = config.getchoice(
             'refill_match', {m: m for m in REFILL_MATCHES}, 'similar')
+        self.refill_preferred = {}
         self.refill_poll = config.getfloat('refill_poll', 1., above=0.)
         self.refill_busy = False
+        self.refill_transfer = None
+        self.refill_resuming = False
         self.refill_note = ""
         self.refill_warned = 0        # slot already reported as unmatched
         # Slots this print loaded without a backup, told once each
@@ -649,6 +657,10 @@ class IFS:
         self.tune_message = ""
         self.last_feed = 0.           # mm fed by the last measured feed
         self.mcu_stop_at = None       # MCU: mm moved when the stop fired
+        # _runout_off: operations holding the toolhead runout off now, and
+        # the timer that switches it back on after the last one
+        self.runout_holds = 0
+        self.runout_timer = None
         # Events and commands
         self.printer.register_event_handler("klippy:connect",
                                             self._handle_connect)
@@ -667,7 +679,8 @@ class IFS:
                     "IFS_SET_MATERIAL", "IFS_MATERIALS", "IFS_PREFEED",
                     "IFS_TUNE", "IFS_TUNE_SPEED", "IFS_TUNE_LOAD",
                     "IFS_TUNE_UNLOAD", "IFS_TUNE_RESET", "IFS_SET_FLUSH",
-                    "IFS_AUTO_REFILL", "IFS_MAP_MODE", "IFS_FIND_HEAD_SLOT",
+                    "IFS_AUTO_REFILL", "IFS_SET_REFILL_BACKUP",
+                    "IFS_MAP_MODE", "IFS_FIND_HEAD_SLOT",
                     "IFS_LED"):
             self.gcode.register_command(cmd, getattr(self, "cmd_" + cmd),
                                         desc=getattr(self, "cmd_%s_help" % cmd))
@@ -683,8 +696,9 @@ class IFS:
             logging.info("ifs: running in native Klipper MCU mode (feeder: %s, selector: %s)",
                          self.feeder_name, self.selector_name)
             if self.head_sensor is None:
-                logging.warning("ifs: MCU mode without head_sensor: every load "
-                                "feeds the full load_length")
+                logging.warning("ifs: MCU mode without head_sensor: loads "
+                                "are refused (only the toolhead sensor can "
+                                "stop the feeder)")
             self._start_status()
             return
         try:
@@ -815,6 +829,12 @@ class IFS:
         rm = v.get('ifs_refill_match')
         if rm in REFILL_MATCHES:
             self.refill_match = rm
+        preferred = v.get('ifs_refill_preferred')
+        if isinstance(preferred, dict):
+            self.refill_preferred = {
+                slot: backup for slot, backup in preferred.items()
+                if type(slot) is int and type(backup) is int
+                and slot in CHANNELS and backup in CHANNELS and slot != backup}
         mm = v.get('ifs_map_mode')
         if mm in MAP_MODES:
             self.map_mode = mm
@@ -1007,13 +1027,18 @@ class IFS:
                         reply = self._request("F21")
                         self.silk = parse_counts(reply, "silk") or self.silk
                         self.stall = parse_counts(reply, "stall") or self.stall
-                    if self.adopt_pending:
-                        self._adopt_loaded()
+                    adopt = self.adopt_pending
                 except IfsError as e:
                     logging.info("ifs: status poll failed: %s", e)
+                    adopt = False
+            if adopt and not self.gcode.get_mutex().test():
+                # Its save under the G-code mutex (_background_save), taken
+                # before self.mutex as a command takes them; a command
+                # running now: the next poll adopts
+                self._background_save(self._adopt_after_poll)
             self._prefeed_inserted(eventtime)
             self._check_refill(eventtime)
-        if self.auto_refill and self._in_print():
+        if self._refill_enabled(self.channel) and self._in_print():
             return eventtime + min(self.status_interval, self.refill_poll)
         return eventtime + self.status_interval
     def _handle_ready(self):
@@ -1035,6 +1060,15 @@ class IFS:
     def _ready_zmod_restore(self, eventtime):
         if self.zmod_prev is not None and not self._in_print():
             self._zmod_restore()
+    def _background_save(self, func, *args):
+        """Run func (it saves variables) from a timer or callback, not a
+        command: under the G-code mutex, as a command would. SAVE_VARIABLE
+        copies the variables, waits for its file write and reads the file
+        back; a command's SAVE_VARIABLE running in that wait wrote a file
+        without this save, or this one a file without the command's, and
+        one of the two was lost (the Rust port of klippy, stage 7 I0)."""
+        with self.gcode.get_mutex():
+            return func(*args)
     def _watch_print(self, eventtime):
         ps = self.printer.lookup_object('print_stats', None)
         if ps is not None:
@@ -1063,6 +1097,9 @@ class IFS:
             self.tool_map = list(CHANNELS)
         if self.printer.is_shutdown():
             return
+        # Only from the print watch timer and the startup callback
+        self._background_save(self._save_zmod_restore, prev)
+    def _save_zmod_restore(self, prev):
         self._save_variable('ifs_zmod_prev', None)
         self._save_variable('ifs_map_mode', prev)
     def _note_print_state(self, state):
@@ -1083,12 +1120,16 @@ class IFS:
             self.first_swap_pending = True
             self.refill_noticed = set()
             self.refill_notice = ""
+            if not self.refill_busy:
+                self.refill_transfer = None
             self.file_filaments_cache = self.file_filaments_warned = None
             if self.map_mode == "loaded":
                 self._map_loaded()
             self._warn_shared_slots()
         self.print_state = state
         if ended:
+            if not self.refill_busy:
+                self.refill_transfer = None
             self.file_filaments_cache = self.file_filaments_warned = None
         if ended and self.tool_map != list(CHANNELS):
             self.tool_map = list(CHANNELS)
@@ -1142,22 +1183,42 @@ class IFS:
         "Printing" there too, and the first park off the sensor left the
         idle printer paused, under the setup wizard's IFS step as well
         (2026-11-23). Only outside a print: both refuse during one.
-        Switches the toolhead runout off; returns the function that puts
-        it back on, or None if nothing changed."""
+        Raw feeder moves in MCU mode (IFS_FEED, IFS_RETRACT, IFS_PREFEED)
+        too. Switches the toolhead runout off; returns the function that
+        puts it back on, or None if nothing changed (it was off already).
+        One that starts while an earlier one's switch-on is still waiting
+        (RUNOUT_SETTLE_TIME) takes it over: two tuning or find commands
+        back to back (the setup wizard's IFS step: the find, then
+        IFS_TUNE) had the runout back on in the middle of the second, and
+        its park off the sensor paused the idle printer (the Rust port of
+        klippy, stage 7 I3b)."""
         if not self.is_mcu_mode and not always:
             return None
         sensor = self.printer.lookup_object(
             'filament_switch_sensor toolhead', None)
         runout = getattr(sensor, 'runout_helper', None)
-        if runout is None or not runout.sensor_enabled:
+        if runout is None:
             return None
+        if self.runout_timer is not None:
+            # Off since an earlier one: its switch-on is this one's now
+            self.reactor.unregister_timer(self.runout_timer)
+            self.runout_timer = None
+        elif not self.runout_holds and not runout.sensor_enabled:
+            return None
+        self.runout_holds += 1
         runout.sensor_enabled = False
         def restore():
+            self.runout_holds -= 1
+            if self.runout_holds:
+                return
             # Back on once the sensor has polled the empty toolhead and
             # idle_timeout has seen the moves end
             def runout_on(eventtime):
+                self.reactor.unregister_timer(self.runout_timer)
+                self.runout_timer = None
                 runout.sensor_enabled = True
-            self.reactor.register_callback(
+                return self.reactor.NEVER
+            self.runout_timer = self.reactor.register_timer(
                 runout_on, self.reactor.monotonic() + RUNOUT_SETTLE_TIME)
         return restore
     def _prefeed_channels(self, chans):
@@ -1200,8 +1261,23 @@ class IFS:
                                 self._request("F15")
                             except IfsError:
                                 pass
+                            # As in MCU mode: the inserted flag cleared
+                            # (F15 leaves it; only F23 clears it), so the
+                            # next poll doesn't pre-feed it again (IFS_STOP
+                            # ended it for good)
+                            try:
+                                self._clear_inserted(chan)
+                            except IfsError as e2:
+                                logging.info("ifs: pre-feed channel %d: "
+                                             "flag not cleared: %s", chan, e2)
                         break
-                self._query_status()
+                try:
+                    self._query_status()
+                except IfsError as e:
+                    # The link gone (a hang-up during the feed): from the
+                    # status timer this must not stop Klipper
+                    logging.info("ifs: status after the pre-feed failed: %s",
+                                 e)
         finally:
             if restore is not None:
                 restore()
@@ -1292,8 +1368,11 @@ class IFS:
             'auto_refill': self.auto_refill,
             'map_mode': self.map_mode,
             'refill': self.refill_note,
+            'refill_status': self._refill_status(),
             'refill_match': self.refill_match,
             'refill_backups': self._refill_backups(),
+            'refill_preferred': {str(c): b for c, b in self.refill_preferred.items()},
+            'refill_choices': self._refill_choices(),
             'refill_notice': self.refill_notice,
             'tool_map': {str(t): self.tool_map[t] for t in TOOLS},
             # IFS_FIND_HEAD_SLOT (not part of FX's contract): the last
@@ -1424,6 +1503,10 @@ class IFS:
         if not t:
             return None
         return value <= self.head_below or value >= self.head_above
+    def _adopt_after_poll(self):
+        with self.mutex:
+            if self.adopt_pending and not self.busy:
+                self._adopt_loaded()
     def _adopt_loaded(self):
         """First status after startup, with no ifs_loaded saved (a lane
         loaded under zMod leaves it unset, issue #13): when the IFS has a
@@ -1490,7 +1573,21 @@ class IFS:
         # "F112 ok." (issue #72), so only a refusal counts as one.
         self._command("F112")
         return self._wait_ready(self.select_timeout, what)
+    NO_HEAD_MCU = ("on Klipper firmware the IFS can't load without the "
+                   "toolhead sensor (head_sensor in [ifs], set in ifs.cfg): "
+                   "nothing else stops the feeder at the toolhead")
+    def _refuse_no_head_mcu(self, gcmd):
+        """MCU mode without head_sensor: refuse a load before anything
+        moves. Only the toolhead sensor stops the feeder (no stall
+        detection), so every attempt ran to the length limit and failed.
+        ifs.cfg always sets head_sensor on the AD5X; a config without it
+        gets this error instead (the Rust port of klippy, stage 7 I3a)."""
+        if self.is_mcu_mode and self.head_sensor is None:
+            raise gcmd.error("IFS: " + self.NO_HEAD_MCU)
     def _load(self, chan, length, speed):
+        if self.is_mcu_mode and self.head_sensor is None:
+            raise IfsError("load channel %d: %s" % (chan, self.NO_HEAD_MCU),
+                           fault=False)
         if self._head_has_filament():
             # Not stock: loading into a toolhead that still holds filament
             # would end at once (the sensor already reads present) or jam.
@@ -1506,16 +1603,12 @@ class IFS:
                         return self.last_status
                     if not self._feed_until_head(chan, length, speed,
                                                  "load channel %d" % (chan,)):
-                        # Nothing stops the feeder but the length limit: no
-                        # stall detection on the feeder (its TMC2209 has no
-                        # StallGuard set up), so without the toolhead sensor
-                        # the load always runs the full length
+                        # Nothing else stops the feeder: no stall detection
+                        # on it (its TMC2209 has no StallGuard set up), so a
+                        # strand the sensor never sees runs the full length
                         raise IfsError(
                             "load channel %d: no filament at the toolhead after"
-                            " %g mm (length limit%s)" % (
-                                chan, length,
-                                "; no head_sensor to stop it"
-                                if self.head_sensor is None else ""))
+                            " %g mm (length limit)" % (chan, length))
                     return self.last_status
                 except IfsError as e:
                     if attempt >= self.load_retries:
@@ -1773,6 +1866,17 @@ class IFS:
             return
         self._command("F39 C%d" % (chan,))
         self._wait_ready(self.release_timeout, "release channel %d" % (chan,))
+    def _release_after_error(self, chan):
+        """Release a lane after a failed operation (the caller logs a
+        failure). Stock firmware: a fault stays latched until F15, and
+        until then the IFS refuses F39 ("FFS not ready"), so the lane stayed
+        clamped (the Rust port of klippy, stage 7 I3b): F15 first, as the
+        reset after the error would send anyway."""
+        if not self.is_mcu_mode:
+            self._request("F15")
+            self._wait_ready(self.select_timeout,
+                             "release channel %d" % (chan,))
+        self._release(chan)
     def _clear_inserted(self, chan):
         if self.is_mcu_mode:
             self.mcu_inserted &= ~(1 << (chan - 1))
@@ -1874,7 +1978,7 @@ class IFS:
             self._wait_ready(self.unload_timeout, what)
         return cleared
     def _prefeed_channel(self, chan):
-        """Stock pre-feed of a new spool: F24, F10 L600 S1200, F112 when
+        """Pre-feed of a new spool: F24, F10, F112 when
         the IFS is done or the toolhead sensor sees filament (then F11
         L100 back off), F23, F39."""
         what = "pre-feed channel %d" % (chan,)
@@ -1889,7 +1993,7 @@ class IFS:
         self._track("feeding", "loading", chan)
         self._command("F10 C%d L%s S%s" % (
             chan, self._fmt(self.prefeed_length),
-            self._fmt(self.prefeed_speed)))
+            self._fmt(self.prefeed_advance_speed)))
         reached = False
         end = self.reactor.monotonic() + self.load_timeout
         while True:
@@ -2053,8 +2157,6 @@ class IFS:
             toolhead = self.printer.lookup_object('toolhead')
             toolhead.wait_moves()
         op = kw.get('op', "")
-        if op in ("load", "swap", "prefeed") and self.refill_busy:
-            op = "refill"       # IFS_PREFEED/IFS_SWAP from _do_refill
         self.busy = True
         if op:
             self._end_operation()
@@ -2094,6 +2196,15 @@ class IFS:
             if op:
                 self._end_operation()
             self.busy = False
+    def _run_runout_off(self, func, *args, **kw):
+        """Suppress false runouts while an idle MCU feeder is moving."""
+        restore = (self._runout_off() if self.is_mcu_mode and
+                   not self._print_holds_printer() else None)
+        try:
+            return self._run(func, *args, **kw)
+        finally:
+            if restore is not None:
+                restore()
     def _clear_error(self):
         # A success, IFS_RESET or IFS_RESET_DRIVER: no error, no driver_error
         self.error = None
@@ -2166,6 +2277,17 @@ class IFS:
         temp = gcmd.get_float('TEMP', None, minval=0., maxval=350.)
         if temp is None:
             if target >= heater.min_extrude_temp:
+                # Set (a print, an M104 just before), so no new target. Still
+                # below min_extrude_temp (the setup wizard's Z offset step
+                # started while heating): the first extruder move waits for
+                # it, or it was refused "Extrude below minimum temp" (the
+                # Rust port of klippy, stage 7 S)
+                now = self.reactor.monotonic()
+                if heater.get_status(now)['temperature'] \
+                        < heater.min_extrude_temp:
+                    gcmd.respond_info("IFS: waiting for the nozzle to reach "
+                                      "%.0f" % (target,))
+                    self.heat_wait = target
                 return None
             temps = [self._slot_temp(c) for c in chans if c]
             known = [t for t in temps if t]
@@ -2270,6 +2392,7 @@ class IFS:
     cmd_IFS_FEED_help = "Feed a channel toward the toolhead (raw IFS move)"
     def cmd_IFS_FEED(self, gcmd):
         chan = self._get_channel(gcmd)
+        self._refuse_no_head_mcu(gcmd)
         length = gcmd.get_float('LENGTH', self.load_length, above=0.)
         speed = gcmd.get_float('SPEED', self.load_speed, above=0.)
         def feed():
@@ -2278,7 +2401,7 @@ class IFS:
                 # serial link F10 names the slot)
                 self._select(chan)
             return self._load(chan, length, speed)
-        self._run(feed, op="feed", target=chan)
+        self._run_runout_off(feed, op="feed", target=chan)
     cmd_IFS_RETRACT_help = "Retract a channel and wait for the IFS (raw move)"
     def cmd_IFS_RETRACT(self, gcmd):
         chan = self._get_channel(gcmd)
@@ -2289,7 +2412,7 @@ class IFS:
                 self._select(chan)      # as IFS_FEED
             self._unload_start(chan, length, speed)
             self._wait_ready(self.unload_timeout, "retract channel %d" % chan)
-        self._run(retract, op="retract", target=chan)
+        self._run_runout_off(retract, op="retract", target=chan)
     cmd_IFS_RELEASE_help = "Release a channel's filament path"
     def cmd_IFS_RELEASE(self, gcmd):
         chan = self._get_channel(gcmd)
@@ -2459,6 +2582,34 @@ class IFS:
                 " (loaded)" if c == self.channel else ""))
         gcmd.respond_info("\n".join(lines))
     # Auto-refill
+    def _refill_enabled(self, chan):
+        return chan in self.refill_preferred or self.auto_refill
+
+    def _refill_reserved_slots(self, chan):
+        if not self._print_holds_printer():
+            return set()
+        # Use only metadata already read at print start. Without it, keep
+        # all other mapped tools protected. Status polling does no file I/O.
+        cache = self.file_filaments_cache
+        vsd = self.printer.lookup_object('virtual_sdcard', None)
+        path = vsd.file_path() if vsd is not None else None
+        used = cache[1][2] if cache and cache[0][0] == path else []
+        return {self.tool_map[t] for t in self._used_tools(used)
+                if self.tool_map[t] != chan}
+
+    def _refill_manual_choices(self, chan, present):
+        material = self.materials[chan - 1]['type']
+        if not material:
+            return []
+        reserved = self._refill_reserved_slots(chan)
+        return [c for c in present if c != chan and c not in reserved
+                and self.materials[c - 1]['type'] == material]
+
+    def _refill_choices(self):
+        present = mask_channels(self.last_status.get('silk_state'))
+        return {str(c): self._refill_manual_choices(c, present)
+                if c in present else [] for c in CHANNELS}
+
     def _refill_candidates(self, chan, present):
         """The other slots with filament of chan's material and a matching
         colour (refill_match), the nearest colour first."""
@@ -2490,23 +2641,34 @@ class IFS:
     def _refill_target(self, chan, present):
         """Another slot with filament of the loaded slot's material and
         colour, the nearest colour first; None if there is none."""
+        backup = self.refill_preferred.get(chan)
+        if backup is not None:
+            return backup if backup in self._refill_manual_choices(chan, present) else None
         found = self._refill_candidates(chan, present)
         return found[0] if found else None
     def _refill_backups(self):
         """Per slot with filament: the slots that would take over if it
         ran out (printer.ifs.refill_backups, for the screen)."""
         present = mask_channels(self.last_status.get('silk_state'))
-        return {str(c): self._refill_candidates(c, present) if c in present
-                else [] for c in CHANNELS}
+        backups = {}
+        for c in CHANNELS:
+            if c not in present:
+                backups[str(c)] = []
+            elif c in self.refill_preferred:
+                selected = self._refill_target(c, present)
+                backups[str(c)] = [selected] if selected else []
+            else:
+                backups[str(c)] = self._refill_candidates(c, present)
+        return backups
     def _refill_check_backup(self, chan):
         """A print loaded chan with auto-refill on and no backup for it:
         say so once per slot and print (printer.ifs.refill_notice). The
         print carries on; it pauses only if the slot really runs out."""
-        if (not self.auto_refill or chan not in CHANNELS
+        if (chan not in CHANNELS or not self._refill_enabled(chan)
                 or chan in self.refill_noticed or not self._in_print()):
             return
         present = mask_channels(self.last_status.get('silk_state'))
-        if self._refill_candidates(chan, present):
+        if self._refill_target(chan, present) is not None:
             return
         self.refill_noticed.add(chan)
         m = self.materials[chan - 1]
@@ -2519,7 +2681,7 @@ class IFS:
     def _check_refill(self, eventtime):
         """From the status poll: the loaded slot ran empty in a print."""
         chan = self.channel
-        if (not self.auto_refill or not chan or self.refill_busy
+        if (not chan or not self._refill_enabled(chan) or self.refill_busy
                 or self.busy or 'silk_state' not in self.last_status):
             return
         present = mask_channels(self.last_status['silk_state'])
@@ -2533,49 +2695,102 @@ class IFS:
         if new is None:
             if self.refill_warned != chan:
                 self.refill_warned = chan
-                self.refill_note = ("slot %d ran out, no other slot has the "
-                                    "same filament" % (chan,))
+                self.refill_note = ("slot %d ran out, no eligible backup slot"
+                                    % (chan,))
                 self.gcode.respond_info(
-                    "IFS: slot %d ran out and no other slot has the same "
-                    "material and colour: the print pauses when the "
+                    "IFS: slot %d ran out and has no eligible backup: "
+                    "the print pauses when the "
                     "filament end reaches the toolhead" % (chan,))
             return
         self.refill_busy = True
         self.reactor.register_callback(
             lambda e, old=chan, new=new: self._do_refill(e, old, new))
     def _do_refill(self, eventtime, old, new):
-        """Pause, swap old -> new, point the tools at the new slot, resume
-        (as Klipper's runout handling: pause the file first)."""
+        """Pause the file, clear the old tail, and resume with the backup."""
+        transfer = {'from_slot': old, 'to_slot': new, 'step': 'pause', 'tools': ()}
+        self.refill_transfer = transfer
         try:
+            if not self._refill_enabled(old) or self.channel != old or not self._in_print():
+                return
+            pause_resume = self.printer.lookup_object('pause_resume', None)
+            if pause_resume is None:
+                return
             self.refill_note = "slot %d ran out: refilling from slot %d" % (
                 old, new)
             self.gcode.respond_info("IFS: " + self.refill_note)
-            pause_resume = self.printer.lookup_object('pause_resume', None)
-            if pause_resume is not None:
-                pause_resume.send_pause_command()
-            script = ["PAUSE"]
-            # A spool put in during the print wasn't pre-fed (never while
-            # printing): pre-feed it now, paused, before loading it
-            if self.last_status.get('ffs_channels_insert', 0) \
-                    >> (new - 1) & 1:
-                script.append("IFS_PREFEED CHANNEL=%d" % (new,))
-            script.append("IFS_SWAP CHANNEL=%d" % (new,))
-            for t in TOOLS:
-                if self.tool_map[t] == old:
-                    script.append("IFS_MAP_TOOL TOOL=%d SLOT=%d" % (t, new))
-            script.append("RESUME")
-            try:
-                self.gcode.run_script("\n".join(script))
-                self.refill_note = "slot %d ran out: continued with slot %d" % (
-                    old, new)
-            except Exception as e:
-                logging.exception("ifs: auto-refill %d -> %d", old, new)
-                self.refill_note = ("slot %d ran out: refill from slot %d "
-                                    "failed: %s" % (old, new, e))
-                self.gcode.respond_info("IFS: %s (print paused)"
-                                        % (self.refill_note,))
+            pause_resume.send_pause_command()
+            with self.gcode.get_mutex():
+                if not self._print_holds_printer():
+                    return
+                transfer['tools'] = tuple(t for t in TOOLS if self.tool_map[t] == old)
+                self.gcode.run_script_from_command("PAUSE")
+                if not pause_resume.is_paused or self.channel != old:
+                    raise self.gcode.error(
+                        "IFS: the print or loaded slot changed during refill")
+                command = self.gcode.create_gcode_command(
+                    "IFS_SWAP", "IFS_SWAP CHANNEL=%d PURGE=1" % new,
+                    {'CHANNEL': str(new), 'PURGE': '1'})
+                self._tool_change(command, new, runout=True)
+                if self.channel != new or self.head_state() is not True:
+                    raise self.gcode.error(
+                        "IFS: the head sensor did not confirm slot %d" % new)
+                transfer['step'] = 'resume'
+                for tool in transfer['tools']:
+                    self.gcode.run_script_from_command(
+                        "IFS_MAP_TOOL TOOL=%d SLOT=%d" % (tool, new))
+                # Only this call, under the G-code mutex, may resume while
+                # the refill is still active. Trust no public G-code parameter.
+                self.refill_resuming = True
+                try:
+                    self.gcode.run_script_from_command("RESUME")
+                finally:
+                    self.refill_resuming = False
+                if pause_resume.is_paused:
+                    raise self.gcode.error("IFS: the print did not resume")
+            self.refill_note = "slot %d ran out: continued with slot %d" % (
+                old, new)
+        except Exception as e:
+            transfer.setdefault('failure', 'failed')
+            logging.exception("ifs: auto-refill %d -> %d", old, new)
+            self.refill_note = ("slot %d ran out: refill from slot %d "
+                                "failed: %s" % (old, new, e))
+            self.gcode.respond_info("IFS: %s (print paused)" % self.refill_note)
         finally:
             self.refill_busy = False
+            if 'failure' not in transfer:
+                self.refill_transfer = None
+    def _refill_resume_block(self):
+        if self.refill_busy:
+            return 'active'
+        if self.tube_blocked:
+            return 'tube'
+        transfer = self.refill_transfer or {}
+        if not transfer.get('failure'):
+            return ''
+        recovered = transfer.get('recovered_slot')
+        if (recovered in CHANNELS and not self.busy and (self.is_mcu_mode or self.fd is not None)
+                and self.channel == recovered
+                and self.channel_source == 'kiln'
+                and all(self.tool_map[tool] == recovered for tool in transfer['tools'])
+                and recovered in mask_channels(self.last_status.get('silk_state'))
+                and self.head_state() is True):
+            return ''
+        return transfer['failure']
+    def _refill_status(self):
+        transfer = self.refill_transfer or {}
+        return {key: transfer.get(key, default) for key, default in (
+            ('from_slot', 0), ('to_slot', 0), ('step', 'pause'))} | {
+                'blocked': self._refill_resume_block()}
+    def check_resume(self):
+        if self.refill_resuming:
+            return
+        reason = self._refill_resume_block()
+        if reason == 'active':
+            raise self.gcode.error("IFS: automatic refill in progress; wait for it to finish")
+        if reason in ('tail', 'tube'):
+            raise self.gcode.error("IFS: filament is still in the path; clear it and reload before resuming")
+        if reason:
+            raise self.gcode.error("IFS: refill failed; check the filament path and load the mapped slot before resuming")
     cmd_IFS_AUTO_REFILL_help = ("Auto-refill: a slot that runs out in a print "
                                 "continues from a slot with the same filament:"
                                 " [ENABLE=0|1] [MATCH=exact|similar|any]")
@@ -2602,6 +2817,36 @@ class IFS:
                               " (tolerance %.0f)" % self.refill_color_tolerance
                               if self.refill_match == "similar" else "",
                               " ".join(pairs) or "none"))
+    cmd_IFS_SET_REFILL_BACKUP_help = (
+        "Choose a reserve for a slot: SLOT=1..4 BACKUP=0..4 (0 uses the global rule)")
+
+    def cmd_IFS_SET_REFILL_BACKUP(self, gcmd):
+        slot = gcmd.get_int('SLOT', minval=1, maxval=4)
+        backup = gcmd.get_int('BACKUP', minval=0, maxval=4)
+        if self.refill_busy:
+            raise gcmd.error("IFS: wait for the automatic refill to finish")
+        if backup:
+            present = mask_channels(self.last_status.get('silk_state'))
+            if (not self.is_mcu_mode and self.fd is None
+                    or slot not in present
+                    or backup not in self._refill_manual_choices(slot, present)):
+                raise gcmd.error("IFS: the selected reserve is unavailable")
+        preferred = dict(self.refill_preferred)
+        if backup:
+            preferred[slot] = backup
+        else:
+            preferred.pop(slot, None)
+        if preferred != self.refill_preferred:
+            if self.printer.lookup_object('save_variables', None) is None:
+                raise gcmd.error("IFS: persistent storage is unavailable")
+            self._save_variable('ifs_refill_preferred', preferred)
+            self.refill_preferred = preferred
+            self.refill_warned = 0
+            self.refill_noticed.discard(slot)
+            self.refill_notice = ""
+        gcmd.respond_info("IFS: slot %d reserve %s" % (
+            slot, "A%d" % backup if backup else "uses the global rule"))
+
     # Status light (MCU mode)
     def _led_setup(self):
         """At klippy:ready: find the status light's pins (MCU mode only;
@@ -2704,6 +2949,13 @@ class IFS:
             return
         tool = gcmd.get_int('TOOL', minval=TOOLS[0], maxval=TOOLS[-1])
         slot = gcmd.get_int('SLOT', minval=CHANNELS[0], maxval=CHANNELS[-1])
+        if slot == CHANNELS[tool]:
+            # A tool's own slot is the reset map, as a print's end leaves
+            # it: no filament check. HelixScreen maps T0-T3 back to slots
+            # 1-4 when a print ends, empty slots included (issue #104).
+            self.tool_map[tool] = slot
+            gcmd.respond_info("IFS: T%d -> slot %d" % (tool, slot))
+            return
         if 'silk_state' not in self.last_status:
             raise gcmd.error("IFS_MAP_TOOL: no IFS reading yet, can't check "
                              "slot %d for filament" % (slot,))
@@ -2897,7 +3149,8 @@ class IFS:
         if chan == self.channel:
             raise gcmd.error("IFS_PREFEED: channel %d is loaded in the "
                              "toolhead" % (chan,))
-        self._run(self._prefeed_channel, chan, op="prefeed", target=chan)
+        self._run_runout_off(self._prefeed_channel, chan, op="prefeed",
+                             target=chan)
     # Full operations
     def _pre_cut_retract(self, old, new):
         """pre_cut_retract_length: before the cut of OLD (the swap to NEW
@@ -2958,9 +3211,59 @@ class IFS:
         logging.info("ifs: pre-cut retract of slot %d: %s mm", old,
                      self._fmt(length))
         return length
+    def _flush_runout_tail(self, old, new):
+        """Feed the ungripped tail forward until the head sensor clears."""
+        what = "clear exhausted slot %d" % old
+        reading = self.head_state()
+        if reading is None:
+            raise IfsError("%s: toolhead sensor unavailable" % what, fault=False)
+        # The feeder works in physical millimetres. Match its feed even
+        # when the head was already empty and the print had flow overrides.
+        self.gcode.run_script_from_command("M220 S100\nM221 S100\nM83")
+        if reading:
+            self._track("purging", "unloading", old)
+            self._release(old)
+            self._check_stop(what)
+            self._run_template(self.purge_start_template, OLD=old, NEW=new,
+                               ROUND=1, ROUNDS=1)
+            self._ensure_hot()
+            limit = min(self.load_length, RUNOUT_TAIL_MAX)
+            advanced = 0.
+            reading = self.head_state()
+            while reading is True and advanced < limit:
+                self._check_stop(what)
+                step = min(limit - advanced, RUNOUT_TAIL_STEP)
+                self.gcode.run_script_from_command(
+                    "G1 E%g F%g" % (step, min(self.push_speed, 300.)))
+                advanced += step
+                self._head_settled()
+                self._check_stop(what)
+                reading = self.head_state()
+            if reading is None:
+                raise IfsError("%s: toolhead sensor unavailable" % what,
+                               fault=False)
+            if reading:
+                raise HeadNotClear("%s: filament still in the toolhead" % what)
+            logging.info("ifs: exhausted slot %d cleared after %.0f mm",
+                         old, advanced)
+        self._set_channel(0)
+
     def _swap(self, old, new, flush=None, rounds=None, purge=True,
-              at_print=False, allow_pre_cut=False):
+              at_print=False, allow_pre_cut=False, runout=False):
         toolhead = self.printer.lookup_object('toolhead')
+        if runout:
+            status = self._query_status()
+            mask = status.get('silk_state')
+            if mask is None:
+                raise IfsError("auto-refill: inlet sensor data unavailable",
+                               fault=False)
+            present = mask_channels(mask)
+            eligible = (self._refill_target(old, present) == new
+                        if old in self.refill_preferred
+                        else new in self._refill_candidates(old, present))
+            if old in present or not eligible:
+                raise IfsError("auto-refill: the detected slots changed",
+                               fault=False)
         if old:
             self._track("cutting", "unloading", old)
         else:
@@ -2974,7 +3277,19 @@ class IFS:
         # there. Without a cut the head is still lifted: the box then.
         at_print = at_print and not purge and bool(old) and head is not False
         compensation = 0.
-        if old and head is False:
+        if runout:
+            self.refill_transfer['step'] = 'clear'
+            try:
+                self._flush_runout_tail(old, new)
+            except HeadNotClear:
+                self.refill_transfer['failure'] = 'tail'
+                raise
+            self.refill_transfer['step'] = 'load'
+            # A new spare may have been inserted while printing. Pre-feed
+            # it after the old path is clear, when the head can see it.
+            if self.last_status.get('ffs_channels_insert', 0) >> (new - 1) & 1:
+                self._prefeed_channel(new)
+        elif old and head is False:
             logging.info("ifs: toolhead empty, skipping cut of channel %d",
                          old)
             self._set_channel(0)
@@ -3023,6 +3338,8 @@ class IFS:
             rounds = 1
         logging.info("ifs: swap %d -> %d, flush volume %s, %d rounds of "
                      "%.0f mm", old, new, vol, rounds, flush)
+        if runout:
+            self.refill_transfer['step'] = 'purge'
         for rnd in range(1, rounds + 1):
             self._track("purging", "loading", new)
             self._run_template(self.purge_start_template, OLD=old,
@@ -3032,18 +3349,41 @@ class IFS:
             if self.push_length:
                 self._push(new)
             self._release(new)
-            self._set_channel(new)
+            if not runout:
+                self._set_channel(new)
             # The extruder purges (the IFS has let go)
             self._track("purging", "loading", new)
             extra = {'FLUSH': flush, 'FLUSH_SPEED': self.flush_speed}
             if self.sensor_purge:
                 extra['FLUSH'] = self._sensor_purge(new)
+            if runout and rnd == rounds:
+                extra['REFILL_RESUME'] = 1
             self._run_template(self.purge_template, OLD=old, NEW=new,
                                ROUND=rnd, ROUNDS=rounds, **extra)
             toolhead.wait_moves()
+            if runout and rnd == rounds:
+                self.refill_transfer['step'] = 'verify'
+                self._confirm_refill_feed(new)
             self._clear_inserted(new)
+        if runout:
+            self._set_channel(new)
         self._run_template(self.after_template, OLD=old, NEW=new)
         self.swap_open = None
+    def _confirm_refill_feed(self, chan):
+        """Check the reserve path after purging, before returning to the part."""
+        self._check_stop("confirm refill channel %d" % chan)
+        status = self._query_status()
+        if status['FFS_state'] != STATE_READY:
+            raise IfsError("auto-refill: reserve slot %d is not ready after purge" % chan,
+                           fault=status['FFS_state'] == STATE_FAULT)
+        present = status.get('silk_state')
+        if present is None or chan not in mask_channels(present):
+            raise IfsError("auto-refill: inlet did not confirm slot %d after purge" % chan,
+                           fault=False)
+        if self.head_state() is not True:
+            raise IfsError("auto-refill: toolhead sensor did not confirm slot %d after purge" % chan,
+                           fault=False)
+        logging.info("ifs: reserve slot %d confirmed at inlet and toolhead after purge", chan)
     def _prime(self, old, new, at_print=False, compensation=0.):
         """Second half of a swap without purge (the slicer purges: prime
         tower or its own flush): at the purge box, feed the new strand
@@ -3171,7 +3511,7 @@ class IFS:
         """purge_mode_variable's save variable is 0 or 2 (the slicer
         purges)."""
         return self._purge_mode() in (0, 2)
-    def _unload_toolhead(self, chan):
+    def _unload_toolhead(self, chan, allow_runout=False):
         """Nozzle contents back into the lane: the first half of a swap
         (cut, unload, pull back), then release the lane (as FX). A failed
         unload releases the lane too, so the spool can be pulled by hand
@@ -3182,7 +3522,12 @@ class IFS:
         # A failure puts the fan, sensor and G-code state back (abort_gcode)
         self.swap_open = (chan, 0)
         try:
-            if self._head_has_filament() is False:
+            status = self._query_status() if allow_runout else {}
+            mask = status.get('silk_state')
+            drained = mask is not None and chan not in mask_channels(mask)
+            if drained:
+                self._flush_runout_tail(chan, 0)
+            elif self._head_has_filament() is False:
                 logging.info("ifs: toolhead empty, skipping cut of channel %d",
                              chan)
             else:
@@ -3198,7 +3543,7 @@ class IFS:
         except Exception as err:
             if not self.stop_requested:
                 try:
-                    self._release(chan)
+                    self._release_after_error(chan)
                 except Exception as e:
                     # The unload error is the one the user needs to see
                     logging.warning("ifs: release channel %d after a failed "
@@ -3208,8 +3553,9 @@ class IFS:
                                        "IFS_RELEASE CHANNEL=%d frees it"
                                        % (err, chan), err.fault)
             raise
-        self._set_channel(0)
-        self._release(chan)
+        if not drained:
+            self._set_channel(0)
+            self._release(chan)
         self._run_template(self.after_template, OLD=chan, NEW=0)
         self.swap_open = None
     def _eject(self, chan):
@@ -3219,9 +3565,10 @@ class IFS:
                            self.eject_timeout)
         self._wait_ready(self.eject_timeout, "eject channel %d" % (chan,))
         self._release(chan)
-    def _tool_change(self, gcmd, new):
+    def _tool_change(self, gcmd, new, runout=False):
         old = self.channel
         self._refuse_blocked(gcmd)
+        self._refuse_no_head_mcu(gcmd)
         # A slot only adopted at startup is loaded again (cut, unload: its
         # check, load, purge): what is in the nozzle may be another slot's
         if new == old and not gcmd.get_int('FORCE', 0) \
@@ -3249,9 +3596,12 @@ class IFS:
         home = self._require_homed(gcmd)
         # "swap" takes a slot out of the nozzle first, "load" fills it
         self._with_heat(gcmd, (old, new), self._swap, old, new, flush, rounds,
-                        purge, at_print, allow_pre_cut,
-                        op="swap" if old else "load",
+                        purge, at_print, allow_pre_cut, runout,
+                        op="refill" if runout else "swap" if old else "load",
                         target=new, home=home)
+        transfer = self.refill_transfer
+        if not runout and transfer and transfer.get('failure'):
+            transfer['recovered_slot'] = new
     cmd_IFS_SWAP_help = ("Change to another IFS channel (cut, unload, load, "
                          "purge): CHANNEL= [TEMP=] [FLUSH=mm] [ROUNDS=] "
                          "[PURGE=0|1] [HOME=1]")
@@ -3278,7 +3628,10 @@ class IFS:
             raise gcmd.error("IFS_UNLOAD: slot %d is not loaded (slot %d is)"
                              % (slot, self.channel))
         home = self._require_homed(gcmd)
+        allow_runout = (slot == self.channel and self.channel_source != "adopted"
+                        and not self._print_holds_printer())
         self._with_heat(gcmd, (slot,), self._unload_toolhead, slot,
+                        allow_runout,
                         op="unload", target=slot, home=home)
     cmd_IFS_EJECT_help = ("Pull a slot's filament out of the IFS (unloads "
                           "the nozzle first if it is the loaded one): SLOT= "
@@ -3465,7 +3818,7 @@ class IFS:
                 self.find_result = "error"
             if tried and not self.stop_requested:
                 try:
-                    self._release(tried)
+                    self._release_after_error(tried)
                 except Exception as e:
                     logging.warning("ifs: release channel %d after a failed "
                                     "find: %s", tried, e)
@@ -3754,18 +4107,25 @@ class IFS:
     def _tune_unload(self, chan):
         """A real unload of the loaded lane (cut, pull until the head
         sensor clears, tube pull-back), measured. Returns the mm it took
-        to clear the sensor."""
+        to clear the sensor. A failure runs abort_gcode (fan, sensor and
+        G-code state back) and, with the toolhead clear, blocks the tube,
+        as IFS_UNLOAD's (the Rust port of klippy, stage 7 I3b)."""
         toolhead = self.printer.lookup_object('toolhead')
         self._run_template(self.before_template, OLD=chan, NEW=0)
+        self.swap_open = (chan, 0)
         self._ensure_hot()
+        # The strand moves from the cut on (_unload_left_in_tube)
+        self.unload_strand = chan
         self._run_template(self.cut_template, OLD=chan, NEW=0)
         toolhead.wait_moves()
         # Longer than needed: the sensor ends it
         cleared = self._unload(chan, length=1.5 * max(self.unload_length,
                                                       self._unload_len()))
+        self.unload_strand = 0
         self._set_channel(0)
         self._release(chan)
         self._run_template(self.after_template, OLD=chan, NEW=0)
+        self.swap_open = None
         return cleared
     def _tune_tube(self, chan, other, speed):
         """Shortest pull-back after the head sensor clears that still lets

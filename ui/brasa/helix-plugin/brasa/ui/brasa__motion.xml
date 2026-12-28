@@ -1,14 +1,18 @@
 <?xml version="1.0"?>
 <component>
-  <api><prop name="title" type="string" default=""/></api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="purge" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <plugin_canvas name="brasa__motion" width="676" height="374" clickable="false"/>
-        <brasa__badge_icon left="10" top="7" side="32" glyph="crosshairs_gps"/>
+        <brasa__badge_icon left="10" top="5" side="32" glyph="crosshairs_gps"/>
         <brasa__badge_icon left="12" top="242" glyph="ruler"/>
-        <brasa__badge_icon left="10" top="310" glyph="home_outline"/>
-        <brasa__badge_icon left="466" top="310" glyph="power" tone="muted"/>
+        <brasa__badge_icon left="10" top="311" glyph="home_outline"/>
+        <brasa__badge_icon left="466" top="311" glyph="power" tone="muted"/>
         <lv_obj x="15" y="156" width="90" height="47" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:X-"/>
@@ -33,27 +37,32 @@
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_jog:Z+"/>
         </lv_obj>
-        <lv_obj x="250" y="239" width="124" height="42" style_bg_opa="0"
+        <lv_obj x="250" y="239" width="124" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:1"/>
         </lv_obj>
-        <lv_obj x="388" y="239" width="124" height="42" style_bg_opa="0"
+        <lv_obj x="388" y="239" width="124" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:2"/>
         </lv_obj>
-        <lv_obj x="526" y="239" width="124" height="42" style_bg_opa="0"
+        <lv_obj x="526" y="239" width="124" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_step:3"/>
         </lv_obj>
-        <lv_obj x="0" y="302" width="220" height="52" style_bg_opa="0"
+        <lv_obj x="0" y="303" width="220" height="52" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_home"/>
         </lv_obj>
-        <lv_obj x="456" y="302" width="220" height="52" style_bg_opa="0"
+        <lv_obj x="228" y="303" width="220" height="52" style_pad_all="0" style_bg_opa="255" style_bg_color="#card_bg" style_border_width="1" style_border_color="#border" style_radius="11" scrollable="false" clickable="true">
+          <brasa__action_content glyph="trash_can_outline" label="$purge" label_width="173"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__purge_box"/>
+        </lv_obj>
+        <lv_obj x="456" y="303" width="220" height="52" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__motion_disable"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

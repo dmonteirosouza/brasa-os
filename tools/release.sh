@@ -33,9 +33,9 @@
 #   kiln-os-VERSION-install.zip    first install from stock (USB stick or SSH):
 #                                  installer, recovery OS and main OS
 #                                  (tools/make_install_stick.sh)
-#   kiln-os-VERSION-update.zip     main OS update (Fluidd, ad5x-update, or a
+#   brasa-os-VERSION-update.zip    main OS update (Fluidd, ad5x-update, or a
 #                                  stick in the recovery OS)
-#   kiln-os-VERSION-update.swu     the same as .swu (recovery web page)
+#   brasa-os-VERSION-update.swu    the same as .swu (recovery web page)
 #   kiln-os-VERSION-rescue.zip     a PC's tools to check, back up and repair
 #                                  the eMMC when nothing starts, with the
 #                                  files that start Kiln's U-Boot over USB
@@ -142,7 +142,7 @@ build() {	# OUTDIR DEFCONFIG
 		die "build in $1 failed, see $DIST/build-${1##*/}.log"
 }
 DIST=$REPO/dist/$VERSION
-NAME=kiln-os-$VERSION
+NAME=brasa-os-$VERSION
 rm -rf "$DIST"
 mkdir -p "$DIST"
 if [ -n "$STAGED" ]; then
@@ -223,7 +223,7 @@ if [ -n "$NOTES" ]; then
 	cp "$NOTES" "$DIST/RELEASE_NOTES.md"
 else
 	{
-		echo "# Kiln OS $VERSION"
+		echo "# Brasa OS $VERSION"
 		echo
 		if [ -n "$PUBLIC" ]; then
 			echo "Contains no Flashforge files: a first install copies them from"
@@ -239,7 +239,7 @@ else
 		echo "Kiln OS updates the boards' firmware itself at its first start."
 		echo
 		echo "Updating a printer already on Kiln OS: Fluidd → Software Updates →"
-		echo "Kiln OS → Update, or copy \`$NAME-update.zip\` to it and run"
+		echo "Brasa OS → Update, or copy \`$NAME-update.zip\` to it and run"
 		echo "\`ad5x-update --reboot FILE\`, or put it on a USB stick with an empty"
 		echo "\`ad5x-autoupdate\` file and start the recovery OS (docs/updates.md,"
 		echo "\"From a USB stick\")."

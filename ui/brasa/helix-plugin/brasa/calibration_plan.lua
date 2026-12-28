@@ -5,12 +5,14 @@ local M={}
 M.sequence={'pid','mesh','shaper','zoffset'}
 -- One spot per patch before Kiln's PATCH_SPOTS cycles back to the center.
 M.sample_limit=5
-M.names={pid='cal_pid',mesh='cal_mesh',shaper='cal_shaper',zoffset='cal_zoffset',finish='cal_save'}
+M.names={selfcheck='cal_selfcheck',pid='cal_pid',mesh='cal_mesh',shaper='cal_shaper',zoffset='cal_zoffset',soak='bed_soak_title',finish='cal_save'}
 M.stages={
+ selfcheck={{'checking'},{'fan_test'},{'home'},{'heater_test'},{'results'}},
  pid={{'home',true},{'pid_nozzle'},{'pid_bed'},{'results'}},
  mesh={{'home',true},{'heating'},{'cleaning'},{'home_z'},{'probing'},{'results'}},
  shaper={{'home',true},{'shaper_x'},{'shaper_y'},{'results'}},
  zoffset={{'filament',true},{'prepare_patch'},{'printing_patch'},{'check_patch'},{'remove_patch'},{'results'}},
+ soak={{'home'},{'soak_nozzle_heating'},{'soak_nozzle_wait'},{'soak_bed_heating'},{'probing'},{'results'}},
  finish={{'results'}},
 }
 

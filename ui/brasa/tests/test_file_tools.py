@@ -42,6 +42,24 @@ class FileTools(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, 'path'):
                 scan('../custom.gcode', root)
 
+    def test_tool_changes_and_native_commands_after_a_long_move_sequence(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            path = root / 'long.gcode'
+            moves = b'G1 X180.23 E.04 ; PRINT_START TOOL=3\n m106 s128\n' * 8192
+            path.write_bytes(
+                b' print_start TOOL=0\n' + moves
+                + b'\t t2 ; change\r\n; brasa_tool: T0 PLA #FF8800\n'
+                b'; brasa_tool: T2 PLA #0000FF\n')
+            self.assertEqual(scan(path.name, root)['tools'], [
+                {'tool': 0, 'material': 'PLA', 'color': '#FF8800'},
+                {'tool': 2, 'material': 'PLA', 'color': '#0000FF'},
+            ])
+            with path.open('ab') as source:
+                source.write(b' ifs_swap SLOT=2 ; native command\n')
+            with self.assertRaisesRegex(ValueError, 'native'):
+                scan(path.name, root)
+
     def test_legacy_universal_multicolor_file_needs_explicit_tool_intent(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

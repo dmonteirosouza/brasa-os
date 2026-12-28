@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 -- The draft lives in this editor and is sent only when Connect is pressed.
 local model=require('model')
 local letters={'1234567890','qwertyuiop','asdfghjkl-','zxcvbnm.,_'}
@@ -13,8 +14,7 @@ return function(T,connect)
  local function button(x,y,w,h,label,selected)
   keys:rect(x,y,w,h,{fill=selected and 'elevated_bg' or 'card_bg',
    border=selected and 'secondary' or 'border',border_width=1,radius=9})
-  keys:text(x+(w-helix.ui.text_width(label,'small'))/2,y+(h-20)/2,label,
-              {font='small',color='text'})
+  model.button_caption(keys,x,y,w,h,label)
  end
  local function character(row,col)
   local char=(symbols_on and symbols or letters)[row]:sub(col,col)
@@ -117,7 +117,7 @@ return function(T,connect)
  return function(entry)
   if view then return end
   network,caps,symbols_on=entry,false,false
-  view=helix.ui.overlay('brasa__wifi_password',{title=T('wifi_password'),on_close=close})
+  view=submenus.show('brasa__wifi_password',{title=T('wifi_password'),on_close=close})
   if view then draw_keys();draw() else close() end
  end
 end

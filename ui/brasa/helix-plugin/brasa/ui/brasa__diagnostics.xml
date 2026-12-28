@@ -13,24 +13,32 @@
     <prop name="heaters_value" type="string" default=""/>
     <prop name="fans_label" type="string" default=""/>
     <prop name="fans_value" type="string" default=""/>
-    <prop name="source" type="string" default=""/>
+    <prop name="camera_label" type="string" default=""/>
+    <prop name="camera_value" type="string" default=""/>
+    <prop name="timelapse_label" type="string" default=""/>
+    <prop name="timelapse_value" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
-    <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="10"
+  <view extends="brasa__frame" hide_fixed_selection="true">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
             style_bg_opa="0" style_border_width="0" scrollable="false">
-      <lv_obj width="100%" height="88" flex_flow="row" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj width="100%" height="82" flex_flow="row" style_pad_all="0" style_pad_gap="12" style_bg_opa="0" style_border_width="0" scrollable="false">
         <brasa__diagnostic_card icon="wifi" label="$network_label" value="$network_value"/>
         <brasa__diagnostic_card icon="pulse" label="$klipper_label" value="$klipper_value"/>
       </lv_obj>
-      <lv_obj width="100%" height="88" flex_flow="row" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj width="100%" height="82" flex_flow="row" style_pad_all="0" style_pad_gap="12" style_bg_opa="0" style_border_width="0" scrollable="false">
         <brasa__diagnostic_card icon="filament_outline" label="IFS" value="$ifs_value"/>
         <brasa__diagnostic_card icon="nozzle_outline" label="$sensor_label" value="$sensor_value"/>
       </lv_obj>
-      <lv_obj width="100%" height="94" flex_flow="row" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj width="100%" height="82" flex_flow="row" style_pad_all="0" style_pad_gap="12" style_bg_opa="0" style_border_width="0" scrollable="false">
         <brasa__diagnostic_card icon="thermometer" label="$heaters_label" value="$heaters_value"/>
         <brasa__diagnostic_card icon="fan" label="$fans_label" value="$fans_value"/>
       </lv_obj>
-      <text_small width="100%" text="$source" long_mode="wrap"/>
+      <lv_obj width="100%" height="82" flex_flow="row" style_pad_all="0" style_pad_gap="12" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <brasa__diagnostic_card icon="video" label="$camera_label" value="$camera_value"/>
+        <brasa__diagnostic_card icon="camera_timer" label="$timelapse_label" value="$timelapse_value"/>
+      </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

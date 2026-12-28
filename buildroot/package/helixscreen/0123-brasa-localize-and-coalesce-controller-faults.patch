@@ -1,0 +1,173 @@
+Subject: [PATCH] Localize Brasa controller faults and coalesce repeated modal reports
+
+diff --git a/include/brasa_fault_notice.h b/include/brasa_fault_notice.h
+new file mode 100644
+--- /dev/null
++++ b/include/brasa_fault_notice.h
+@@ -0,0 +1,73 @@
++// SPDX-License-Identifier: GPL-3.0-or-later
++#pragma once
++
++#include "brasa_ifs_notice.h"
++
++#include <string>
++#include <string_view>
++#include <utility>
++
++namespace helix::brasa_fault_notice {
++
++struct Wording {
++    const char* title;
++    std::string detail;
++    bool ifs_load = false;
++};
++
++inline Wording wording(brasa_ifs_notice::Language locale, std::string_view raw) {
++    using brasa_ifs_notice::text;
++    constexpr std::string_view load = "load channel ";
++    const auto pos = raw.find(load);
++    if (pos != std::string_view::npos) {
++        const auto slot = raw.substr(pos + load.size());
++        if (!slot.empty() && slot.front() >= '1' && slot.front() <= '4' &&
++            slot.substr(1).find(": filament did not reach the toolhead") == 0) {
++            std::string detail = text(locale, "Filament from A", "O filamento do A");
++            detail += slot.front();
++            detail += text(locale,
++                           " did not reach the toolhead. Check the filament tip and the tube, then load the slot again.",
++                           " não chegou ao cabeçote. Confira a ponta do filamento e o tubo, depois tente carregar o slot novamente.");
++            return {text(locale, "Filament did not reach the toolhead", "Filamento não chegou ao cabeçote"),
++                    std::move(detail), true};
++        }
++    }
++    if (raw.find("IFS:") != std::string_view::npos) {
++        if (const char* refusal = brasa_ifs_notice::resume_refusal(locale, raw)) {
++            return {text(locale, "Filament system", "Sistema de filamento"), refusal};
++        }
++        return {text(locale, "Filament system error", "Falha no sistema de filamento"),
++                text(locale, "Check the spool and the filament path in IFS.",
++                     "Confira a bobina e o caminho do filamento na tela IFS.")};
++    }
++    if (raw.find("Must home axis first") != std::string_view::npos) {
++        return {text(locale, "Homing required", "Referenciamento necessário"),
++                text(locale, "Home the axes before moving. Check that the head and bed can move freely.",
++                     "Referencie os eixos antes de mover. Confira se o cabeçote e a mesa estão livres.")};
++    }
++    if (raw.find("Move out of range") != std::string_view::npos) {
++        return {text(locale, "Move outside the print area", "Movimento fora da área de impressão"),
++                text(locale, "Check the position and the print file before trying again.",
++                     "Confira a posição e o arquivo de impressão antes de tentar de novo.")};
++    }
++    if (raw.find("Extrude below minimum temp") != std::string_view::npos) {
++        return {text(locale, "Nozzle too cold", "Bico frio"),
++                text(locale, "Heat the nozzle to the filament temperature and try again.",
++                     "Aqueça o bico até a temperatura do filamento e tente novamente.")};
++    }
++    if (raw.find("Timer too close") != std::string_view::npos) {
++        return {text(locale, "Controller missed a deadline", "A placa recebeu os comandos com atraso"),
++                text(locale, "Check the printer diagnostics, power supply and services before restarting.",
++                     "Confira o diagnóstico, a alimentação e os serviços da impressora antes de reiniciar.")};
++    }
++    if (raw.find("Nozzle hit detected") != std::string_view::npos) {
++        return {text(locale, "Nozzle collision detected", "Colisão do bico detectada"),
++                text(locale, "Check the print and the nozzle before resuming or canceling.",
++                     "Confira a peça e o bico antes de retomar ou cancelar a impressão.")};
++    }
++    return {text(locale, "Printer error", "Falha na impressora"),
++            text(locale, "Open Brasa's Alerts to check what happened.",
++                 "Abra os Avisos do Brasa para conferir o que aconteceu.")};
++}
++
++} // namespace helix::brasa_fault_notice
+diff --git a/src/application/gcode_error_router.cpp b/src/application/gcode_error_router.cpp
+--- a/src/application/gcode_error_router.cpp
++++ b/src/application/gcode_error_router.cpp
+@@ -9,6 +9,7 @@
+ 
+ #include "ams_state.h"
+ #include "app_globals.h"
++#include "brasa_fault_notice.h"
+ #include "core/update_queue.h"
+ #include "error_classify.h"
+ #include "error_event.h"
+@@ -684,6 +685,27 @@
+         return;
+     }
+ 
++    bool brasa_load_fault = false;
++    const auto brasa_locale = brasa_ifs_notice::language();
++    if (brasa_locale != brasa_ifs_notice::Language::Native && ev->code.empty() &&
++        ev->runout_lane < 0 && ev->recovery_actions.empty()) {
++        if (ev->raw_detail.empty()) {
++            ev->raw_detail = ev->detail;
++        }
++        // Nested Klipper commands can emit the same fatal line several times
++        // in one burst. Correlate on the original message before rendering
++        // so translated text cannot hide an error from a different slot.
++        if (how == PresentAs::MODAL &&
++            fault_surface_correlation::was_recently_surfaced(ev->raw_detail)) {
++            spdlog::info("[GcodeError] Skipping repeated Brasa fault: {}", ev->raw_detail);
++            return;
++        }
++        const auto wording = brasa_fault_notice::wording(brasa_locale, ev->raw_detail);
++        brasa_load_fault = wording.ifs_load;
++        ev->title = wording.title;
++        ev->detail = wording.detail;
++    }
++
+     // Not recorded as surfaced: every head's runout shares one detail text,
+     // and another head's runout must still reach the screen.
+     if (runout_dialog_explains(*ev, how)) {
+@@ -710,6 +732,12 @@
+     } else {
+         switch (how) {
+         case PresentAs::MODAL:
++            if (brasa_load_fault) {
++                // Use the same dialog as a later IFS status report, which
++                // can contribute recovery actions without stacking a modal.
++                present_recovery_modal(*ev);
++                break;
++            }
+             // CRITICAL without a recovery action -- see helix::ui::modal_title_for().
+             ui_notification_printer_fault(helix::ui::modal_title_for(*ev), ev->detail.c_str());
+             break;
+diff --git a/src/printer/ams_backend_ad5x_ifs.cpp b/src/printer/ams_backend_ad5x_ifs.cpp
+--- a/src/printer/ams_backend_ad5x_ifs.cpp
++++ b/src/printer/ams_backend_ad5x_ifs.cpp
+@@ -9,6 +9,7 @@
+ #include "ams_fault_event.h"
+ #include "ams_state.h"
+ #include "app_globals.h"
++#include "brasa_fault_notice.h"
+ #include "brasa_ifs_notice.h"
+ #include "config.h"
+ #include "core/http_executor.h"
+@@ -2704,6 +2705,16 @@
+             brasa_ifs_notice::text(locale, TR_NOOP("Filament runout"), "Fim de filamento"), detail,
+             build_recovery_actions());
+     }
++    const auto fault_locale = brasa_ifs_notice::language();
++    if (fault_locale != brasa_ifs_notice::Language::Native) {
++        const std::string& detail = system_info_.operation_detail;
++        const auto wording = brasa_fault_notice::wording(
++            fault_locale, detail.empty() ? "IFS:" : detail);
++        auto event = helix::make_ams_fault_event(
++            helix::ErrorSource::IFS, wording.title, wording.detail, build_recovery_actions());
++        event.raw_detail = detail;
++        return event;
++    }
+     // A failed load or unload leaves the firmware's own `!!` text as the
+     // detail; the wording table says what it means and what to do, in the same
+     // words the console copy of that line gets.
+diff --git a/src/application/ams_error_bridge.cpp b/src/application/ams_error_bridge.cpp
+--- a/src/application/ams_error_bridge.cpp
++++ b/src/application/ams_error_bridge.cpp
+@@ -183,6 +183,9 @@
+         if (ev) {
+             spdlog::debug("[AmsErrorBridge] presenting error: {}", ev->detail);
+             presenter_.present(*ev);
++            if (!ev->raw_detail.empty()) {
++                fault_surface_correlation::record_surfaced(ev->raw_detail);
++            }
+             presented_ = true;
+             presented_cause_ = ams.fault_cause();
+         }

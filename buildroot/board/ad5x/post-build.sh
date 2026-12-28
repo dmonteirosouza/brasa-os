@@ -50,6 +50,15 @@ nm_target "$TARGET"
 # BR2_PACKAGE_PYTHON3_PYC_ONLY the libraries are bytecode only; Klipper and
 # Moonraker (/usr/lib/klipper, /usr/lib/moonraker) keep their sources.
 PYLIB=$(ls -d "$TARGET"/usr/lib/python3.* 2>/dev/null | head -1)
+if [ -f "$TARGET/etc/init.d/S59brasa-image" ]; then
+	for dependency in zeroconf ifaddr; do
+		module=$PYLIB/site-packages/$dependency/__init__
+		if [ -z "$PYLIB" ] || { [ ! -f "$module.py" ] && [ ! -f "$module.pyc" ]; }; then
+			echo "Brasa discovery requires $dependency in the target Python installation." >&2
+			exit 1
+		fi
+	done
+fi
 if [ -n "$PYLIB" ]; then
 	find "$PYLIB/site-packages" -depth -type d \( -name tests -o -name test \) \
 		-exec rm -rf {} +

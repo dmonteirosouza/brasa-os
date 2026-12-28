@@ -1,4 +1,5 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 return function(T, ready, choice, enabled)
  local view
  local dragging=false
@@ -20,7 +21,7 @@ return function(T, ready, choice, enabled)
   if view and view:is_open() then return end
   local sound=read()
   sync(sound)
-  view=helix.ui.overlay('brasa__sounds',{
+  view=submenus.show('brasa__sounds',{
    title=T('sounds'),alerts=T('sound_alerts'),volume=T('sound_volume'),
    test=T('sound_test'),hint=T(sound and 'sound_hint' or 'sound_unavailable'),
    on_close=function()view=nil;dragging=false end,

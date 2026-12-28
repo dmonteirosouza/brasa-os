@@ -1,0 +1,79 @@
+Subject: [PATCH] Use the Brasa language in the numeric keypad
+
+Set the shared keypad action when it opens for a Brasa field.
+Leave the native translation in use for other callers.
+
+diff --git a/include/ui_component_keypad.h b/include/ui_component_keypad.h
+index e87b7014c4bc63516a0f3eae3bd1f2fb0a7fcf33..021d2ef733dfb090edbad3c1d8fbb99c31a67567 100644
+--- a/include/ui_component_keypad.h
++++ b/include/ui_component_keypad.h
+@@ -138,9 +138,10 @@ void ui_keypad_init(lv_obj_t* parent);
+  * Uses NavigationManager::push_overlay() for standard overlay behavior.
+  *
+  * @param config Keypad configuration with initial value and callback
++ * @param confirm_text Header action text, or null for the native label
+  * @return false when the keypad could not be built or the config is null
+  */
+-bool ui_keypad_show(const ui_keypad_config_t* config);
++bool ui_keypad_show(const ui_keypad_config_t* config, const char* confirm_text = nullptr);
+ 
+ /**
+  * @brief Hide keypad overlay (cancel without callback)
+diff --git a/src/ui/components/ui_component_keypad.cpp b/src/ui/components/ui_component_keypad.cpp
+index c827e1353889997e32d85b70c24f0a1cda615d9f..f40b0a0cbe43f0ec62e116459c8baeeff2083791 100644
+--- a/src/ui/components/ui_component_keypad.cpp
++++ b/src/ui/components/ui_component_keypad.cpp
+@@ -12,6 +12,7 @@
+ 
+ #include "ui_component_keypad.h"
+ 
++#include "ui_button.h"
+ #include "ui_callback_helpers.h"
+ #include "ui_effects.h"
+ #include "ui_error_reporting.h"
+@@ -241,7 +242,7 @@ static bool ensure_keypad_built() {
+ }
+ 
+ // Public API
+-bool ui_keypad_show(const ui_keypad_config_t* config) {
++bool ui_keypad_show(const ui_keypad_config_t* config, const char* confirm_text) {
+     if (!config) {
+         spdlog::error("[Keypad] Cannot show keypad: invalid config");
+         return false;
+@@ -296,6 +297,8 @@ bool ui_keypad_show(const ui_keypad_config_t* config) {
+         &keypad_has_default_subject,
+         config->mode == helix::ui::KeypadInput::Mode::Number && default_in_range ? 1 : 0);
+     lv_subject_set_string(&keypad_title_subject, config->title_label ? config->title_label : "");
++    ui_button_set_text(lv_obj_find_by_name(keypad_widget, "btn_set"),
++                       confirm_text ? confirm_text : lv_tr("Set "));
+ 
+     // Update display via subject (reactive binding updates XML automatically)
+     update_display();
+diff --git a/src/ui/plugin/lua_bind_ui.cpp b/src/ui/plugin/lua_bind_ui.cpp
+index 1ab33ea79b51ebf40e08a59475688b9abeef0e09..e36cbffa101cae13cbecb31a7f456c05fc4335ca 100644
+--- a/src/ui/plugin/lua_bind_ui.cpp
++++ b/src/ui/plugin/lua_bind_ui.cpp
+@@ -586,7 +586,8 @@ int ui_edit_number(lua_State* L) {
+     };
+     queue_editor(
+         context(L), refs,
+-        [refs, title, unit, value, min = *min, max = *max, places, default_value, push_value] {
++        [refs, title, unit, value, min = *min, max = *max, places, default_value, push_value,
++         plugin_id = LuaRuntime::from(L).plugin_id()] {
+             // The keypad is one widget for the whole app.
+             if (ui_keypad_is_visible())
+                 return false;
+@@ -607,7 +608,12 @@ int ui_edit_number(lua_State* L) {
+             config.validate = [refs, push_value](float v) { return refs->judge(push_value(v)); };
+             config.on_confirm = [refs, push_value](float v) { refs->run_accept(push_value(v)); };
+             config.on_cancel = [refs] { refs->run_cancel(); };
+-            return ui_keypad_show(&config);
++            const auto locale = plugin_id == "brasa" ? brasa_ifs_notice::language()
++                                                      : brasa_ifs_notice::Language::Native;
++            const char* confirm_text = locale == brasa_ifs_notice::Language::Native
++                                           ? nullptr
++                                           : brasa_ifs_notice::text(locale, "Set", "Definir");
++            return ui_keypad_show(&config, confirm_text);
+         });
+     return 0;
+ }

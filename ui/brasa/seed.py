@@ -70,8 +70,10 @@ def seed(data, base_settings, owner):
 
     panel = data / "helixscreen"
     stamp = panel / "config/brasa-image-version"
+    # Firmware builds can ship new panel or bridge files with the same plugin version.
+    payload_id = (BUNDLE / "payload.sha256").read_text(encoding="ascii").strip()
     if (installed == bundled and settings.is_file() and stamp.is_file()
-            and stamp.read_text().strip() == bundled["version"]):
+            and stamp.read_text().strip() == payload_id):
         return True
 
     replace_plugin(source, plugin, owner)
@@ -85,7 +87,7 @@ def seed(data, base_settings, owner):
 
     configure_settings(config, bundled, installed is None)
     write_settings(settings, config)
-    stamp.write_text(bundled["version"] + "\n")
+    stamp.write_text(payload_id + "\n")
     return True
 
 

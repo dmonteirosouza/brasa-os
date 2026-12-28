@@ -1,8 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 -- Manual movement and the AD5X's existing calibration state machine.
 local model=require('model')
 
-return function(T,ready,guard,read_status,command,confirm)
+return function(T,ready,guard,read_status,command,confirm,manual_controls_allowed,preference_choice)
  local motion_view
  local motion=helix.canvas('motion')
  local activity={busy=false}
@@ -10,7 +11,7 @@ return function(T,ready,guard,read_status,command,confirm)
  local axis_indices={X=1,Y=2,Z=3}
  local step,unlocked=1,false
  local motion_key
- local plan=require('calibration_plan')
+ manual_controls_allowed=manual_controls_allowed or model.manual_controls_allowed
 
  local function homed_all(s)
   local axes=(s.toolhead or {}).homed_axes or ''
@@ -18,11 +19,7 @@ return function(T,ready,guard,read_status,command,confirm)
  end
 
  local function clear_to_work(s)
-  local p,i=s.print_stats or {},s.ifs or {}
-  return ready() and p.state and p.state~='printing' and p.state~='paused' and p.state~='error'
-      and not (s.virtual_sdcard or {}).is_active and not (s.pause_resume or {}).is_paused
-      and not i.busy and (not i.operation or i.operation=='')
-      and not plan.active(s.ad5x_setup or {})
+  return ready() and manual_controls_allowed(s)
  end
 
  local function label(canvas,x,y,value,font,color)
@@ -37,8 +34,7 @@ return function(T,ready,guard,read_status,command,confirm)
  end
  local function button(canvas,x,y,w,h,name,selected,enabled,inset)
   tile(canvas,x,y,w,h,selected)
-  label(canvas,x+(w+(inset or 0)-helix.ui.text_width(name,'small'))/2,y+(h-20)/2,name,'small',
-        enabled and 'text' or 'text_muted')
+  model.button_caption(canvas,x,y,w,h,name,enabled and 'text' or 'text_muted',inset)
  end
 
  local function draw_motion()
@@ -59,10 +55,10 @@ return function(T,ready,guard,read_status,command,confirm)
   if key==motion_key then return end
   motion_key=key
   motion:clear()
-  tile(motion,0,0,676,46)
+  tile(motion,0,0,676,43)
   local status_color=hint=='motion_ready' and 'success' or 'secondary'
-  badge(motion,10,7,32,32,status_color)
-  label(motion,55,12,T(hint),'small',hint=='motion_ready' and 'success' or 'text')
+  badge(motion,10,5,32,32,status_color)
+  label(motion,55,11,T(hint),'small',hint=='motion_ready' and 'success' or 'text')
   for n,axis in ipairs({'X','Y','Z'}) do
    local x=(n-1)*229
    local accent=({'info','secondary','warning'})[n]
@@ -85,13 +81,15 @@ return function(T,ready,guard,read_status,command,confirm)
   for n,caption in ipairs({T('motion_tenth'),'1 mm','10 mm'}) do
    button(motion,250+(n-1)*138,239,124,42,caption,n==step,true)
   end
-  button(motion,0,302,220,52,T('motion_home_all'),true,allowed,28)
-  button(motion,456,302,220,52,T('motion_disable'),false,allowed,28)
+  button(motion,0,303,220,52,T('motion_home_all'),true,allowed,28)
+  button(motion,456,303,220,52,T('motion_disable'),false,allowed,28)
   motion:commit()
  end
 
- local update_calibration=require('calibration')(T,ready,guard,read_status,clear_to_work,activity,confirm,
-  {label=label,tile=tile,badge=badge,button=button})
+ local update_calibration,open_calibration=require('calibration')(T,ready,guard,read_status,clear_to_work,activity,confirm,
+  {label=label,tile=tile,badge=badge,button=button},preference_choice)
+ local update_purge=require('purge_box')(T,ready,guard,read_status,clear_to_work,activity,confirm,
+  {label=label,tile=tile,button=button},preference_choice)
 
  local function finish_work()
   activity.busy=false
@@ -107,7 +105,7 @@ return function(T,ready,guard,read_status,command,confirm)
  end
 
  local function permitted(view)
-  if not view or activity.busy or not guard(false) then return false end
+  if not view or activity.busy or not guard(false,true) then return false end
   if not clear_to_work(read_status()) then
    helix.ui.toast(T('motion_busy'),'warning')
    return false
@@ -118,7 +116,8 @@ return function(T,ready,guard,read_status,command,confirm)
  helix.ui.on('motion',function()
   if motion_view or activity.busy then return end
   motion_key,unlocked,step=nil,false,1
-  motion_view=helix.ui.overlay('brasa__motion',{title=T('motion_title'),on_close=function() motion_view=nil end})
+  motion_view=submenus.show('brasa__motion',{title=T('motion_title'),purge=T('purge_title'),
+   on_close=function() motion_view=nil end})
   draw_motion()
  end)
  helix.ui.on('motion_step',function(arg)
@@ -189,5 +188,6 @@ return function(T,ready,guard,read_status,command,confirm)
  return function()
   draw_motion()
   update_calibration()
- end
+  update_purge()
+ end,open_calibration
 end

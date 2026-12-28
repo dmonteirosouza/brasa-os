@@ -24,8 +24,8 @@ class ImageSeedTest(unittest.TestCase):
         self.plugin = self.data / "printer_data/config/helixscreen/plugins/brasa"
         target = root / "root"
         subprocess.run(["sh", BRASA / "stage-image.sh", target], check=True)
-        bundle = target / "usr/share/ad5x/brasa"
-        patcher = patch.object(seed, "BUNDLE", bundle)
+        self.bundle = target / "usr/share/ad5x/brasa"
+        patcher = patch.object(seed, "BUNDLE", self.bundle)
         patcher.start()
         self.addCleanup(patcher.stop)
 
@@ -33,7 +33,7 @@ class ImageSeedTest(unittest.TestCase):
         self.assertTrue(seed.seed(self.data, BASE, None))
         config = json.loads(self.settings.read_text())
         self.assertEqual(config["display"]["theme"], "brasa")
-        self.assertFalse(config["printers"]["default"]["filament"]["auto_open_editor"])
+        self.assertTrue(config["plugin_install_declined"])
         self.assertEqual(config["plugins"]["settings"]["brasa"]["setup_step"], "language")
         cache = self.data / "helixscreen/cache/plugins/default/brasa"
         self.assertEqual(seed.plugin_manifest(cache), seed.plugin_manifest(self.plugin))
@@ -43,7 +43,6 @@ class ImageSeedTest(unittest.TestCase):
     def test_existing_preferences_and_other_plugins_survive(self):
         config = json.loads(BASE.read_text())
         config["active_printer_id"] = "saved-printer"
-        config["printers"]["saved-printer"] = {"filament": {"auto_open_editor": True}}
         config["dark_mode"] = True
         config["plugins"] = {
             "settings": {"brasa": {
@@ -59,8 +58,7 @@ class ImageSeedTest(unittest.TestCase):
         self.assertTrue(seed.seed(self.data, BASE, None))
         updated = json.loads(self.settings.read_text())
         self.assertTrue(updated["dark_mode"])
-        self.assertFalse(updated["printers"]["saved-printer"]["filament"]["auto_open_editor"])
-        self.assertEqual(updated["printers"]["default"]["filament"], config["printers"]["default"]["filament"])
+        self.assertTrue(updated["plugin_install_declined"])
         self.assertEqual(updated["plugins"]["settings"], config["plugins"]["settings"])
         self.assertEqual(updated["plugins"]["enabled"]["another"], config["plugins"]["enabled"]["another"])
         self.assertTrue((extra / "kept").is_file())
@@ -75,6 +73,35 @@ class ImageSeedTest(unittest.TestCase):
         self.assertFalse(seed.seed(self.data, BASE, None))
         self.assertEqual(seed.plugin_manifest(self.plugin)["version"], "9.0.0")
         self.assertFalse(self.settings.exists())
+
+    def test_firmware_updates_payload_with_unchanged_plugin_version(self):
+        self.assertTrue(seed.seed(self.data, BASE, None))
+        config = json.loads(self.settings.read_text())
+        config["plugins"]["settings"]["brasa"]["language"] = "en"
+        config["completion_alert"] = 0
+        self.settings.write_text(json.dumps(config))
+        manifest = seed.plugin_manifest(self.plugin)
+        files = self.bundle / "helix-plugin/brasa/files.lua"
+        reader = self.bundle / "bridge/file_tools.py"
+        tag = self.bundle / "payload.sha256"
+        previous = {path: path.read_bytes() for path in (files, reader, tag)}
+        files.write_text("-- newer review\n")
+        reader.write_text("# newer mapping reader\n")
+        tag.write_text("f" * 64 + "\n")
+        self.assertTrue(seed.seed(self.data, BASE, None))
+        self.assertEqual(seed.plugin_manifest(self.plugin), manifest)
+        self.assertEqual((self.plugin / "files.lua").read_text(), "-- newer review\n")
+        bridge = self.data / "plugins-root/brasa-ui/file_tools.py"
+        self.assertEqual(bridge.read_text(), "# newer mapping reader\n")
+        saved = json.loads(self.settings.read_text())
+        self.assertEqual(saved["plugins"]["settings"]["brasa"]["language"], "en")
+        self.assertEqual(saved["completion_alert"], 0)
+
+        for path, contents in previous.items():
+            path.write_bytes(contents)
+        self.assertTrue(seed.seed(self.data, BASE, None))
+        self.assertEqual((self.plugin / "files.lua").read_bytes(), previous[files])
+        self.assertEqual(bridge.read_bytes(), previous[reader])
 
 
 if __name__ == "__main__":

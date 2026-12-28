@@ -9,6 +9,8 @@
     <prop name="primary_variant" type="string" default="primary"/>
     <prop name="cancel" type="string" default=""/>
     <prop name="hide_cancel" type="string" default="false"/>
+    <prop name="alternate" type="string" default=""/>
+    <prop name="hide_alternate" type="string" default="true"/>
   </api>
   <view extends="ui_dialog" width="560" height="content" align="center" flex_flow="column" style_pad_gap="0">
     <modal_header title="$title" icon_src="$icon" icon_variant="$tone"
@@ -21,6 +23,8 @@
                       secondary_text="$cancel" secondary_variant="ghost" hide_secondary="$hide_cancel"
                       primary_callback="plugin_event" primary_user_data="brasa__confirm_action:accept"
                       secondary_callback="plugin_event" secondary_user_data="brasa__confirm_action:cancel"
+                      tertiary_text="$alternate" hide_tertiary="$hide_alternate"
+                      tertiary_callback="plugin_event" tertiary_user_data="brasa__confirm_action:alternate"
                       primary_name="brasa__confirm_primary" secondary_name="brasa__confirm_secondary"
                       tertiary_name="brasa__confirm_tertiary" quaternary_name="brasa__confirm_quaternary"
                       tertiary_divider_name="brasa__confirm_divider_t" quaternary_divider_name="brasa__confirm_divider_q"/>

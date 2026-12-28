@@ -1,0 +1,70 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="display" type="string" default=""/>
+    <prop name="display_detail" type="string" default=""/>
+    <prop name="nozzle" type="string" default=""/>
+    <prop name="nozzle_detail" type="string" default=""/>
+    <prop name="cold_pull" type="string" default=""/>
+    <prop name="cold_pull_detail" type="string" default=""/>
+    <prop name="macros" type="string" default=""/>
+    <prop name="macros_detail" type="string" default=""/>
+    <prop name="console" type="string" default=""/>
+    <prop name="console_detail" type="string" default=""/>
+    <prop name="power" type="string" default=""/>
+    <prop name="power_detail" type="string" default=""/>
+    <prop name="ssh" type="string" default=""/>
+    <prop name="ssh_detail" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <brasa__service_tile left="0" top="0" width="332" height="102" glyph="settings_outline" tone="secondary"
+                               label="$display" detail="$display_detail"/>
+          <lv_obj x="0" y="0" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:display"/>
+          </lv_obj>
+          <brasa__service_tile left="344" top="0" width="332" height="102" glyph="nozzle_outline" tone="secondary"
+                               label="$nozzle" detail="$nozzle_detail"/>
+          <lv_obj x="344" y="0" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:nozzle"/>
+          </lv_obj>
+          <brasa__service_tile left="0" top="114" width="332" height="102" glyph="thermometer" tone="secondary"
+                               label="$cold_pull" detail="$cold_pull_detail"/>
+          <lv_obj x="0" y="114" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:cold_pull"/>
+          </lv_obj>
+          <brasa__service_tile left="344" top="114" width="332" height="102" glyph="wrench" tone="secondary"
+                               label="$macros" detail="$macros_detail"/>
+          <lv_obj x="344" y="114" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:macros"/>
+          </lv_obj>
+          <brasa__service_tile left="0" top="228" width="332" height="102" glyph="console" tone="secondary"
+                               label="$console" detail="$console_detail"/>
+          <lv_obj x="0" y="228" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:console"/>
+          </lv_obj>
+          <brasa__service_tile left="344" top="228" width="332" height="102" glyph="power" tone="secondary"
+                               label="$power" detail="$power_detail"/>
+          <lv_obj x="344" y="228" width="332" height="102" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:power"/>
+          </lv_obj>
+          <brasa__service_tile left="0" top="342" width="332" height="54" glyph="lock" tone="secondary"
+                               label="$ssh" detail="$ssh_detail"/>
+          <lv_obj x="0" y="342" width="332" height="54" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_route:ssh"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

@@ -1,0 +1,46 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="endstops" type="string" default=""/>
+    <prop name="endstops_code" type="string" default=""/>
+    <prop name="position" type="string" default=""/>
+    <prop name="position_code" type="string" default=""/>
+    <prop name="ifs" type="string" default=""/>
+    <prop name="ifs_code" type="string" default=""/>
+    <prop name="sensor" type="string" default=""/>
+    <prop name="sensor_code" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <brasa__service_tile left="0" top="0" width="332" height="100" glyph="sensor" tone="secondary"
+                               label="$endstops" detail="$endstops_code"/>
+          <lv_obj x="0" y="0" width="332" height="100" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_macro:endstops"/>
+          </lv_obj>
+          <brasa__service_tile left="344" top="0" width="332" height="100" glyph="crosshairs_gps" tone="secondary"
+                               label="$position" detail="$position_code"/>
+          <lv_obj x="344" y="0" width="332" height="100" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_macro:position"/>
+          </lv_obj>
+          <brasa__service_tile left="0" top="112" width="332" height="100" glyph="filament" tone="secondary"
+                               label="$ifs" detail="$ifs_code"/>
+          <lv_obj x="0" y="112" width="332" height="100" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_macro:ifs"/>
+          </lv_obj>
+          <brasa__service_tile left="344" top="112" width="332" height="100" glyph="pulse" tone="secondary"
+                               label="$sensor" detail="$sensor_code"/>
+          <lv_obj x="344" y="112" width="332" height="100" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_macro:sensor"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

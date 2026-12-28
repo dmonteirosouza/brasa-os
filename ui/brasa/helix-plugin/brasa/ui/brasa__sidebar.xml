@@ -1,0 +1,57 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="selection_top" type="int" default="352"/>
+    <prop name="hide_page_selection" type="string" default="true"/>
+    <prop name="hide_fixed_selection" type="string" default="false"/>
+  </api>
+  <view extends="lv_obj" x="0" y="0" width="72" height="480" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="0" scrollable="false" clickable="false" style_bg_color="#card_bg">
+    <lv_obj x="4" y="$selection_top" width="64" height="64" style_pad_all="0" style_bg_opa="38"
+            style_border_width="0" style_radius="12" scrollable="false" clickable="false"
+            style_bg_color="#primary" hidden="$hide_fixed_selection"/>
+    <lv_obj width="72" height="282" style_pad_all="0" style_bg_opa="0" style_border_width="0"
+            scrollable="false" clickable="false" hidden="$hide_page_selection">
+      <lv_obj x="4" y="72" width="64" height="64" style_pad_all="0" style_bg_opa="38" style_border_width="0"
+              style_radius="12" scrollable="false" clickable="false" style_bg_color="#primary">
+        <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="0" />
+      </lv_obj>
+      <lv_obj x="4" y="142" width="64" height="64" style_pad_all="0" style_bg_opa="38" style_border_width="0"
+              style_radius="12" scrollable="false" clickable="false" style_bg_color="#primary">
+        <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="1" />
+      </lv_obj>
+      <lv_obj x="4" y="212" width="64" height="64" style_pad_all="0" style_bg_opa="38" style_border_width="0"
+              style_radius="12" scrollable="false" clickable="false" style_bg_color="#primary">
+        <bind_flag_if_not_eq subject="brasa__page" flag="hidden" ref_value="2" />
+      </lv_obj>
+    </lv_obj>
+    <lv_obj x="14" y="10" width="44" height="44" style_pad_all="0" style_bg_opa="255" style_border_width="0" style_radius="12" scrollable="false" clickable="true" style_bg_color="#elevated_bg">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__about" />
+      <lv_image width="28" height="28" align="center" inner_align="contain" bind_src="brasa__logo" clickable="false" />
+    </lv_obj>
+    <lv_obj x="4" y="72" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="true">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sidebar:home" />
+      <icon src="home_outline" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+      <lv_label x="0" y="39" width="64" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_home" style_text_align="center" />
+    </lv_obj>
+    <lv_obj x="4" y="142" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="true">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sidebar:ifs" />
+      <icon src="filament_outline" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+      <lv_label x="0" y="39" width="64" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" text="IFS" style_text_align="center" />
+    </lv_obj>
+    <lv_obj x="4" y="212" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="0" scrollable="false" clickable="true">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sidebar:fans" />
+      <icon src="fan" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+      <lv_label x="0" y="39" width="64" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_fans" style_text_align="center" />
+    </lv_obj>
+    <lv_obj x="4" y="282" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false" clickable="true">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sidebar:files" />
+      <icon src="folder" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+      <lv_label x="0" y="39" width="64" height="19" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_file_title" style_text_align="center" long_mode="dots"/>
+    </lv_obj>
+    <lv_obj x="4" y="352" width="64" height="64" style_pad_all="0" style_bg_opa="0" style_border_width="0" style_radius="12" scrollable="false" clickable="true">
+      <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sidebar:more" />
+      <icon src="cog_outline" x="0" y="10" size="sm" variant="secondary" clickable="false" align="top_mid" />
+      <lv_label x="0" y="39" width="64" style_text_font="#font_xs" style_text_color="#text" clickable="false" scrollable="false" bind_text="brasa__t_more" style_text_align="center" />
+    </lv_obj>
+  </view>
+</component>

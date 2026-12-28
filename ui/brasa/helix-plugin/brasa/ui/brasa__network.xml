@@ -5,7 +5,8 @@
     <prop name="printer" type="string" default=""/>
     <prop name="note" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="12"
             style_bg_opa="0" style_border_width="0" scrollable="false">
       <ui_card width="100%" height="140" style_pad_all="18" style_radius="14" style_border_color="#border"
@@ -43,5 +44,6 @@
       </lv_obj>
       <text_small text="$note" width="100%" long_mode="wrap" style_text_color="#text_muted"/>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

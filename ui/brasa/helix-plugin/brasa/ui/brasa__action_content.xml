@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="label" type="string" default=""/>
+    <prop name="glyph" type="string" default=""/>
+    <prop name="glyph_size" type="string" default="xs"/>
+    <prop name="label_font" type="string" default="#font_small"/>
+    <prop name="glyph_color" type="string" default="#secondary"/>
+    <prop name="label_color" type="string" default="#text"/>
+    <prop name="label_width" type="int" default="150"/>
+  </api>
+  <view extends="lv_obj" width="100%" height="100%" flex_flow="row"
+        style_flex_main_place="center" style_flex_cross_place="center" style_flex_track_place="center"
+        style_pad_hor="10" style_pad_ver="6" style_pad_gap="7" style_bg_opa="0" style_border_width="0"
+        clickable="false" scrollable="false">
+    <icon src="$glyph" size="$glyph_size" color="$glyph_color" clickable="false"/>
+    <lv_label width="content" style_max_width="$label_width" text="$label" style_text_font="$label_font"
+              style_text_color="$label_color" long_mode="clip" scrollable="false" clickable="false"/>
+  </view>
+</component>

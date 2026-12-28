@@ -1,0 +1,78 @@
+Subject: [PATCH] Show Portuguese guidance in the Brasa native fault dialog
+
+Keep the controller's original reason and structured code available for
+support, and keep both native restart actions. Reuse the existing fault
+classification for the Portuguese title and guidance.
+
+diff --git a/src/ui/ui_emergency_stop.cpp b/src/ui/ui_emergency_stop.cpp
+--- a/src/ui/ui_emergency_stop.cpp
++++ b/src/ui/ui_emergency_stop.cpp
+@@ -59,6 +59,41 @@
+                 "Try restarting Klipper or performing a firmware restart."};
+     default:
+         return {"Printer Error", "An unexpected printer error occurred."};
++    }
++}
++
++RecoveryContent brasa_recovery_content(RecoveryReason reason) {
++    if (reason == RecoveryReason::SHUTDOWN) {
++        return {"Klipper parou", "Confira a causa da parada antes de reiniciar pelo painel."};
++    }
++    return {"Falha no Klipper", "Confira a causa da falha antes de reiniciar pelo painel."};
++}
++
++RecoveryContent brasa_fault_content(const helix::error_wording::Classification& fault,
++                                    RecoveryReason reason) {
++    using C = helix::error_wording::Category;
++    if (fault.id == "MCU-1") {
++        return {"A impressora perdeu o tempo de comunicação",
++                "O controlador não recebeu os comandos a tempo. Confira a alimentação e se havia "
++                "alguma gravação, câmera ou outro serviço exigindo muito do sistema."};
++    }
++    switch (fault.category) {
++    case C::Heater:
++        return {"Falha de temperatura", "Confira as leituras e deixe a impressora esfriar antes de "
++                                          "verificar o aquecedor ou o sensor indicado abaixo."};
++    case C::McuLost:
++    case C::McuConnect:
++        return {"Falha de comunicação com a placa", "Confira a alimentação e a conexão da placa "
++                                                     "identificada na mensagem da impressora."};
++    case C::EmergencyStop:
++        return {"Parada de emergência", "Confira por que a parada foi acionada e libere a área "
++                                         "antes de reiniciar a impressora."};
++    case C::Homing:
++    case C::Probe:
++        return {"Falha ao referenciar ou medir", "Confira se o caminho do bico e da mesa está livre "
++                                                  "e consulte a mensagem da impressora."};
++    default:
++        return brasa_recovery_content(reason);
+     }
+ }
+ 
+@@ -920,9 +955,11 @@
+     const auto locale = language();
+     const bool brasa_disconnect =
+         locale != Language::Native && recovery_reason_ == RecoveryReason::DISCONNECTED;
++    const bool brasa_fault_pt = locale == Language::Portuguese && !brasa_disconnect;
++    const auto fault_content = brasa_recovery_content(recovery_reason_);
+     const char* title = brasa_disconnect
+                             ? text(locale, "Klipper disconnected", "Klipper desconectado")
+-                            : lv_tr(content.title);
++                            : brasa_fault_pt ? fault_content.title : lv_tr(content.title);
+     lv_subject_set_string(&recovery_title_subject_, title);
+     spdlog::debug("[KlipperRecovery] Updated dialog content: reason={}",
+                   recovery_reason_str(recovery_reason_));
+@@ -975,7 +1012,12 @@
+                       ? text(locale,
+                              "Wait for the connection to return. If it stays offline, restart Klipper.",
+                              "Aguarde a reconexão. Se continuar desconectado, reinicie o Klipper.")
+-                      : lv_tr(content.message);
++                      : brasa_fault_pt ? fault_content.message : lv_tr(content.message);
++    } else if (brasa_fault_pt) {
++        const auto guidance = known ? brasa_fault_content(*known, recovery_reason_) : fault_content;
++        lv_subject_set_string(&recovery_title_subject_, guidance.title);
++        spdlog::info("[KlipperRecovery] Controller reason: {}", message);
++        message = guidance.message;
+     } else if (coded && !coded->title.empty()) {
+         // Only a code the firmware's table words: an unworded one's detail is
+         // the firmware's own sentence, already in the reason below.

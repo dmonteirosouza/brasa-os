@@ -41,7 +41,7 @@ swu_not_running	SWUpdate not running
 boot_flag_unreadable	boot flag unreadable
 next_main	next start: main OS
 next_recovery	next start: recovery
-home_slot	Main OS (slot B): %s   ·   %s
+home_slot	Main OS (slot B): %s
 slot_installed	installed
 slot_not_found	not found
 slot_empty	empty

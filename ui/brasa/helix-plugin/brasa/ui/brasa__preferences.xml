@@ -11,12 +11,13 @@
     <prop name="printer_name" type="string" default=""/>
     <prop name="current_language" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" flex_flow="column" style_pad_all="16" style_pad_gap="8"
             style_bg_opa="0" style_border_width="0" scrollable="false">
       <ui_card width="100%" height="190" style_pad_all="12" style_radius="14" style_border_color="#border"
                flex_flow="column" style_pad_gap="6" scrollable="false">
-        <lv_obj width="100%" height="27" flex_flow="row" style_flex_cross_place="center"
+        <lv_obj width="100%" height="27" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center"
                 style_pad_all="0" style_pad_gap="8" style_bg_opa="0" style_border_width="0" scrollable="false">
           <icon src="palette" size="sm" variant="secondary" clickable="false"/>
           <text_body text="$appearance"/>
@@ -48,7 +49,7 @@
         <text_small bind_text="brasa__theme_status" width="100%" long_mode="wrap" style_text_color="#secondary"/>
       </ui_card>
       <ui_card width="100%" height="54" style_pad_all="12" style_radius="14" style_border_color="#border"
-               flex_flow="row" style_flex_cross_place="center" style_pad_gap="10" clickable="true" scrollable="false">
+               flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_gap="10" clickable="true" scrollable="false">
         <icon src="translate" size="sm" variant="secondary" clickable="false"/>
         <text_body text="$language" flex_grow="1" clickable="false"/>
         <text_small text="$current_language" clickable="false"/>
@@ -56,14 +57,14 @@
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__language"/>
       </ui_card>
       <ui_card width="100%" height="54" style_pad_all="12" style_radius="14" style_border_color="#border"
-               flex_flow="row" style_flex_cross_place="center" style_pad_gap="10" clickable="true" scrollable="false">
+               flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_gap="10" clickable="true" scrollable="false">
         <icon src="volume_high" size="sm" variant="secondary" clickable="false"/>
         <text_body text="$sounds" flex_grow="1" clickable="false"/>
         <icon src="chevron_right" size="sm" variant="secondary" clickable="false"/>
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__sounds"/>
       </ui_card>
       <ui_card width="100%" height="54" style_pad_all="12" style_radius="14" style_border_color="#border"
-               flex_flow="row" style_flex_cross_place="center" style_pad_gap="10" clickable="true" scrollable="false">
+               flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_gap="10" clickable="true" scrollable="false">
         <icon src="pencil" size="sm" variant="secondary" clickable="false"/>
         <text_body text="$printer_name" flex_grow="1" clickable="false"/>
         <lv_label width="250" bind_text="brasa__printer_name" long_mode="dots" style_text_font="#font_small"
@@ -72,5 +73,6 @@
         <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__rename_printer"/>
       </ui_card>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

@@ -1,8 +1,13 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local messages=require('messages')
+local submenus=require('submenus')
 -- On-printer G-code gallery and explicit IFS assignment per project color.
 local model = require('model')
+local previews = require('previews')
 local icons = 'A:/data/ad5x/helixscreen/cache/plugins/default/brasa/icons/'
 local placeholder = icons..'file-placeholder.png'
+local prefetch_limit = 64
+local history_page_size = 40
 local analysis_errors = {
  changed='file_changed',format='file_format',slots='file_too_many_colors',
  native='file_unsupported',intent='file_material_unknown',
@@ -27,9 +32,13 @@ local function printable(path)
 end
 
 return function(S,T,guard,read_status,command,color_name,show_print,confirm)
- local files, directory, page, page_size = {}, '', 1, 3
+ local files, directory, page, page_size = {}, '', 1, 8
  local loading, preview_loading, failed, deleting
+ local order_pending=false
  local info_cache = {}
+ local generated, page_generation = {}, 0
+ local thumbnail_timer
+ local preview_file,close_origin
  local filename, plan, mapping, selected_tool, nonce, library, preview, detail, preflight
  local attempts, wait_timer, sending = 0, nil, false
  local tools_canvas=helix.canvas("mapping_tools")
@@ -79,11 +88,11 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
    local assigned=slot and slot_label(slot,m.color) or T('file_choose_slot')
    if not slot then complete=false end
    lines[#lines+1]=name..'  /  '..assigned
-   local x=(n-1)*171
-   tools_canvas:rect(x,0,162,64,{fill=n==selected_tool and 'elevated_bg' or 'card_bg',
+   local x=(n-1)*172
+   tools_canvas:rect(x,0,160,64,{fill=n==selected_tool and 'elevated_bg' or 'card_bg',
     border=n==selected_tool and 'primary' or 'border',border_width=1,radius=10})
    local caption=name
-   if helix.ui.text_width(caption,'small')>142 then caption=tool.material..' · T'..tool.tool end
+   if helix.ui.text_width(caption,'small')>140 then caption=tool.material..' · T'..tool.tool end
    tools_canvas:text(x+10,8,caption,{font='small'})
    tools_canvas:text(x+10,35,slot and ('Slot '..slot..'  ·  '..T('file_slot_selected')) or T('file_choose_slot'),
                      {font='xs',color=slot and 'secondary' or 'text_muted'})
@@ -124,7 +133,7 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   filename=path;nonce=math.max(tonumber(old.nonce) or 0,nonce or 0)+1
   plan=nil;mapping={};attempts=0
   S.job_summary:set(T('file_reading'));S.job_stage:set(0)
-  detail=helix.ui.overlay('brasa__file_mapping',{
+  detail=submenus.show('brasa__file_mapping',{
    title=T('file_mapping'),
    print=T('file_review'),unavailable=T('file_slot_unavailable'),
    suggested=T('file_slot_suggested'),selected=T('file_slot_selected'),
@@ -132,7 +141,7 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   })
   local ok,err=rpc('server.database.post_item',{namespace='brasa-ui',key='file_request',value={filename=path,nonce=nonce}})
   if ok then wait_timer=helix.timer.every(800,check_plan)
-  else S.job_summary:set(T('unavailable',tostring(err))) end
+  else S.job_summary:set(messages.describe(T,err)) end
  end
  local function metadata(file)
   if not printable(file.path) then return {} end
@@ -142,78 +151,174 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   if info then info_cache[file.path]=info end
   return info or {}
  end
+ local function file_facts(info)
+  local seconds, layers = tonumber(info.estimated_time), tonumber(info.layer_count)
+  local time='—'
+  if seconds and seconds>=0 and seconds<math.huge then
+   time=T('file_minutes',math.max(1,math.floor(seconds/60+.5)))
+  end
+  local mass = model.weight_text(model.mass(info),helix.settings.get('language') or 'pt')
+  return time,layers and tostring(layers) or '—',mass
+ end
  local function caption(path)
   return path:gsub('[%c_]',' '):gsub('%.[gG][cC][oO][dD][eE]$','')
  end
  local function page_number()
   return math.max(1,math.ceil(#files/page_size))
  end
+ local function folder_label(folder)
+  local name=folder=='' and T('file_on_printer') or folder:gsub('/', ' / ')
+  return model.title_lines(name,324,1,'body')
+ end
+ local function cancel_thumbnails()
+  page_generation=page_generation+1
+  if thumbnail_timer then thumbnail_timer:cancel();thumbnail_timer=nil end
+ end
  local function show_page()
-  local visible=math.min(page_size,#files-(page-1)*page_size)
+  local first=(page-1)*page_size
+  local visible=math.min(page_size,#files-first)
   S.file_count:set(failed and -1 or visible)
-  local name=directory=='' and T('file_on_printer') or directory:gsub('/', ' / ')
-  S.file_page:set(model.title_lines(name,324,1,'body')..'\n'..T('file_page',page,page_number(),#files))
-  local showing=page
+  local header=folder_label(directory)
+  local page_label=visible>0 and header..'\n'..T('file_page',page,page_number(),#files) or header
+  local loading_label=header..'\n'..T('file_page_loading',page,page_number())
+  S.file_page:set(page_label)
+  cancel_thumbnails()
+  local generation=page_generation
+  local missing,prefetch={},{}
   for n=1,page_size do
-   local file=files[(page-1)*page_size+n]
+   local file=files[first+n]
    local name=file and basename(file.path) or ''
    if file and not file.folder then name=caption(name) end
-   S['file_name'..n]:set(model.title_lines(name,188,2,'body'))
-   S['file_thumb'..n]:set(file and file.folder and icons..'folder.png' or placeholder)
-   if file and not file.folder and printable(file.path) then
-    helix.timer.after(n*45,function()
-     if not library or showing~=page or files[(page-1)*page_size+n]~=file then return end
-     local path=model.thumbnail(file.path,metadata(file))
-     S['file_thumb'..n]:set(path or placeholder)
-    end)
+   S['file_name'..n]:set(model.title_lines(name,141,2,'xs'))
+   local picture=file and (file.folder and icons..'folder.png' or generated[file.path])
+   S['file_thumb'..n]:set(picture or placeholder)
+   if file and not file.folder and not picture then missing[#missing+1]=file.path end
+  end
+  for offset=0,#files-visible-1 do
+   local index=(first+visible+offset)%#files+1
+   local file=files[index]
+   if not file.folder and not generated[file.path] then
+    prefetch[#prefetch+1]=file.path
+    if #prefetch==prefetch_limit then break end
    end
   end
+  if #missing==0 and #prefetch==0 then return end
+  helix.timer.after(45,function()
+   if not library or generation~=page_generation then return end
+   local request=previews.request('thumbnails',{files=missing,prefetch=prefetch},function(result)
+    if not library or generation~=page_generation then return end
+    if not result.pending then thumbnail_timer=nil end
+    S.file_page:set(result.pending and loading_label or page_label)
+    local images=result.images or {}
+    for n=1,page_size do
+     local file=files[first+n]
+     local path=file and previews.path(images[file.path],'thumb')
+     if path then
+      generated[file.path]=path
+      S['file_thumb'..n]:set(path)
+      if preview_file==file then S.file_preview_thumb:set(path) end
+     end
+    end
+   end)
+   if library and generation==page_generation then thumbnail_timer=request
+   elseif request then request:cancel() end
+  end)
  end
+ local function read_last_prints(entries,view)
+  local by_path={}
+  for _,file in ipairs(entries) do
+   if not file.folder and printable(file.path) then by_path[file.path]=file end
+  end
+  if not next(by_path) then return end
+  local offset=0
+  while library==view do
+   local history=rpc('server.history.list',{order='desc',start=offset,limit=history_page_size})
+   local jobs=type(history)=='table' and history.jobs
+   if library~=view or type(jobs)~='table' then return end
+   for _,job in ipairs(jobs) do
+    local file=type(job)=='table' and by_path[job.filename]
+    if file and job.status=='completed' then
+     local finished=tonumber(job.end_time) or tonumber(job.start_time)
+     if finished and finished>(file.last_print or 0) and finished<math.huge then
+      file.last_print=finished
+     end
+    end
+   end
+   if #jobs<history_page_size then return end
+   offset=offset+#jobs
+  end
+ end
+ local refresh_order
  local function load(folder,target_page)
   if not library or loading==library then return end
   local view=library
   loading=view
+  order_pending=false
+  cancel_thumbnails()
+  S.file_count:set(-2)
+  S.file_page:set(folder_label(folder))
   local list=rpc('server.files.get_directory',{path=folder=='' and 'gcodes' or 'gcodes/'..folder})
-  if loading==view then loading=nil end
-  if library~=view then return end
-  directory=folder
-  failed=not (type(list)=='table' and type(list.files)=='table' and type(list.dirs)=='table')
-  if not failed then
-   files={};info_cache={}
+  local entries={}
+  local unavailable=not (type(list)=='table' and type(list.files)=='table' and type(list.dirs)=='table')
+  if library==view and not unavailable then
    local prefix=folder=='' and '' or folder..'/'
    for _,group in ipairs({{list.dirs,'dirname',true},{list.files,'filename',false}}) do
     for _,entry in ipairs(group[1]) do
      local name=entry[group[2]]
      if valid_path(name) and not name:find('/',1,true) and valid_path(prefix..name) then
-      files[#files+1]={path=prefix..name,folder=group[3],modified=entry.modified or 0,
+      entries[#entries+1]={path=prefix..name,folder=group[3],modified=entry.modified or 0,
         size=entry.size,writable=entry.permissions=='rw'}
      end
     end
    end
-   table.sort(files,function(a,b)
+   read_last_prints(entries,view)
+   table.sort(entries,function(a,b)
     if a.folder~=b.folder then return a.folder end
-    if a.folder or a.modified==b.modified then return a.path<b.path end
+    if a.folder then return a.path<b.path end
+    if a.last_print~=b.last_print then return (a.last_print or 0)>(b.last_print or 0) end
+    if a.modified==b.modified then return a.path<b.path end
     return a.modified>b.modified
    end)
-   page=math.min(target_page or 1,page_number())
-  else
-   files={};page=1
   end
+  if loading==view then loading=nil end
+  if library~=view then return end
+  directory,failed,files=folder,unavailable,entries
+  info_cache,generated={},{}
+  page=math.min(target_page or 1,page_number())
   show_page()
+  if order_pending then helix.timer.after(1,refresh_order) end
+ end
+ refresh_order=function()
+  if order_pending and not preview and not preview_loading and not sending then load(directory,page) end
+ end
+ local function print_completed()
+  local view=library
+  if not view then return end
+  -- Give Moonraker time to record the completed job before reading history.
+  helix.timer.after(650,function()
+   if library~=view then return end
+   order_pending=true
+   refresh_order()
+  end)
  end
  local function browse()
   if library then return end
   directory='';files={};page=1
-  S.file_count:set(0)
+  S.file_count:set(-2)
   S.file_page:set(T('file_on_printer'))
-  library=helix.ui.overlay('brasa__files',{
+  library=submenus.show('brasa__files',{
    title=T('file_title'),history=T('history_short'),previous=T('file_previous'),next=T('file_next'),empty=T('file_none'),
-   up=T('file_parent'),reload=T('file_refresh'),problem=T('file_directory_error'),
-   on_close=function() library=nil end
+   up=T('file_parent'),reload=T('file_refresh'),problem=T('file_unavailable_title'),
+   problem_detail=T('file_directory_error'),empty_detail=T('file_empty_detail'),
+   loading=T('file_reading_list'),loading_detail=T('state_wait_detail'),
+   on_close=function()
+    library=nil
+    order_pending=false
+    cancel_thumbnails()
+   end
   })
   load('')
  end
- local preview_file,close_origin
  helix.ui.on('files',browse)
  helix.ui.on('file_refresh',function() load(directory,page) end)
  helix.ui.on('file_parent',function()
@@ -231,20 +336,27 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   local info=metadata(file)
   preview_loading=false
   if library~=view then return end
-  local time, layers = '—', '—'
-  if tonumber(info.estimated_time) then time=T('file_minutes', math.max(1,math.floor(info.estimated_time/60+.5))) end
-  if tonumber(info.layer_count) then layers=tostring(info.layer_count) end
+  local time, layers, mass = file_facts(info)
   preview_file=file;close_origin=on_start
-  S.file_preview_thumb:set(model.thumbnail(file.path,info) or placeholder)
-  preview=helix.ui.overlay('brasa__file_detail',{
+  local picture=generated[file.path]
+  S.file_preview_thumb:set(picture or placeholder)
+  preview=submenus.show('brasa__file_detail',{
    title=T('file_preview'),name_text=model.title_lines(caption(basename(file.path)),306,3,'heading'),
    duration_label=T('file_estimate'),duration=time,layers_label=T('file_layers'),layers=layers,
-   material_label=T('file_material_estimate'),mass=model.weight_text(model.mass(info),helix.settings.get('language') or 'pt'),
+   material_label=T('file_material_estimate'),mass=mass,
    print=T(printable(file.path) and 'file_print' or 'file_compatibility'),
    action_icon=printable(file.path) and 'print' or 'info',
    manage=T('file_remove'),hide_manage=file.writable and 'false' or 'true',
-   on_close=function() preview=nil;preview_file=nil;close_origin=nil end
+   on_close=function() preview=nil;preview_file=nil;close_origin=nil;refresh_order() end
   })
+  if preview and not picture then
+   previews.thumbnail('file_thumbnail',file.path,function(path)
+    if path and preview_file==file then
+     generated[file.path]=path
+     S.file_preview_thumb:set(path)
+    end
+   end)
+  end
  end
  helix.ui.on('file_choose',function(arg)
   local n=tonumber(arg)
@@ -305,17 +417,49 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   end
  end)
  helix.ui.on('file_start',function()
-  if not plan or S.job_stage:get()~=2 or not guard(true) then return end
-  if (read_status().ifs or {}).map_mode~='fixed' then
+  if preflight or not plan or S.job_stage:get()~=2 or not guard(true) then return end
+  local status=read_status()
+  if (status.ifs or {}).map_mode~='fixed' then
    helix.ui.toast(T('file_map_mode'),'warning');return
   end
-  local info=metadata({path=filename})
-  S.file_preview_thumb:set(model.thumbnail(filename,info) or placeholder)
-  preflight=helix.ui.overlay('brasa__file_start',{
-   title=T('file_start'),name_text=model.title_lines(caption(filename),410,2,'heading'),
-   checks=T('file_bed_clear'),back=T('file_back'),print=T('file_start'),
+  local name=filename
+  local picture=generated[name]
+  S.file_preview_thumb:set(picture or placeholder)
+  local time,layers,mass=file_facts(info_cache[name] or {})
+  local materials=(status.ifs_materials or {}).slots or {}
+  local review={
+   title=T('file_review_title'),name_text=model.title_lines(caption(basename(name)),456,2,'heading'),
+   duration_label=T('file_estimate'),duration=time,layers_label=T('file_layers'),layers=layers,
+   material_label=T('file_material_estimate'),mass=mass,filaments=T('file_review_filaments'),
+   project_label=T('file_review_project'),
+   checks=T('file_bed_clear'),back=T('file_review_edit'),print=T('file_start'),
+   first_width=#plan.tools==1 and '676' or '332',first_height=#plan.tools<=2 and '72' or '48',
    on_close=function() preflight=nil end,
-  })
+  }
+  for n=1,4 do
+   local tool=plan.tools[n]
+   review['hide'..n]=tool and 'false' or 'true'
+   if tool then
+    local slot=mapping[tool.tool]
+    local material=materials[tostring(slot)] or {}
+    local source_color,destination_color=hex_color(tool.color),hex_color(material.color)
+    review['source'..n]=label(tool)
+    review['source_color'..n]=source_color and '0x'..source_color or '#border'
+    review['slot'..n]=slot_label(slot)
+    review['destination'..n]=destination_color and color_name(destination_color) or T('undefined')
+    review['destination_color'..n]=destination_color and '0x'..destination_color or '#border'
+   end
+  end
+  preflight=submenus.show('brasa__file_start',review)
+  if preflight and not picture then
+   local confirmation=preflight
+   previews.thumbnail('file_thumbnail',name,function(path)
+    if path and preflight==confirmation and filename==name then
+     generated[name]=path
+     S.file_preview_thumb:set(path)
+    end
+   end)
+  end
  end)
  helix.ui.on('file_edit_mapping',function() if preflight then preflight:close() end end)
  local function send()
@@ -355,7 +499,7 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
     local ok,err=rpc('printer.print.start',{filename=filename})
     if not ok then
      rollback()
-     helix.ui.toast(T('unavailable',tostring(err)),'error')
+     helix.ui.toast(messages.describe(T,err),'error')
      return
     end
     S.page:set(0)
@@ -372,9 +516,9 @@ return function(S,T,guard,read_status,command,color_name,show_print,confirm)
   sending=true
   local ok,err=pcall(send)
   sending=false
-  if not ok then helix.ui.toast(T('unavailable',tostring(err)),'error') end
+  if not ok then helix.ui.toast(messages.describe(T,err),'error') end
  end)
- return {preview=function(path,on_start)
+ return {browse=browse,print_completed=print_completed,preview=function(path,on_start)
   if valid_path(path) then open_preview({path=path},on_start) end
  end}
 end

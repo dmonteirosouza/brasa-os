@@ -2,16 +2,24 @@
 # Print the sw-description for an AD5X main-OS update (shared by
 # tools/make_swu.sh on the laptop and ad5x-zip-to-swu on the recovery OS).
 #
-# usage: mk-sw-description.sh VERSION ROOTFS SCRIPT [KERNEL]
+# usage: mk-sw-description.sh VERSION ROOTFS SCRIPT [KERNEL [BRASA_PROFILE MANIFEST_SHA256]]
 #   ROOTFS  rootfs.squashfs, SCRIPT ad5x-slot-b.sh, KERNEL kernel.uimage
 # Every artifact gets its sha256; the script's data carries the sizes and
 # sha256s it verifies after writing (docs/recovery-os.md).
 set -e
-VERSION=$1 ROOTFS=$2 SCRIPT=$3 KERNEL=$4
+VERSION=$1 ROOTFS=$2 SCRIPT=$3 KERNEL=${4:-}
+PROFILE=${5:-} MANIFEST_SHA=${6:-}
 sha() { sha256sum "$1" | cut -d' ' -f1; }
 size() { wc -c < "$1" | tr -d ' '; }
 RSIZE=$(size "$ROOTFS") RSHA=$(sha "$ROOTFS") SSHA=$(sha "$SCRIPT")
 DATA="rootfs_size=$RSIZE rootfs_sha256=$RSHA"
+if [ -n "$PROFILE" ] || [ -n "$MANIFEST_SHA" ]; then
+	case "$PROFILE" in [a-z0-9]* ) ;; *) exit 1 ;; esac
+	case "$PROFILE" in *[!a-z0-9.-]* ) exit 1 ;; esac
+	case "$MANIFEST_SHA" in *[!0-9a-f]* ) exit 1 ;; esac
+	[ "${#MANIFEST_SHA}" -eq 64 ] || exit 1
+	DATA="$DATA brasa_profile=$PROFILE brasa_profile_sha256=$MANIFEST_SHA"
+fi
 KIMG=
 if [ -n "$KERNEL" ]; then
 	KSIZE=$(size "$KERNEL") KSHA=$(sha "$KERNEL")

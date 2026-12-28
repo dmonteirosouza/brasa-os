@@ -4,6 +4,7 @@
 #   ad5x-slot-b.sh preinst|postinst|postfailure [key=value...]
 # The key=values come from the signed sw-description ("data"):
 #   rootfs_size= rootfs_sha256= [kernel_size= kernel_sha256=]
+#   [brasa_profile= brasa_profile_sha256=]
 #
 # preinst      we run from slot A (rootfs, p2); rootfs2/kernel2/ota match
 #              the SPL's partition table; rootfs2 isn't mounted; an update
@@ -13,24 +14,100 @@
 #              while slot B is rewritten.
 # postinst     read back rootfs2 (and kernel2) and compare with the
 #              sha256s; mount rootfs2 read-only and require
-#              /etc/ad5x-release and /linuxrc; then boot flag -> slot B;
+#              /etc/ad5x-release and /linuxrc; reactivate an explicitly
+#              selected Brasa compatibility profile; then boot flag -> slot B;
 #              started by Kiln's U-Boot, also U-Boot's state and kernel
 #              failure records cleared (rc_uboot_fresh).
 # postfailure  boot flag stays on slot A.
 # Any failure: exit 1, SWUpdate reports the update as failed.
 . ${AD5X_RECOVERY_LIB:-/usr/lib/ad5x-recovery}/recovery.sh || exit 1
 phase=$1; shift
+brasa_profile= brasa_profile_sha256=
 for kv in "$@"; do
 	case "$kv" in
-	rootfs_size=*|rootfs_sha256=*|kernel_size=*|kernel_sha256=*) eval "${kv%%=*}=\${kv#*=}" ;;
+	rootfs_size=*|rootfs_sha256=*|kernel_size=*|kernel_sha256=*|brasa_profile=*|brasa_profile_sha256=*)
+		eval "${kv%%=*}=\${kv#*=}" ;;
 	esac
 done
 say() { echo "ad5x-slot-b $phase: $*"; }
 fail() { echo "ad5x-slot-b $phase: FAILED: $*" >&2; ad5x-bootlog "swu $phase failed: $*" 2>/dev/null; exit 1; }
 
+brasa_data=$AD5X_DATA/ad5x
+brasa_plugins=$brasa_data/plugins-root
+brasa_plugin=$brasa_plugins/brasa-ui
+brasa_runtime=$brasa_plugin/runtime
+brasa_enabled=$brasa_runtime/enabled
+
+protected() {
+	[ ! -L "$1" ] && [ "$(find "$1" -maxdepth 0 -user 0 ! -perm -020 ! -perm -002 -print)" = "$1" ]
+}
+
+check_brasa_runtime() {
+	for dir in "$brasa_data" "$brasa_plugins" "$brasa_plugin" "$brasa_runtime"; do
+		[ -d "$dir" ] && protected "$dir" || fail "unsafe Brasa runtime directory: $dir"
+	done
+	if [ -e "$brasa_enabled" ] || [ -L "$brasa_enabled" ]; then
+		[ -f "$brasa_enabled" ] && protected "$brasa_enabled" || fail "unsafe Brasa runtime activation file"
+	fi
+}
+
+check_brasa_profile() {
+	[ -n "$brasa_profile$brasa_profile_sha256" ] || return 0
+	case "$brasa_profile" in [a-z0-9]*) ;; *) fail "invalid Brasa compatibility profile name" ;; esac
+	case "$brasa_profile" in *[!a-z0-9.-]*) fail "invalid Brasa compatibility profile name" ;; esac
+	case "$brasa_profile_sha256" in *[!0-9a-f]*) fail "invalid Brasa profile manifest SHA256" ;; esac
+	[ "${#brasa_profile_sha256}" -eq 64 ] || fail "invalid Brasa profile manifest SHA256"
+	check_brasa_runtime
+	[ ! -e "$brasa_plugins/.off" ] && [ ! -L "$brasa_plugins/.off" ] || fail "Brasa plugins are disabled"
+	brasa_source=$brasa_runtime/$brasa_profile
+	manifest=$brasa_source/manifest.json
+	[ -d "$brasa_source" ] && protected "$brasa_source" &&
+		[ -f "$manifest" ] && protected "$manifest" || fail "saved Brasa compatibility profile is missing or unsafe"
+	got_manifest=$(sha256sum < "$manifest") || fail "can't read saved Brasa profile manifest"
+	[ "${got_manifest%% *}" = "$brasa_profile_sha256" ] || fail "saved Brasa profile manifest differs from the rollback package"
+}
+
+prepare_brasa_boot() {
+	if [ -z "$brasa_profile" ]; then
+		# Leave manually enabled profiles alone. The generated rollback
+		# marker only applies to the image that requested it.
+		if [ -f "$brasa_enabled" ] && [ ! -L "$brasa_enabled" ] &&
+		   grep -Eq '^brasa-rollback-[a-z0-9]{8}$' "$brasa_enabled"; then
+			check_brasa_runtime
+			rm -f "$brasa_enabled" || fail "can't clear the previous Brasa rollback activation"
+			sync
+			say "cleared the previous Brasa rollback activation"
+		fi
+		return
+	fi
+	check_brasa_profile
+	# Older Brasa boots accept only lowercase letters, digits and hyphens.
+	# Use a private copy so a saved name with a dot stays usable as a backup.
+	stage=$(mktemp -d "$brasa_runtime/.rollback.XXXXXXXX") || fail "can't stage the Brasa compatibility profile"
+	selection=brasa-rollback-$(printf '%s' "${stage##*.}" | tr 'A-Z' 'a-z')
+	activation=$brasa_runtime/$selection
+	if ! cp -a "$brasa_source/." "$stage" || [ -e "$activation" ] || [ -L "$activation" ] ||
+	   ! mv "$stage" "$activation"; then
+		rm -rf "$stage"
+		fail "can't prepare the saved Brasa profile"
+	fi
+	if ! marker=$(mktemp "$brasa_runtime/.enabled.XXXXXXXX"); then
+		rm -rf "$activation"
+		fail "can't stage Brasa profile activation"
+	fi
+	if ! printf '%s\n' "$selection" > "$marker" || ! mv -f "$marker" "$brasa_enabled"; then
+		rm -f "$marker"
+		rm -rf "$activation"
+		fail "can't activate the saved Brasa profile"
+	fi
+	sync
+	say "activated Brasa compatibility profile $brasa_profile as $selection for the next boot"
+}
+
 case "$phase" in
 preinst)
 	[ "$(rc_slot)" = A ] || fail "not running from slot A (root $(rc_root))"
+	check_brasa_profile
 	# Return to Flashforge firmware (ad5x-return-stock) left unfinished:
 	# finish it, or drop its record (ad5x-return-stock --forget)
 	[ "$(sed -n 's/^state=//p' "$AD5X_DATA/ad5x/return-stock/state" 2>/dev/null)" = started ] &&
@@ -110,8 +187,11 @@ postinst)
 	mount -t squashfs -o ro "$(rc_part rootfs2)" "$m" || fail "rootfs2 doesn't mount as squashfs"
 	ok=; [ -f "$m/etc/ad5x-release" ] && { [ -e "$m/linuxrc" ] || [ -L "$m/linuxrc" ]; } && ok=1
 	rel=$(cat "$m/etc/ad5x-release" 2>/dev/null)
+	boot_profile=; [ -f "$m/usr/share/ad5x/brasa/runtime_boot.py" ] && [ -x "$m/etc/init.d/S59brasa-image" ] && boot_profile=1
 	umount "$m"
 	[ -n "$ok" ] || fail "rootfs2 lacks /etc/ad5x-release or /linuxrc"
+	[ -z "$brasa_profile" ] || [ -n "$boot_profile" ] || fail "rootfs2 cannot start a Brasa compatibility profile before Klipper"
+	prepare_brasa_boot
 	rc_set_flag B || fail "can't point the boot flag at slot B"
 	say "slot B verified ($rel); boot flag $(rc_read_flag)"
 	# Started by Kiln's U-Boot: the new system gets fresh tries and

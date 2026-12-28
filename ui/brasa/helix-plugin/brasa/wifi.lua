@@ -1,7 +1,9 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 -- Credentials pass directly to the local touchscreen RPC from the masked editor.
 local model=require('model')
 local page_size=5
+local first_row,row_height,row_pitch,footer=55,46,58,345
 
 return function(T,confirm)
  local view,timer
@@ -27,8 +29,7 @@ return function(T,confirm)
  end
  local function button(x,y,w,h,label,enabled,inset,primary)
   card(x,y,w,h,primary and enabled)
-  text(x+(w+(inset or 0)-helix.ui.text_width(label,'small'))/2,y+(h-20)/2,label,'small',
-       enabled and 'text' or 'text_muted')
+  model.button_caption(canvas,x,y,w,h,label,enabled and 'text' or 'text_muted',inset)
  end
  local function pages()
   return math.max(1,math.ceil(#networks/page_size))
@@ -41,16 +42,20 @@ return function(T,confirm)
       or joining and (phases[phase] or 'wifi_joining')
       or message=='join_failed' and target and target.saved and 'wifi_saved_failed'
       or outcomes[message] or 'wifi_select_hint'
-  card(0,0,362,43,false)
-  text(42,11,model.title_lines(T(hint),309,1,'small'),'small',hint=='wifi_joined' and 'success' or 'text')
+  if #networks>0 then
+   card(0,0,362,43,false)
+   canvas:rect(11,9,25,25,{fill='secondary',opa=40,radius=7})
+   model.button_caption(canvas,11,9,25,25,'i','secondary')
+   text(45,11,model.title_lines(T(hint),306,1,'small'),'small',hint=='wifi_joined' and 'success' or 'text')
+  end
   button(374,0,125,43,T('wifi_details'),true,18)
   button(511,0,165,43,T('wifi_scan'),operation=='idle' and not submitting,24,true)
   for i=1,page_size do
    local entry=networks[(page-1)*page_size+i]
    if entry then
-    local y=54+(i-1)*53
+    local y=first_row+(i-1)*row_pitch
     local pending=joining and targeted(entry)
-    card(0,y,676,46,entry.active or pending)
+    card(0,y,676,row_height,entry.active or pending)
     local strength=math.max(0,math.min(100,tonumber(entry.signal) or 0))
     local bars=math.ceil(strength/25)
     local signal_color=entry.active and 'success' or pending and 'warning' or 'secondary'
@@ -74,15 +79,27 @@ return function(T,confirm)
     canvas:line(652,y+23,647,y+28,{color='secondary',width=2})
    end
   end
-  if #networks==0 and operation=='idle' then
-   card(0,54,676,100,false)
-   local placeholder=T('wifi_no_networks')
-   text((676-helix.ui.text_width(placeholder,'body'))/2,91,placeholder,'body','text_muted')
+  if #networks==0 then
+   local scanning=operation=='scan' or operation=='cached'
+   local unavailable=message=='unavailable' or message=='scan_failed'
+   local title=scanning and 'wifi_scanning' or joining and hint
+       or unavailable and (outcomes[message] or 'wifi_unavailable') or 'wifi_no_networks'
+   local detail=(scanning or joining) and 'state_wait_detail'
+       or unavailable and 'wifi_unavailable_detail' or 'wifi_no_networks_detail'
+   model.status_card(canvas,0,first_row,676,T(title),T(detail),unavailable and 'warning'
+                     or (scanning or joining) and 'loading' or nil)
   end
-  button(0,329,153,42,T('file_previous'),page>1,14)
-  button(523,329,153,42,T('file_next'),page<pages(),-14)
-  local pagination=T('wifi_page',page,pages())
-  text((676-helix.ui.text_width(pagination,'small'))/2,340,pagination,'small','text_muted')
+  if pages()>1 then
+   button(0,footer,153,42,T('file_previous'),page>1,14)
+   button(523,footer,153,42,T('file_next'),page<pages(),-14)
+   local left=page>1 and 'secondary' or 'text_muted'
+   local right=page<pages() and 'secondary' or 'text_muted'
+   canvas:line(23,footer+15,18,footer+21,{width=2,color=left})
+   canvas:line(18,footer+21,23,footer+27,{width=2,color=left})
+   canvas:line(651,footer+15,656,footer+21,{width=2,color=right})
+   canvas:line(656,footer+21,651,footer+27,{width=2,color=right})
+   model.button_caption(canvas,154,footer,368,42,T('wifi_page',page,pages()),'text_muted')
+  end
   canvas:commit()
  end
  local function rpc(method,params)
@@ -112,7 +129,7 @@ return function(T,confirm)
  end
  local function list(rescan)
   if not view or submitting or operation~='idle' then return end
-  operation=rescan and 'scan' or 'cached'
+  operation,message=rescan and 'scan' or 'cached',''
   draw()
   local data=rpc('list',{rescan=rescan})
   if not view then return end
@@ -123,7 +140,7 @@ return function(T,confirm)
   draw()
  end
  local function connect(entry,password)
-  if not view or submitting or operation~='idle' then return end
+  if not view or submitting or operation~='idle' or message=='unavailable' then return end
   target={ssid=entry.ssid,security=entry.security,saved=password==nil}
   phase,misses='link',0
   submitting=true
@@ -139,7 +156,7 @@ return function(T,confirm)
  local function open(on_close)
   if view or syncing or submitting then return end
   networks,page,operation,message,target,phase,misses={},1,'idle','',nil,nil,0
-  view=helix.ui.overlay('brasa__wifi',{title=T('wifi_title'),on_close=function()
+  view=submenus.show('brasa__wifi',{title=T('wifi_title'),on_close=function()
    if timer then timer:cancel();timer=nil end
    view=nil
    if on_close then on_close() end
@@ -157,7 +174,7 @@ return function(T,confirm)
   if candidate>=1 and candidate<=pages() then page=candidate;draw() end
  end)
  helix.ui.on('wifi_select',function(arg)
-  if not view or operation~='idle' or submitting then return end
+  if not view or operation~='idle' or submitting or message=='unavailable' then return end
   local n=tonumber(arg)
   if not n or n<1 or n>page_size then return end
   local entry=networks[(page-1)*page_size+n]

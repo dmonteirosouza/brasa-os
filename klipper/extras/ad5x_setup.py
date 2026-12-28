@@ -69,6 +69,13 @@ TUNING_SECTIONS = ("extruder", "heater_bed", "input_shaper")
 # print_stats states during which no step starts: they home, heat, probe,
 # and finish restarts Klipper
 BUSY_STATES = ("printing", "paused")
+SOAK_TEMPERATURES = (60, 70, 80, 90, 100, 110)
+SOAK_PROGRESS = {'homing': .05, 'soak_nozzle_heating': .18,
+                 'soak_nozzle_wait': .32, 'soak_bed_heating': .48,
+                 'probing': .65, 'saving': .95}
+
+# Raise the bed from its bottom switch at 10 mm/s before moving X and Y.
+Z_UP_SPEED = 600.
 
 # Where successive test patches go (offsets from patch_center, mm)
 PATCH_SPOTS = ((0., 0.), (-40., 0.), (40., 0.), (0., -40.), (0., 40.))
@@ -157,8 +164,11 @@ class AD5XSetup:
         self.progress = 0.
         self.progress_fn = None     # live progress while a command runs
         self.results = {}
+        self.purge_preview = None
+        self.purge_request = None
         self.checks = []
         self.pending_save = False
+        self.pending_mesh = None   # measured mesh and centre, staged as a pair
         # What the step does now (short key, see docs/setup-wizard.md) and
         # its slot or patch number (0 none); action_fn: live, as progress_fn
         self.action = ""
@@ -190,6 +200,8 @@ class AD5XSetup:
         self.gcode.register_command('SETUP_WIZARD_STEP',
                                     self.cmd_SETUP_WIZARD_STEP,
                                     desc=self.cmd_SETUP_WIZARD_STEP_help)
+        self.gcode.register_command('_STAGE_SETUP_MESH', self.cmd_STAGE_SETUP_MESH)
+        self.gcode.register_command('_LOAD_SETUP_MESH', self.cmd_LOAD_SETUP_MESH)
         # SAVE_CONFIG keeps what it can't write itself: Klipper's own goes
         # on with whatever is left
         self.save_config = self.gcode.register_command('SAVE_CONFIG', None)
@@ -219,6 +231,7 @@ class AD5XSetup:
         except Exception:
             logging.exception("ad5x_setup: filament status")
             filament = None
+        soak = self.printer.lookup_object('ad5x_soak', None)
         return {
             'step': self.step,
             'state': self.state,
@@ -226,12 +239,17 @@ class AD5XSetup:
             'progress': round(max(0., min(1., progress)), 3),
             'results': dict(self.results),
             'checks': [dict(c) for c in self.checks],
-            'pending_save': self.pending_save,
+            'pending_save': self.pending_save or self.pending_mesh is not None,
+            'z_sample_mesh_center': (self.pending_mesh[1]
+                                     if self._using_sample_mesh() else None),
             'zoffset': round(self._zoffset(), 4),
             'estimate': self.estimate_enabled,
             'action': action,
             'action_arg': self.action_arg,
             'step_started': self.step_started,
+            'soak_temperatures': SOAK_TEMPERATURES
+            if hasattr(soak, 'calibration_phase') else (),
+            'purge_box': self._purge_preview_status(eventtime),
             'prompt': self.prompt,
             'filament': filament,
             'zoffset_plan': (dict(self.zoffset_plan)
@@ -396,6 +414,13 @@ class AD5XSetup:
         try:
             action = str(web_request.get('action', 'start')).lower()
             step = str(web_request.get('step', '')).lower()
+            expected_start = web_request.get('expected_start', None)
+            if action in ('purge_preview', 'purge_save') and expected_start is None:
+                raise self._refuse('stale_step', 'Refresh the current purge box adjustment')
+            if action in ('abort', 'purge_preview', 'purge_save') and expected_start is not None:
+                if (step != self.step or expected_start != self.step_started
+                        or self.state not in ('running', 'waiting_user')):
+                    raise self._refuse('stale_step', 'This calibration is no longer active')
             delta = web_request.get('delta', None)
             if delta is not None:
                 try:
@@ -407,7 +432,7 @@ class AD5XSetup:
             for key in ('material', 'extruder', 'bed', 'keep_bed', 'tube',
                         'channel', 'heaters', 'estimate', 'force', 'head',
                         'material_1', 'material_2', 'material_3',
-                        'material_4'):
+                        'material_4', 'preview', 'direction'):
                 if web_request.get(key, None) is not None:
                     params[key.upper()] = str(web_request.get(key))
             msg = self._dispatch(step, action, params, delta)
@@ -429,6 +454,8 @@ class AD5XSetup:
             return "AD5X setup: %s started" % (step,)
         if action == 'abort':
             return self._abort()
+        if action in ('purge_preview', 'purge_save'):
+            return self._request_purge_preview(action, params, delta)
         if action == 'wizard':
             if self._printing():
                 raise self._refuse("printing", "SETUP_WIZARD_STEP: no setup "
@@ -441,6 +468,8 @@ class AD5XSetup:
             self.prompt = None
             return "AD5X setup: bed cleared"
         if action in ('adjust', 'accept'):
+            if self.step == 'trash' and self.purge_preview is not None:
+                raise self._refuse('not_waiting', 'Use the purge box preview controls')
             if self.state != "waiting_user" or self.step not in (
                     ("zoffset", "trash") if action == 'accept'
                     else ("zoffset",)) or (action == 'adjust'
@@ -549,7 +578,10 @@ class AD5XSetup:
                 # its first patch on the same spot
                 self.prompt = "clear_bed"
             try:
-                if self.state in ("aborted", "failed"):
+                # BED_SOAK_CALIBRATE shuts down its own heaters. A refused
+                # measurement must not turn off heaters owned by another job.
+                dry_preview = step == 'trash' and params.get('PREVIEW') == '1'
+                if step != 'soak' and not dry_preview and self.state in ("aborted", "failed"):
                     self._make_safe(step)
             finally:
                 self._restore_heaters()
@@ -563,11 +595,23 @@ class AD5XSetup:
             if pheaters is not None:
                 pheaters.turn_off_all_heaters()
             return "AD5X setup: nothing running (heaters off)"
-        self.abort_requested = True
-        self._set("Aborting: heaters off, stopping after the current move")
-        # The soak waits for the bed to reach its target; the heaters are off
-        # now, so only its own abort flag ends that wait
         soak = self.printer.lookup_object('ad5x_soak', None)
+        if self.step == 'soak' and (self.action == 'saving'
+                or getattr(soak, 'calibration_phase', '') == 'saving'):
+            raise self._refuse('saving', 'The bed measurement is being saved')
+        if self.step == 'trash' and self.purge_preview is not None:
+            if self.action == 'saving':
+                raise self._refuse('saving', 'The purge box position is being saved')
+            self.abort_requested = True
+            self._act('stopping')
+            return 'AD5X setup: discarding purge box preview'
+        self.abort_requested = True
+        if self.step == 'soak':
+            self.action_fn = None
+            self._act('stopping', self.action_arg)
+        self._set("Aborting: heaters off, stopping after the current move")
+        # The soak waits for the bed to reach its target; the abort flag ends
+        # that wait independently of the G-code queue.
         if soak is not None and getattr(soak, 'running', False):
             soak.abort = True
         # Heaters off now, without the G-code lock, ending any heater wait
@@ -646,11 +690,19 @@ class AD5XSetup:
         toolhead = self.printer.lookup_object('toolhead')
         status = toolhead.get_status(self.reactor.monotonic())
         return all(a in status['homed_axes'] for a in "xyz")
-    def _home(self):
+    def _home(self, z=False):
         if not self._homed():
             self._act("homing")
             self._set("Homing")
             self._gcode("G28")
+        elif z:
+            self._act("homing")
+            self._set("Homing Z")
+            self._gcode("G28 Z")
+    def _to_centre(self):
+        cx, cy = self.patch_center
+        self._gcode("G90\nG1 Z10 F%.0f\nG1 X%.1f Y%.1f F6000"
+                    % (Z_UP_SPEED, cx, cy))
     def _settings(self, section):
         cf = self.printer.lookup_object('configfile')
         return cf.get_status(self.reactor.monotonic())['settings'].get(
@@ -835,8 +887,7 @@ class AD5XSetup:
             raise self.printer.command_error(
                 "HEATERS is extruder, bed or both")
         self._home()
-        cx, cy = self.patch_center
-        self._gcode("G90\nG1 X%.1f Y%.1f Z10 F6000" % (cx, cy))
+        self._to_centre()
         if self._batch():
             # Klipper's test mode: no temperatures, PID_CALIBRATE can't run
             self._result("pid", "not tuned (Klipper test mode)")
@@ -868,11 +919,27 @@ class AD5XSetup:
         self._result("pid", ", ".join(results))
         self.pending_save = True
         self._set("PID values ready to save", 1.)
+    def _using_sample_mesh(self):
+        return (self.pending_mesh is not None and self.step == "zoffset"
+                and self.state == "running")
+    def cmd_STAGE_SETUP_MESH(self, gcmd):
+        mesh = self.printer.lookup_object('bed_mesh').get_mesh()
+        centre = gcmd.get_float('Z')
+        if (mesh is None or mesh.get_profile_name() != 'default'
+                or not math.isfinite(centre)):
+            raise gcmd.error("Bed mesh: a default mesh and finite centre Z are required")
+        self.pending_mesh = (mesh, centre)
+    def cmd_LOAD_SETUP_MESH(self, gcmd):
+        if not self._using_sample_mesh():
+            raise gcmd.error("Bed mesh: the staged mesh is only used by the Z calibration sample")
+        self.printer.lookup_object('bed_mesh').set_mesh(self.pending_mesh[0])
     def _step_mesh(self, params):
         keep_bed = int(params.get('KEEP_BED', 0) or 0)
-        self._home()
-        cx, cy = self.patch_center
-        self._gcode("G90\nG1 X%.1f Y%.1f Z10 F6000" % (cx, cy))
+        bed_mesh = self.printer.lookup_object('bed_mesh')
+        previous_mesh = bed_mesh.get_mesh()
+        previous_pending = self.pending_mesh
+        self._home(z=True)
+        self._to_centre()
         try:
             self._heat_and_wait({'heater_bed': self.mesh_bed,
                                  'extruder': self.mesh_nozzle}, (0., .3))
@@ -894,28 +961,28 @@ class AD5XSetup:
             # the bed to its switch, away from the nozzle (_HOME_ZXY)
             self._act("homing")
             self._set("Homing Z", .34)
-            self._gcode("G28 Z\nG90\nG1 Z5 F800")
+            self._gcode("G28 Z\nG90\nG1 Z5 F%.0f" % (Z_UP_SPEED,))
             self._act("probing")
             self._set("Probing the bed", .35)
             self._gcode("BED_MESH_CALIBRATE PROFILE=default")
+            if self.pending_mesh is previous_pending:
+                raise self.printer.command_error("Bed mesh: calibration did not measure a centre Z")
         except Exception:
+            self.pending_mesh = previous_pending
             self._gcode_raw("SET_HEATER_TEMPERATURE HEATER=heater_bed "
                             "TARGET=0")
             raise
         finally:
-            self._gcode_raw("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0")
+            try:
+                self._gcode_raw("SET_HEATER_TEMPERATURE HEATER=extruder TARGET=0")
+            finally:
+                bed_mesh.set_mesh(previous_mesh)
         if not keep_bed:
             self._gcode("SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0")
-        bm = self.printer.lookup_object('bed_mesh').get_status(
-            self.reactor.monotonic())
-        points = [z for row in bm.get('probed_matrix') or [] for z in row]
-        rows = bm.get('probed_matrix') or [[]]
-        if points:
-            self._result("mesh", "%dx%d points, range %.3f mm" % (
-                len(rows[0]), len(rows), max(points) - min(points)))
-        else:
-            self._result("mesh", "done")
-        self.pending_save = True
+        rows = self.pending_mesh[0].get_probed_matrix()
+        points = [z for row in rows for z in row]
+        self._result("mesh", "%dx%d points, range %.3f mm" % (
+            len(rows[0]), len(rows), max(points) - min(points)))
         self._set("Bed mesh ready to save", 1.)
     def _scrub(self):
         """_CHECK_Z_SCRUB's moves: along the bed's front edge just above
@@ -1445,6 +1512,9 @@ class AD5XSetup:
         """The purge box (trash bin): move there and check the nozzle is over
         it. TRASH_OFFSET X= Y= moves it (typed in the console for now);
         accept when it's right."""
+        if params.get('PREVIEW') == '1':
+            self._step_purge_preview()
+            return
         self._home()
         self.z_accept = False
         self._act("moving")
@@ -1463,6 +1533,107 @@ class AD5XSetup:
         self._gcode("G1 Z10 F3000")
         self._result("trash", "box at X%.1f Y%.1f" % self._purge_box_pos())
         self._set("Purge box checked", 1.)
+
+    def _purge_preview_status(self, eventtime):
+        box = self.printer.lookup_object('gcode_macro _PURGE_BOX_POS', None)
+        check = self.printer.lookup_object('gcode_macro _TRASH_CHECK', None)
+        if box is None or check is None or check.get_status(eventtime).get('preview_supported') != 1:
+            return False
+        values = box.get_status(eventtime)
+        preview = self.purge_preview
+        return {'offsets': [values['dx'], values['dy']],
+                'saved': [values['x'], values['y']],
+                'preview': [values['x'] - values['dx'] + preview[0],
+                            values['y'] - values['dy'] + preview[1]] if preview is not None else False,
+                'pending': self.purge_request is not None}
+
+    def _check_purge_preview_idle(self):
+        now = self.reactor.monotonic()
+        virtual = self.printer.lookup_object('virtual_sdcard', None)
+        pause = self.printer.lookup_object('pause_resume', None)
+        recovery = self.printer.lookup_object('ad5x_resume', None)
+        ifs = self.printer.lookup_object('ifs', None)
+        feeder = ifs.get_status(now) if ifs is not None else {}
+        if (self._printing() or virtual is not None and virtual.get_status(now).get('is_active')
+                or pause is not None and pause.get_status(now).get('is_paused')
+                or recovery is not None and recovery.get_status(now).get('recovery')
+                or feeder.get('busy') or feeder.get('operation')):
+            raise self._refuse('busy', 'Wait for the current operation before moving the nozzle')
+        if any(self._heater(name).get_status(now)['target'] != 0
+               for name in ('extruder', 'heater_bed')):
+            raise self._refuse('heaters_active', 'Turn off the heaters before checking the purge box')
+
+    def _request_purge_preview(self, action, params, delta):
+        if (self.step != 'trash' or self.state != 'waiting_user'
+                or self.purge_preview is None or self.purge_request is not None
+                or self.abort_requested):
+            raise self._refuse('not_waiting', 'Wait for the current purge box movement')
+        self._check_purge_preview_idle()
+        if action == 'purge_save':
+            self.purge_request = ('save', self.purge_preview)
+            return 'AD5X setup: saving purge box position'
+        direction = params.get('DIRECTION')
+        x, y, _ = self.purge_preview
+        factory = direction == 'factory'
+        if factory:
+            unit = self.printer.lookup_object('gcode_macro _AD5X_UNIT')
+            values = unit.get_status(self.reactor.monotonic())
+            x, y = values['x_offset'], values['y_offset']
+        elif direction in ('X', 'Y') and delta in (-1., -.1, .1, 1.):
+            x += delta if direction == 'X' else 0.
+            y += delta if direction == 'Y' else 0.
+        else:
+            raise self._refuse('bad_parameter', 'Choose an axis and a 0.1 or 1 mm step')
+        x, y = round(x, 3), round(y, 3)
+        if not (-10. <= x <= 10. and -14. <= y <= 2.):
+            raise self._refuse('limit', 'The purge box adjustment would exceed its limits')
+        self.purge_request = ('move', (x, y, factory))
+        return 'AD5X setup: purge box preview queued'
+
+    def _step_purge_preview(self):
+        self._check_purge_preview_idle()
+        initial = self._purge_preview_status(self.reactor.monotonic())
+        if not initial:
+            raise self._refuse('unsupported', 'Purge box preview is unavailable')
+        saved = initial['offsets']
+        x, y = saved
+        if not (-10. <= x <= 10. and -14. <= y <= 2.):
+            raise self._refuse('limit', 'The saved purge box offset is outside the preview range')
+        self.purge_preview = (x, y, False)
+        self.purge_request = None
+        try:
+            self._home()
+            self._check_purge_preview_idle()
+            self._act('moving')
+            self._gcode('_TRASH_CHECK DX=%.3f DY=%.3f' % (x, y))
+            deadline = self.reactor.monotonic() + self.user_timeout
+            while self.reactor.monotonic() < deadline:
+                self.state = 'waiting_user'
+                self._act('waiting')
+                while self.purge_request is None and self.reactor.monotonic() < deadline:
+                    self._pause(.1)
+                self._check()
+                if self.purge_request is None or self.reactor.monotonic() >= deadline:
+                    break
+                action, (x, y, factory) = self.purge_request
+                self.purge_request = None
+                self.state = 'running'
+                self._check_purge_preview_idle()
+                if action == 'save':
+                    self._act('saving')
+                    if self._purge_preview_status(self.reactor.monotonic())['offsets'] != saved:
+                        raise self._refuse('stale_step', 'The saved purge box was changed elsewhere')
+                    self._gcode('TRASH_OFFSET RESET=1' if factory else 'TRASH_OFFSET X=%.3f Y=%.3f' % (x, y))
+                    self._result('trash', 'box at X%.1f Y%.1f' % self._purge_box_pos())
+                    self._set('Purge box position saved', 1.)
+                    return
+                self._act('moving')
+                self._gcode('_TRASH_CHECK DX=%.3f DY=%.3f' % (x, y))
+                self.purge_preview = (x, y, factory)
+                deadline = self.reactor.monotonic() + self.user_timeout
+            raise SetupAborted()
+        finally:
+            self.purge_preview = self.purge_request = None
     def _purge_box_pos(self):
         """(x, y) of the purge box as the macro _PURGE_BOX_POS (ad5x.cfg)
         holds it, the spot _TRASH_CHECK moved to: X 52.5 / Y 229 plus
@@ -1476,12 +1647,21 @@ class AD5XSetup:
         v = box.get_status(self.reactor.monotonic())
         return float(v.get('x', 52.5)), float(v.get('y', 229.))
     def _step_soak(self, params):
-        """Bed heat soak calibration (BED_SOAK_CALIBRATE at 60 C, about 15
-        minutes). Optional; starts from a cold bed, as the command requires.
-        The Z offset step heats the bed, so a warm bed is cooled first (the
-        heater off), not refused."""
+        """Run a standalone measurement or the wizard's default at 60 C."""
         bed = self._heater('heater_bed')
-        if self._temp(bed) > 40. and not int(params.get('FORCE', 0) or 0):
+        target = 60
+        if 'BED' in params:
+            selected = str(params['BED'])
+            if selected not in {str(t) for t in SOAK_TEMPERATURES}:
+                raise self._refuse('bad_parameter', 'Select a supported bed temperature')
+            target = int(selected)
+            eventtime = self.reactor.monotonic()
+            nozzle = self._heater('extruder')
+            if any(h.get_status(eventtime)['target'] != 0 for h in (bed, nozzle)):
+                raise self._refuse('heaters_active', 'Turn off the heaters before measuring the bed')
+            if not self._temp(bed) < 40.:
+                raise self._refuse('warm_bed', 'Let the bed cool below 40 C')
+        elif self._temp(bed) > 40. and not int(params.get('FORCE', 0) or 0):
             self._gcode_raw("SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0")
             end = self.reactor.monotonic() + self.heat_timeout
             self._act("cooling")
@@ -1492,11 +1672,16 @@ class AD5XSetup:
                     raise self.printer.command_error(
                         "The bed did not cool below 40 C in time")
                 self._pause(1.)
-        self._act("soak")
-        self._set("Bed soak calibration at 60 C (about 15 minutes)", .05)
-        self._gcode("BED_SOAK_CALIBRATE BED=60")
-        self._gcode_raw("SET_HEATER_TEMPERATURE HEATER=heater_bed TARGET=0")
-        self._result("soak", "calibrated at 60 C")
+        soak = self.printer.lookup_object('ad5x_soak', None)
+        if soak is not None:
+            self.action_fn = lambda eventtime: getattr(soak, 'calibration_phase', '')
+            self.progress_fn = lambda: SOAK_PROGRESS.get(getattr(soak, 'calibration_phase', ''), .05)
+        self._act('homing', target)
+        self._set('Bed soak calibration at %d C' % target, .05)
+        self._gcode('BED_SOAK_CALIBRATE BED=%d' % target)
+        self.action_fn = self.progress_fn = None
+        self._act('saving', target)
+        self._result('soak', 'calibrated at %d C' % target)
         self._set("Bed soak calibrated", 1.)
     def _step_summary(self, params):
         """Nothing to run: the results so far, for review before Save."""
@@ -1517,7 +1702,7 @@ class AD5XSetup:
         else:
             warn = []
         fc = cf.autosave.fileconfig
-        to_save = fc is not None and bool(fc.sections())
+        to_save = self.pending_mesh is not None or (fc is not None and bool(fc.sections()))
         if not moved and not to_save:
             self.pending_save = False
             self._result("finish", "nothing to save")
@@ -1571,6 +1756,10 @@ class AD5XSetup:
             if warn:
                 msg += "; not in effect, overridden by: " + "; ".join(warn)
             gcmd.respond_info(msg)
+        if self.pending_mesh is not None:
+            mesh, centre = self.pending_mesh
+            self.printer.lookup_object('bed_mesh').save_profile(
+                'default', mesh=mesh, ad5x_center_z=centre)
         fc = cf.autosave.fileconfig
         if fc is not None and fc.sections():
             self.save_config(gcmd)

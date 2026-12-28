@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="pressure" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <plugin_canvas name="brasa__service_readout" width="676" height="401" clickable="false"/>
+          <brasa__badge_icon left="11" top="5" glyph="thermometer" tone="secondary"/>
+          <lv_obj x="0" y="266" width="676" height="49" style_bg_opa="255" style_bg_color="#card_bg"
+                  style_radius="10" style_border_width="1" style_border_color="#border" style_pad_all="0" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <lv_label x="16" y="13" width="555" text="$pressure" style_text_font="#font_small" style_text_color="#text" clickable="false"/>
+            <lv_switch x="596" y="7" width="62" height="32" ext_click_area="8">
+              <bind_state_if_eq subject="brasa__setting_toggle" state="checked" ref_value="1"/>
+              <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__service_cold_setup:pressure"/>
+            </lv_switch>
+          </lv_obj>
+          <lv_obj x="0" y="104" width="220" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:material:0"/>
+          </lv_obj>
+          <lv_obj x="228" y="104" width="220" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:material:1"/>
+          </lv_obj>
+          <lv_obj x="456" y="104" width="220" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:material:2"/>
+          </lv_obj>
+          <lv_obj x="389" y="160" width="59" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <icon src="minus" size="sm" align="center" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:soak:-5"/>
+          </lv_obj>
+          <lv_obj x="616" y="160" width="59" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <icon src="plus" size="sm" align="center" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:soak:5"/>
+          </lv_obj>
+          <lv_obj x="389" y="213" width="59" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <icon src="minus" size="sm" align="center" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:pull:-5"/>
+          </lv_obj>
+          <lv_obj x="616" y="213" width="59" height="45" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <bind_flag_if_not_eq subject="brasa__preference_choice" flag="hidden" ref_value="0"/>
+            <icon src="plus" size="sm" align="center" variant="secondary" clickable="false"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_setup:pull:5"/>
+          </lv_obj>
+          <lv_obj x="0" y="352" width="190" height="44" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_action:close"/>
+          </lv_obj>
+          <lv_obj x="202" y="352" width="234" height="44" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_action:1"/>
+          </lv_obj>
+          <lv_obj x="442" y="352" width="234" height="44" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_cold_action:2"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

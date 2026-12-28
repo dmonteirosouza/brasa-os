@@ -16,16 +16,22 @@ local surfaces,timers={},{}
 local drawn,progress_width={}
 local canvas={
  rect=function(_,_,y,w)if y==79 or y==105 then progress_width=w end end,
- circle=function()end,line=function()end,arc=function()end,
+ circle=function()end,line=function()end,arc=function()end,polyline=function()end,
  text=function(_,_,_,value,opts)drawn[value]=opts.color end,
  clear=function()drawn={};progress_width=nil end,
  commit=function()end,
 }
 helix={
- canvas=function()return canvas end,
+ canvas=function(name)
+  if name=='cal_timeline' then
+   return setmetatable({clear=function()end,rect=function()end},{__index=canvas})
+  end
+  return canvas
+ end,
  ui={on=function(name,fn) events[name]=fn end,text_width=function(text)return #text*8 end,
      overlay=function(name,args)open=name;surfaces[name]=args;return {}end,toast=function()end},
- timer={after=function(_,callback)
+ timer={after=function(ms,callback)
+  if ms==1 then callback();return end
   local timer={fire=callback}
   function timer:cancel()self.cancelled=true end
   timers[#timers+1]=timer
@@ -39,7 +45,7 @@ helix={
 }
 local locale=require('locales.pt')
 local function T(k,...)return select('#',...)>0 and locale[k]:format(...) or locale[k]end
-local refresh=require('maintenance')(T,function()return ready end,function()
+local refresh,open_calibration=require('maintenance')(T,function()return ready end,function()
  if refresh_state then s.ad5x_setup=refresh_state;refresh_state=nil end
  local action=refresh_action
  refresh_action=nil
@@ -71,6 +77,11 @@ s.print_stats.state='printing'
 confirmation()
 assert(#commands==2,'Guard must be repeated when the user confirms')
 s.print_stats.state='complete'
+events.motion_home()
+s.ad5x_resume={recovery={filename='cupom.gcode',stage='bed'}}
+confirmation()
+assert(#commands==2,'Recovery must block homing before the SD job starts')
+s.ad5x_resume=nil
 events.calibration()
 events.cal_start('mesh')
 assert(#requests==0)
@@ -240,4 +251,52 @@ status('zoffset','waiting_user',12,'waiting',nil,0,.08)
 refresh_state={step='zoffset',state='done',step_started=12,pending_save=true}
 events.cal_primary('left')
 assert(#requests==18,'A changed session must not be started by a stale repeat button')
+surfaces.brasa__cal_run.on_close()
+for _,step in ipairs({'pid','shaper','finish'}) do
+ local before=#requests
+ s.ad5x_setup={state='idle',pending_save=step=='finish'}
+ events.cal_start(step)
+ assert(#requests==before,'An isolated calibration requires confirmation')
+ confirmation()
+ assert(#requests==before+1 and requests[#requests].step==step and requests[#requests].action=='start')
+ if step~='finish' then surfaces.brasa__cal_run.on_close() end
+end
+s.ad5x_setup={state='idle'}
+local before_motion=#commands
+events.motion_disable()
+assert(#commands==before_motion)
+s.print_stats.state='printing';confirmation()
+assert(#commands==before_motion,'An old motor confirmation must not disable motors during a print')
+s.print_stats.state='complete'
+events.motion_disable();confirmation()
+assert(#commands==before_motion+1 and commands[#commands]=='M84')
+s.gcode_move.gcode_position[3]=10
+events.motion_step('1')
+events.motion_jog('X+')
+assert(#commands==before_motion+1,'Disabling motors must require confirmation again')
+confirmation()
+assert(commands[#commands]:find('G1 X100.100 F1800',1,true))
+events.motion_step('2')
+for _,case in ipairs({{'X-','G1 X99.000 F1800'},{'Y-','G1 Y99.000 F1800'},{'Z+','G1 Z11.000 F300'}}) do
+ local before=#commands
+ events.motion_jog(case[1])
+ assert(#commands==before+1 and commands[#commands]:find(case[2],1,true))
+end
+surfaces.brasa__calibration.on_close()
+s.extruder.target,s.heater_bed.target=0,0
+local returned=false
+local before_check=#requests
+assert(open_calibration(function()returned=true end,'selfcheck'))
+timers[#timers].fire()
+assert(confirmation and #requests==before_check,'Onboarding must wait for an explicit self-check confirmation')
+s.heater_bed.target=60;confirmation()
+assert(#requests==before_check,'The self-check cannot change heaters running for a different task')
+s.heater_bed.target=0;events.cal_start('selfcheck');confirmation()
+assert(#requests==before_check+1 and requests[#requests].step=='selfcheck')
+status('selfcheck','running',13,'checking')
+status('selfcheck','running',13,'fan_test')
+status('selfcheck','done',13)
+surfaces.brasa__cal_run.on_close()
+surfaces.brasa__calibration.on_close('user')
+assert(returned,'Closing calibration returns to onboarding')
 print('PASS: movement, calibration order, live stages, repeat samples, prompt guards and explicit save')

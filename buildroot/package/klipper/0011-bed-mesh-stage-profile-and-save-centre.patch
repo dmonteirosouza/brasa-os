@@ -1,0 +1,68 @@
+Subject: [PATCH] bed_mesh: stage an unsaved mesh and store its centre with the profile
+
+A full bed calibration can leave the measurement in memory until Apply. Store the AD5X centre reference in the same autosave section as its points.
+
+diff --git a/klippy/extras/bed_mesh.py b/klippy/extras/bed_mesh.py
+--- a/klippy/extras/bed_mesh.py
++++ b/klippy/extras/bed_mesh.py
+@@ -643,6 +643,7 @@
+     cmd_BED_MESH_CALIBRATE_help = "Perform Mesh Bed Leveling"
+     def cmd_BED_MESH_CALIBRATE(self, gcmd):
+         self._profile_name = gcmd.get('PROFILE', "default")
++        self._save_profile = gcmd.get_int('SAVE', 1, minval=0, maxval=1)
+         if not self._profile_name.strip():
+             raise gcmd.error("Value for parameter 'PROFILE' must be specified")
+         self.bedmesh.set_mesh(None)
+@@ -784,7 +785,7 @@
+             z_mesh.set_zero_reference(*zero_ref_pos)
+         self.bedmesh.set_mesh(z_mesh)
+         self.gcode.respond_info("Mesh Bed Leveling Complete")
+-        if self._profile_name is not None:
++        if self._profile_name is not None and self._save_profile:
+             self.bedmesh.save_profile(self._profile_name)
+     def _dump_points(self, probed_pts, corrected_pts):
+         # logs generated points with offset applied, points received
+@@ -1649,6 +1650,13 @@
+             self.profiles[name] = {}
+             zvals = profile.getlists('points', seps=(',', '\n'), parser=float)
+             self.profiles[name]['points'] = zvals
++            if name == 'default':
++                reference = profile.get('ad5x_center_z', None)
++                if reference is not None:
++                    centre = (None if reference == 'unset'
++                              else profile.getfloat('ad5x_center_z'))
++                    self.profiles[name]['ad5x_center_z'] = (
++                        centre if centre is not None and math.isfinite(centre) else None)
+             self.profiles[name]['mesh_params'] = params = \
+                 collections.OrderedDict()
+             for key, t in PROFILE_OPTIONS.items():
+@@ -1675,8 +1683,8 @@
+                 "The SAVE_CONFIG command will update the printer config\n"
+                 "file and restart the printer" %
+                 (('\n').join(self.incompatible_profiles)))
+-    def save_profile(self, prof_name):
+-        z_mesh = self.bedmesh.get_mesh()
++    def save_profile(self, prof_name, *, mesh=None, ad5x_center_z=None):
++        z_mesh = mesh if mesh is not None else self.bedmesh.get_mesh()
+         if z_mesh is None:
+             self.gcode.respond_info(
+                 "Unable to save to profile [%s], the bed has not been probed"
+@@ -1695,6 +1703,9 @@
+             z_values = z_values[:-2]
+         configfile.set(cfg_name, 'version', PROFILE_VERSION)
+         configfile.set(cfg_name, 'points', z_values)
++        if prof_name == 'default':
++            configfile.set(cfg_name, 'ad5x_center_z',
++                           ad5x_center_z if ad5x_center_z is not None else 'unset')
+         for key, value in mesh_params.items():
+             configfile.set(cfg_name, key, value)
+         # save copy in local storage
+@@ -1703,6 +1714,8 @@
+         profiles[prof_name] = profile = {}
+         profile['points'] = probed_matrix
+         profile['mesh_params'] = collections.OrderedDict(mesh_params)
++        if prof_name == 'default':
++            profile['ad5x_center_z'] = ad5x_center_z
+         self.profiles = profiles
+         self.bedmesh.update_status()
+         self.gcode.respond_info(

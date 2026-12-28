@@ -18,6 +18,9 @@ class AlertJournalTests(unittest.TestCase):
         self.assertEqual((heater['code'], heater['component']), ('heater', 'nozzle'))
         ifs = normalize(self.event('gcode_error', text='IFS: slot 3 stalled'))
         self.assertEqual((ifs['code'], ifs['slot']), ('ifs', 3))
+        load = normalize(self.event('gcode_error',
+                                  text='IFS: load channel 3: filament did not reach the toolhead'))
+        self.assertEqual((load['code'], load['slot']), ('ifs_load', 3))
         self.assertEqual(normalize(self.event('pause', detail='runout'))['code'], 'runout')
         self.assertEqual(normalize(self.event('pause'))['code'], 'pause')
         self.assertEqual(normalize(self.event('klippy_disconnect'))['code'], 'offline')
@@ -31,27 +34,21 @@ class AlertJournalTests(unittest.TestCase):
         self.assertEqual(set(record), {'id', 'time', 'code'})
         self.assertEqual(record['code'], 'command')
 
-    def test_distinguishes_ifs_sensor_and_link_failures(self):
-        cases = (
-            ('IFS: load channel 2: filament did not reach the toolhead', 'ifs_load', 2),
-            ('IFS: load channel 2: no filament at the toolhead after 700 mm', 'ifs_load', 2),
-            ('IFS: unload channel 4: filament still in the toolhead', 'ifs_retract', 4),
-            ('IFS: IFS link lost', 'ifs_offline', None),
-            ('IFS: slot 3: filament ran out', 'runout', 3),
-            ('IFS: load channel 1 timed out (state 7, stall 0)', 'ifs', 1),
-            ('IFS: load channel 1: no filament at the toolhead after 700 mm '
-             '(length limit; no head_sensor to stop it)', 'ifs', 1),
-            ('IFS: load channel 2: filament did not reach the toolhead '
-             '(reset failed: IFS not connected)', 'ifs_load', 2),
-            ('IFS: load channel 1 stopped by IFS_STOP', 'ifs', 1),
-        )
-        for message, code, slot in cases:
-            with self.subTest(code=code, slot=slot, message=message):
-                alert = normalize(self.event('gcode_error', text=message))
-                self.assertEqual((alert['code'], alert.get('slot')), (code, slot))
-                self.assertNotIn('text', alert)
-                if code.startswith('ifs_'):
-                    self.assertTrue(alert['id'].endswith(':ifs'))
+    def test_ifs_faults_and_operator_stop_have_distinct_history(self):
+        with TemporaryDirectory() as directory:
+            journal = Path(directory) / 'event_journal.json'
+            inputs = [
+                self.event('gcode_error', text='IFS: load channel 4 faulted (stall 1)'),
+                self.event('gcode_error', text='IFS: unload channel 1 timed out'),
+                self.event('pause', detail='runout'),
+                self.event('job_end', detail='cancelled'),
+            ]
+            journal.write_text(json.dumps({'entries': [
+                dict(entry, time=1760000000 + i, id=i) for i, entry in enumerate(inputs)
+            ]}))
+            events = read_journal(journal)['events']
+            self.assertEqual([(e['code'], e.get('slot')) for e in events],
+                             [('cancelled', None), ('runout', None), ('ifs', 1), ('ifs', 4)])
 
     def test_missing_empty_invalid_and_bounded_journal(self):
         with TemporaryDirectory() as directory:
@@ -68,6 +65,17 @@ class AlertJournalTests(unittest.TestCase):
             data = read_journal(journal)
             self.assertEqual(len(data['events']), MAX_EVENTS)
             self.assertEqual(data['events'][0]['time'], 1760000000 + MAX_EVENTS + 3)
+
+    def test_repeated_load_fault_is_one_entry_without_hiding_other_slots(self):
+        with TemporaryDirectory() as directory:
+            journal = Path(directory) / 'event_journal.json'
+            entries = [
+                dict(self.event('gcode_error'), time=1760000000 + delta, id=index,
+                     text=f'IFS: load channel {slot}: filament did not reach the toolhead')
+                for index, (delta, slot) in enumerate([(0, 3), (.09, 3), (.11, 3), (.2, 4), (2, 3)])
+            ]
+            journal.write_text(json.dumps({'entries': entries}))
+            self.assertEqual([item['slot'] for item in read_journal(journal)['events']], [3, 4, 3])
 
 
 if __name__ == '__main__':

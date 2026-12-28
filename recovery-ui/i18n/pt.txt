@@ -1,156 +1,307 @@
-# Translation of en.txt into Portuguese. Keep the ids; an empty text shows English.
-back	
-cancel	
-continue	
-try	
-done	
-stop	
-check	
-rescan	
-install	
-restore	
-eject	
-mount	
-reboot	
-shut_down	
-power	
-boot_main_os	
-install_now	
-restore_now	
-restore_stock	
-restore_stock_fw_btn	
-start_backup	
-dry_run	
-are_you_sure	
-step_1_of_2	
-step_2_of_2	
-wait_n_s	
-no_network	
-not_running	
-no_network_home	
-ssh_not_running	
-recovery_title	
-busy	
-swu_ready	
-swu_not_running	
-boot_flag_unreadable	
-next_main	
-next_recovery	
-home_slot	
-slot_installed	
-slot_not_found	
-slot_empty	
-slot_unknown	
-home_trace	
-home_no_trace	
-home_last_update	
-home_no_update	
-back_up	
-install_update	
-network_ssh	
-logs	
-reboot_power	
-update	
-update_from_browser	
-boot_main_what	
-boot_main_q	
-boot_main_text	
-no_main_q	
-no_main_text	
-installing_update	
-install_q	
-install_q_text	
-install_q_text2	
-checking_update	
-no_update_fmt	
-upload_hint	
-upload_hint_nonet	
-mounting	
-ejecting	
-usb_busy	
-usb_mounted	
-usb_not_mounted	
-usb_none	
-usb_no_stick	
-bk_dest_none	
-bk_dest	
-backup_dry_run	
-backing_up	
-back_up_title	
-backup_text	
-also_userdata	
-restore_title	
-pick_backup	
-partitions_to_write	
-greyed_out	
-restore_dry_run	
-restoring	
-restore_backup_q	
-restore_q	
-restore_q2	
-no_backups	
-insert_backup_usb	
-stock_dry_run	
-restoring_stock	
-restore_stock_q	
-stock_q_text	
-stock_q_text2	
-stock_saved_note	
-stock_none_note	
-restore_stock_firmware	
-stock_back_title	
-stock_text	
-stock_backup_first	
-address	
-name	
-upload	
-recovery_row	
-update_upload_page	
-plug_in	
-ssh_login_text	
-usb_summary	
-update_one	
-update_many	
-flag_rescue_system	
-flag_rescue_boot	
-flag_rescue_flash	
-flag_autoupdate	
-empty_log	
-reading	
-logs_tab_session	
-logs_tab_updates	
-logs_tab_swupdate	
-logs_tab_system	
-rebooting	
-shutting_down	
-reboot_main	
-reboot_recovery	
-reboot_text	
-reboot_q	
-shutdown_q	
-shutdown_text	
-power_text	
-power_text2	
-reboot_into_flag	
-waiting_status	
-receiving	
-step_fmt	
-preparing	
-swu_status	
-swu_idle	
-swu_starting	
-swu_installing	
-swu_success	
-swu_failed	
-swu_receiving	
-swu_done	
-swu_subprocess	
-swu_progress	
-restarting	
-working	
-working_dont_off	
-could_not_start	
-job_done	
-job_stopped	
-update_failed	
-job_failed	
+# Tradução da recuperação do Brasa OS. Preserve os identificadores e os parâmetros.
+back	Voltar
+cancel	Cancelar
+continue	Continuar
+try	Tentar
+done	Concluído
+stop	Parar
+check	Verificar
+rescan	Buscar novamente
+install	Instalar
+restore	Restaurar
+eject	Ejetar
+mount	Montar
+reboot	Reiniciar
+shut_down	Desligar
+power	Energia
+boot_main_os	Iniciar sistema
+install_now	Instalar agora
+restore_now	Restaurar agora
+restore_stock	Sistema original
+restore_stock_fw_btn	Restaurar firmware original…
+start_backup	Iniciar backup
+dry_run	Simular
+are_you_sure	Tem certeza?
+step_1_of_2	Etapa 1 de 2
+step_2_of_2	Etapa 2 de 2. Última chance de cancelar
+wait_n_s	Aguarde %d s
+no_network	sem rede
+not_running	inativo
+no_network_home	Sem rede Ethernet ou Wi-Fi
+ssh_not_running	SSH inativo
+recovery_title	— Recuperação
+busy	ocupada
+swu_ready	SWUpdate pronto
+swu_not_running	SWUpdate inativo
+boot_flag_unreadable	Próxima partida indisponível
+next_main	Próxima partida: sistema principal
+next_recovery	Próxima partida: recuperação
+home_slot	Sistema (B): %s
+slot_installed	instalado
+slot_not_found	ausente
+slot_empty	vazio
+slot_unknown	desconhecido
+home_trace	Última partida do sistema principal: %s
+home_no_trace	Sem registro da última partida
+home_last_update	Última atualização: %s
+home_no_update	Sem atualização registrada
+upd_ok	%s, instalado na partição B: %s
+upd_ok_nofile	%s, instalado na partição B
+upd_failed	%s, falhou: %s
+upd_failed_nofile	%s, falhou
+upd_started	%s, iniciado, ainda sem conclusão: %s
+upd_skipped	%s, já estava instalado: %s
+upd_other	%s, consulte Registros → Atualizações
+back_up	Fazer backup
+install_update	Instalar pacote
+network_ssh	Rede e SSH
+logs	Registros
+reboot_power	Energia
+update	Atualizar
+update_from_browser	Atualizar pelo navegador
+boot_main_what	Verificando a partição B e preparando a reinicialização
+boot_main_q	Iniciar o sistema principal?
+boot_main_text	A impressora reinicia no sistema principal da partição B. Se a partida falhar, ela volta para esta tela na próxima vez.
+no_main_q	Sistema principal ausente?
+no_main_text	A partição B parece vazia. O comando ad5x-boot-main vai verificar novamente e recusar a partida se não houver sistema. Tentar mesmo assim?
+installing_update	Instalando atualização
+install_q	Instalar atualização?
+install_q_text	Instalar %s na partição B? O sistema atual dessa partição será substituído.
+install_q_text2	O SWUpdate verifica a assinatura e grava a partição B. Mantenha a impressora ligada até aparecer a confirmação.
+checking_update	Verificando atualização
+no_update_fmt	Nenhum arquivo .swu ou .zip encontrado.\nCopie o pacote para %s, coloque-o na pasta inicial de um pendrive ou envie pelo navegador.
+swu_staged	pronto para instalar
+upload_hint	Você também pode enviar pelo navegador: http://%s:8080
+upload_hint_nonet	Envio pelo navegador na porta 8080. A rede ainda está indisponível.
+mounting	Montando
+ejecting	Ejetando
+usb_busy	%s o pendrive…
+usb_mounted	%s (%s), %s livres
+usb_not_mounted	O pendrive %s ainda não está montado
+usb_none	Insira um pendrive em FAT32, exFAT ou ext4
+usb_no_stick	Nenhum pendrive montado
+bk_dest_none	Destino: pendrive ainda indisponível
+bk_dest	Destino: %s/%s<data>-<n>/
+backup_dry_run	Simulação de backup
+backing_up	Fazendo backup
+back_up_title	Backup para pendrive
+backup_text	Copia a área de partida, as duas partições de sistema, a opção de partida e o usershare para o pendrive. Cada cópia é lida de volta para conferência. Os dados da impressora ficam intactos.
+also_userdata	Incluir userdata (5,8 GB, operação lenta)
+restore_title	Restaurar do pendrive
+pick_backup	Escolha um backup à esquerda.
+partitions_to_write	Partições a restaurar
+n_partitions	%d partições
+greyed_out	A partição de recuperação e a área de partida só podem ser restauradas pela linha de comando.
+restore_dry_run	Simulação de restauração
+restoring	Restaurando
+restore_backup_q	Restaurar backup?
+restore_q	Restaurar o backup %s nestas partições da impressora?\n%s
+restore_q2	As partições %s serão sobrescritas permanentemente. Mantenha a impressora ligada até a restauração terminar.
+no_backups	Nenhum backup neste pendrive (pastas %s…).
+insert_backup_usb	Insira o pendrive com o backup.
+stock_dry_run	Simulação de restauração do original
+restoring_stock	Restaurando o firmware original
+restore_stock_q	Restaurar o firmware original?
+stock_q_text	Grava o sistema Flashforge salvo na partição B e configura a partida por ela. O sistema atual dessa partição será substituído.
+stock_q_text2	A partição B será sobrescrita pelo firmware original. Mantenha a impressora ligada até a gravação terminar.
+stock_saved_note	Existe uma cópia do sistema original em /data/ad5x/stock.
+stock_none_note	Nenhuma cópia em /data/ad5x/stock. O comando ad5x-update --replace-stock cria essa cópia ao instalar o sistema.
+restore_stock_firmware	Restaurar firmware original
+stock_back_title	Voltar ao firmware Flashforge
+stock_text	Restaura o sistema original salvo na impressora para a partição B, confere a gravação e configura a partida por ela. A recuperação continua disponível.
+stock_backup_first	Faça um backup para guardar o sistema atual. A recuperação pede duas confirmações antes de gravar.
+rs_title	Voltar ao firmware Flashforge
+rs_text	Restaura o firmware original da Flashforge na partição principal, substitui o sistema atual e configura a partida por ela. A recuperação continua disponível.
+rs_files	Arquivos da Flashforge: %s
+rs_src_stock	cópia da impressora em /data/ad5x/stock
+rs_src_usershare	cópia na partição usershare
+rs_src_copy	cópia em %s
+rs_src_backup	backup do pendrive de instalação %s
+rs_src_package	pacote de atualização da Flashforge %s
+rs_after	Depois da restauração: %s
+rs_after_kiln	Partição principal com firmware Flashforge, iniciado pelo carregador do Kiln com o segundo estágio U-Boot removido. A recuperação fica na partição A.
+rs_after_ffspl	Firmware e carregador de partida originais da Flashforge. A recuperação fica na partição A.
+rs_after_ff	Partição principal com firmware Flashforge e carregador de partida original. A recuperação fica na partição A.
+rs_config	Arquivo printer.cfg da Flashforge: %s
+rs_cfg_zmod	Arquivo printer.cfg da Flashforge: desativar %d linha(s) include do zMod. A cópia anterior é preservada.
+rs_cfg_missing	Arquivo printer.cfg da Flashforge: desativar %d linha(s) include de arquivos ausentes. A cópia anterior é preservada.
+rs_cfg_mixed	Arquivo printer.cfg da Flashforge: desativar %d linha(s) include do zMod ou de arquivos ausentes. A cópia anterior é preservada.
+rs_cfg_failed	O printer.cfg original foi preservado porque a edição falhou. A restauração continua. Para o Klipper da Flashforge iniciar, talvez seja necessário remover as linhas [include] de arquivos ausentes, como os do zMod.
+rs_checking	Procurando os arquivos da Flashforge…
+rs_ready	Pronto. A gravação começa após a confirmação em Voltar para Flashforge.
+rs_resume	Uma restauração foi interrompida. Toque em Continuar para terminar.
+rs_refused	Operação indisponível agora: %s
+why_busy	Há outra operação em andamento. Aguarde e toque em Verificar.
+why_rs_unfinished	Termine primeiro a restauração do firmware Flashforge em andamento.
+why_no_stock	Arquivos da Flashforge ausentes.
+why_board	A placa desta impressora está fora da lista de placas conhecidas.
+why_chip	A compatibilidade do carregador do Kiln com o chip desta impressora ainda precisa ser confirmada.
+why_no_main	Instale um sistema compatível na partição B.
+why_update_main	Atualize o sistema da partição B para usar esta função.
+why_recovery_old	Inicie uma vez o sistema da partição B para atualizar a recuperação. Depois tente novamente.
+why_k66_failed	O sistema registrou uma falha no kernel 6.6. Inicie pelo kernel 6.6 primeiro com ad5x-kernel retry.
+why_data_full	A partição /data tem menos de 2 MB livres.
+why_no_upgrade	Nenhum carregador do Kiln de outra versão foi encontrado para atualizar.
+why_ffspl	A cópia do carregador original desta impressora (boot.img) está ausente.
+why_wipe	Os ajustes e arquivos do sistema não podem ser removidos com segurança agora.
+why_other	Uma verificação falhou. Consulte Registros → Esta sessão.
+rs_done_already	Concluído. Desligue e religue a impressora para iniciar com o firmware Flashforge.
+rs_no_files	Coloque o pacote original AD5X-….tgz, baixado do site da Flashforge, em um pendrive. Depois toque em Verificar.
+rs_spl_box	Restaurar também o carregador de partida original da Flashforge
+rs_spl_missing	A cópia original boot.img está ausente. O carregador do Kiln continuará a iniciar o firmware Flashforge.
+rs_go	Voltar para Flashforge
+rs_continue	Continuar
+rs_save_usb	Salvar arquivos no pendrive
+rs_q	Voltar ao firmware Flashforge?
+rs_q_text	Substitui o sistema da partição principal pelo original da Flashforge e configura a partida por ela. A gravação leva alguns minutos.
+rs_q_text2	O sistema atual da partição principal será substituído. Mantenha a impressora ligada até a confirmação.
+rs_running	Restaurando o firmware Flashforge
+rs_checking_title	Verificando arquivos da Flashforge
+rs_saving	Salvando os arquivos da Flashforge no pendrive
+rs_locked_q	Restauração da Flashforge incompleta
+rs_locked_text	A restauração foi interrompida. Termine a operação antes de iniciar o sistema da partição principal.
+rs_open	Abrir
+rs_wipe_box	Remover também as configurações e os arquivos do sistema (%s)
+rs_prints_box	Remover também os arquivos de impressão (%d arquivos, %s)
+rs_wipe_note	Após restaurar o firmware Flashforge, exclui permanentemente os ajustes da impressora, a altura Z, a malha, a rede, os plugins, as chaves SSH e os registros. Preserva os arquivos da Flashforge, o registro da restauração e os arquivos de impressão, salvo se selecionados. Uma nova instalação abre a configuração inicial.
+rs_q_wipe	Também apaga os ajustes e arquivos do sistema (%s), incluindo rede, plugins, chaves SSH e registros. Preserva os arquivos de impressão e da Flashforge.
+rs_q_wipe_prints	Também apaga os ajustes e arquivos do sistema (%s) e os arquivos de impressão enviados (%d arquivos, %s). Preserva os arquivos da Flashforge.
+rs_q2_wipe	Substitui o sistema atual e apaga permanentemente seus ajustes e arquivos (%s). Mantenha a impressora ligada até o fim.
+rs_q2_wipe_prints	Substitui o sistema atual e apaga permanentemente seus ajustes, arquivos e impressões (%s no total). Mantenha a impressora ligada até o fim.
+rs_wiped	Ajustes e arquivos do sistema removidos (%s). Os arquivos de impressão foram preservados.
+rs_wiped_prints	Ajustes e arquivos do sistema e arquivos de impressão removidos (%s).
+rs_wipe_failed	O firmware Flashforge voltou. O registro /data/ad5x/return-stock/log lista os arquivos que a restauração não conseguiu remover.
+bl_entry	Instalar carregador do Kiln…
+bl_title	Carregador de partida do Kiln
+bl_text	Substitui o carregador da Flashforge pelo SPL e U-Boot do Kiln. Em falha de partida, tenta os kernels 7.3 e 6.6 e, depois, esta recuperação. Testado em uma impressora, com outra placa compatível identificada. Se a partida falhar depois da instalação, a recuperação comprovada exige abrir a impressora e usar a porta USB J28. Voltar ao firmware Flashforge restaura seu carregador original.
+bl_board_known	A placa desta impressora está na lista de placas conhecidas.
+bl_board_unknown	A placa está fora da lista de placas conhecidas. Veja como identificá-la no guia do carregador de partida.
+bl_checking	Verificando…
+bl_ready	Pronto. Toque em Instalar e confirme duas vezes para iniciar a gravação.
+bl_resume	Uma instalação foi interrompida. Toque em Continuar para terminar.
+bl_installed	Instalado. Reinicie a impressora. O carregador do Kiln abre esta tela de recuperação e mostra o resultado.
+bl_verified	Concluído. O carregador do Kiln abriu esta recuperação. Toque em Iniciar sistema para voltar ao sistema principal.
+bl_unverified	Instalado. Nesta partida, o SPL iniciou o sistema antes do U-Boot do Kiln. Toque em Iniciar sistema para voltar ao sistema principal. Envie o resultado de Verificar no chamado 68 de github.com/djvalic/kiln-os.
+bl_wait_auto	Aguardando a conclusão da partida para verificar…
+bl_up_to_date	O carregador do Kiln já está instalado e atualizado.
+bl_go	Instalar
+bl_q	Instalar o carregador do Kiln?
+bl_q_text	Grava SPL e U-Boot do Kiln na área de partida da memória e seu kernel 6.6 nas duas partições de kernel. Leva menos de um minuto. Testado em uma impressora.
+bl_q_text2	Se a partida falhar, a recuperação exige abrir a impressora e usar um cabo USB na porta J28. Mantenha a impressora ligada até o fim.
+bl_running	Instalando carregador do Kiln
+bl_checking_title	Verificando carregador do Kiln
+bl_up_entry	Atualizar carregador do Kiln…
+bl_up_title	Atualizar carregador do Kiln
+bl_up_text	Atualiza o SPL e o U-Boot do Kiln com as correções desta versão. Preserva ajustes e arquivos. Se a impressora parar de iniciar, a recuperação comprovada exige abrir a impressora e acessar a porta USB J28.
+bl_up_builds	Atual: %s. Após atualizar: %s
+bl_up_ready	Pronto. Toque em Atualizar e confirme duas vezes para iniciar a gravação.
+bl_up_resume	Uma atualização foi interrompida. Toque em Continuar para terminar.
+bl_up_done	Atualizado. Reinicie para que o carregador do Kiln abra esta tela e mostre o resultado.
+bl_up_verified	Concluído. O carregador do Kiln atualizado abriu esta recuperação. Toque em Iniciar sistema para voltar ao sistema principal.
+bl_up_unverified	Atualizado. Nesta partida, o SPL iniciou o sistema antes do U-Boot do Kiln. Toque em Iniciar sistema para voltar ao sistema principal. Envie o resultado de Verificar no chamado 68 de github.com/djvalic/kiln-os.
+bl_up_go	Atualizar
+bl_up_q	Atualizar o carregador do Kiln?
+bl_up_q_text	Faz uma cópia do carregador atual e grava o SPL e o U-Boot desta versão na área de partida. Leva menos de um minuto.
+bl_up_running	Atualizando carregador do Kiln
+bl_line_reading	Carregador do Kiln: lendo…
+bl_line_unknown	Carregador do Kiln: estado desconhecido
+bl_line_current	Carregador do Kiln: compilação %s instalada e atualizada
+bl_line_update	Carregador do Kiln: compilação %s instalada, com atualização disponível
+bl_line_other	Carregador do Kiln: compilação %s instalada. A recuperação traz a %s.
+bl_line_older	Carregador do Kiln: compilação %s instalada. A recuperação traz uma anterior, %s.
+bl_line_installed	Carregador do Kiln: compilação %s instalada
+bl_line_spl	Carregador do Kiln: apenas o SPL está instalado
+bl_line_flashforge	A impressora usa o carregador da Flashforge
+address	Endereço
+name	Nome
+upload	Enviar
+recovery_row	Recuperação
+update_upload_page	Página de envio da atualização
+plug_in	Conecte o cabo Ethernet ou configure o Wi-Fi em /data/ad5x/wpa_supplicant.conf
+ssh_login_text	Entre como root com a senha da impressora ou uma chave em /data/ad5x/ssh/authorized_keys. A rede está em /data/ad5x/network.conf.
+usb_summary	%sUSB %s (%s): %d %s
+update_one	atualização
+update_many	atualizações
+flag_rescue_system	, sistema de recuperação
+flag_rescue_boot	, marcador rescue-boot
+flag_rescue_flash	, marcador rescue-flash
+flag_autoupdate	, marcador autoupdate
+empty_log	(vazio)
+reading	lendo…
+logs_tab_session	Esta sessão
+logs_tab_updates	Atualizações
+logs_tab_swupdate	SWUpdate
+logs_tab_system	Sistema
+rebooting	Reiniciando
+shutting_down	Desligando
+reboot_main	o sistema principal da partição B
+reboot_recovery	o sistema de recuperação
+reboot_text	A impressora reinicia em %s.
+reboot_q	Reiniciar?
+shutdown_q	Desligar?
+shutdown_text	O sistema para para que você possa desligar a impressora pela chave.
+power_text	Toque em Desligar para parar o sistema antes de usar a chave da impressora. Durante uma instalação ou restauração, mantenha a impressora ligada até o fim.
+power_text2	Iniciar sistema configura a partida pela partição B. Reiniciar usa a configuração de partida atual.
+reboot_into_flag	A impressora reinicia no sistema configurado para a partida.
+waiting_status	Aguardando a resposta da impressora…
+receiving	Recebendo atualização: %u%%
+step_fmt	Etapa %u de %u: %s%s%s%s
+preparing	preparando
+swu_status	SWUpdate: %s
+swu_idle	ocioso
+swu_starting	iniciando
+swu_installing	instalando
+swu_success	sucesso
+swu_failed	falhou
+swu_receiving	recebendo
+swu_done	concluído
+swu_subprocess	subprocesso
+swu_progress	progresso
+restarting	Reiniciando…
+working	Em andamento…
+working_dont_off	Em andamento. Mantenha a impressora ligada.
+could_not_start	O comando não pôde ser iniciado
+job_done	%s: concluído
+job_stopped	%s: interrompido
+update_failed	A atualização falhou. Consulte o registro.
+job_failed	%s: falhou (código %d)
+auto_title	Instalando o Brasa OS
+auto_step_fmt	Etapa %u de %u: %s
+auto_step_check	Extraindo e verificando a atualização
+auto_step_write	Gravando o Brasa OS
+auto_step_restart	Reiniciando no Brasa OS
+auto_dont_off	Mantenha a impressora ligada
+auto_dont_off_text	A instalação leva alguns minutos. A impressora reinicia sozinha quando terminar.
+auto_restart_text	O Brasa OS inicia em seguida. A primeira partida leva alguns minutos.
+auto_failed	Falha ao instalar o Brasa OS
+auto_failed_text	A impressora permanece na recuperação. Consulte Registros → Atualizações para ver a causa.
+size_gb	%.1f GB
+size_mb	%.0f MB
+size_kb	%.0f KB
+size_b	%llu B
+pg_checking	Verificando
+pg_done	Concluído
+pg_bl_spl	Gravando o SPL do Kiln
+pg_bl_kernel2	Gravando o kernel 6.6 do Kiln em kernel2
+pg_bl_kernel	Gravando o kernel 6.6 do Kiln em kernel
+pg_bl_uboot	Gravando o U-Boot do Kiln
+pg_bl_step0	Etapa 0: primeiro MiB original salvo em /data e usershare
+pg_bl_step1	Etapa 1: SPL do Kiln (0x4600-0xA3FF, tamanho em 0x4, setor do cabeçalho por último)
+pg_bl_step1_up	Etapa 1: SPL desta versão (0x4600-0xA3FF, tamanho em 0x4, setor do cabeçalho por último)
+pg_bl_step2	Etapa 2: kernel 6.6 do Kiln em kernel2 (p3)
+pg_bl_step3	Etapa 3: kernel 6.6 do Kiln em kernel (p1)
+pg_bl_step4	Etapa 4: ajustes, estado e registros do U-Boot apagados em ota
+pg_bl_step4_up	Etapa 4: atualização preserva ajustes, estado e registros do U-Boot em ota
+pg_bl_step5	Etapa 5: U-Boot do Kiln em 0xA400 (corpo, depois cabeçalho)
+pg_bl_step5_up	Etapa 5: U-Boot desta versão em 0xA400 (zerar cabeçalho anterior e gravar corpo, depois cabeçalho)
+pg_rs_unpack	Extraindo %s
+pg_rs_root	Gravando o sistema Flashforge na partição B
+pg_rs_step1	Etapa 1: U-Boot do Kiln removido de 0xA400
+pg_rs_step2	Etapa 2: ajustes do U-Boot apagados de ota
+pg_rs_step3	Etapa 3: sistema original em rootfs2 (p4)
+pg_rs_step4	Etapa 4: kernel original em kernel2 (p3)
+pg_rs_step5	Etapa 5: kernel original em kernel (p1)
+pg_rs_step6	Etapa 6: carregador original da Flashforge (SPL)
+pg_rs_step7	Etapa 7: atualização da placa preparada e estado de instalação gravado
+pg_rs_step8	Etapa 8: partida configurada para a partição B
+pg_rs_step9	Etapa 9: ajustes e arquivos do sistema removidos

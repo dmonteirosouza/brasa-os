@@ -1,0 +1,61 @@
+diff --git a/src/ui/plugin/lua_bind_ui.cpp b/src/ui/plugin/lua_bind_ui.cpp
+--- a/src/ui/plugin/lua_bind_ui.cpp
++++ b/src/ui/plugin/lua_bind_ui.cpp
+@@ -10,7 +10,14 @@
+ #include "ui_touch_calibration_overlay.h"
+ #include "ui_widget_ref.h"
+ 
++#include "app_globals.h"
+ #include "brasa_ifs_notice.h"
++#include "core/update_queue.h"
++#include "i_moonraker_client.h"
++#include "pre_start_exclude.h"
++#include "printer_state.h"
++#include "ui_nav.h"
++#include "ui_panel_print_status.h"
+ #include "cold_pull_runner.h"
+ #include "display_manager.h"
+ #include "display_settings_manager.h"
+@@ -44,6 +51,34 @@
+ 
+ int brasa_unavailable(lua_State* L) {
+     lua_pushnil(L);
++    return 1;
++}
++
++bool brasa_objects_available() {
++    const auto* client = get_moonraker_client();
++    auto& printer = get_printer_state();
++    return client && client->get_connection_state() == helix::ConnectionState::CONNECTED &&
++           helix::printer_has_job(printer.print_state().get_print_job_state()) &&
++           helix::ui::pre_start_exclude_available(
++               helix::ui::printer_has_exclude_object(&printer), false,
++               printer.excluded_objects_state().get_defined_objects().size());
++}
++
++int brasa_skip_objects(lua_State* L) {
++    const bool available = LuaRuntime::from(L).plugin_id() == "brasa" && brasa_objects_available();
++    if (available) {
++        // Native print status can be buried under Brasa after automatic navigation.
++        // Remove the old entry first, then open the native map above the Brasa view.
++        if (auto* cached = PrintStatusPanel::get_cached_overlay();
++            cached && (helix::nav::is_in_stack(cached) || helix::nav::is_push_pending(cached))) {
++            helix::nav::close_overlay(cached);
++        }
++        helix::ui::queue_update("Brasa: open exclude object map", [] {
++            if (brasa_objects_available())
++                PrintStatusPanel::push_overlay_with_exclude_map(lv_screen_active());
++        });
++    }
++    lua_pushboolean(L, available);
+     return 1;
+ }
+ 
+@@ -1071,6 +1106,7 @@
+                                       {"edit_text", &ui_edit_text},
+                                       {"brasa_display", &brasa_display},
+                                       {"brasa_cold_pull", &brasa_cold_pull},
++                                      {"brasa_skip_objects", &brasa_skip_objects},
+                                       {nullptr, nullptr}};
+     lua_getglobal(L, "helix");
+     lua_newtable(L);

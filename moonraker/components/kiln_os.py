@@ -1,7 +1,7 @@
-# Kiln OS updates in Moonraker's update manager (docs/updates.md)
+# Brasa OS updates in Moonraker's update manager (docs/updates.md)
 #
-# Adds a "Kiln OS" entry to update_manager, so Fluidd (and anything else
-# using /machine/update/*) shows "Kiln OS vX -> vY" next to Fluidd and
+# Adds a "Brasa OS" entry to update_manager, so Fluidd (and anything else
+# using /machine/update/*) shows "Brasa OS vX -> vY" next to Fluidd and
 # installs it with its Update button:
 #   refresh: the newest release on the update server (GitHub or Gitea API)
 #            for the printer's update channel, against /etc/kiln-version.
@@ -11,7 +11,7 @@
 #            release candidates (pre-releases) too, and the final release
 #            once it is out. Switching back to stable never downgrades:
 #            an older stable release is not offered.
-#   update:  downloads kiln-os-VERSION-update.zip, checks it against the
+#   update:  downloads brasa-os-VERSION-update.zip, checks it against the
 #            release's SHA256SUMS, and hands it to ad5x-update-agent (root,
 #            S68ad5x-update-agent), which stages it for the recovery OS and
 #            reboots. The recovery installs it into slot B and boots it.
@@ -140,7 +140,7 @@ import pathlib
 import re
 import time
 import urllib.request
-from typing import (TYPE_CHECKING, Any, Callable, Dict, List, Optional,
+from typing import (TYPE_CHECKING, Any, Awaitable, Callable, Dict, List, Optional,
                     Tuple)
 
 from ..common import RequestType
@@ -367,11 +367,8 @@ def version_key(ver: str) -> tuple:
 
 
 def pick_release(rels: Any, channel: str) -> Optional[Dict[str, Any]]:
-    """The release a channel offers from a release list (GitHub's or
-    Gitea's /releases): the newest Kiln OS tag by version_key, drafts left
-    out; pre-releases (release candidates) only on "test". None when there
-    is none. (The stable channel asks the server for releases/latest; this
-    gives the same release from a list.)"""
+    """Return the newest versioned release. Drafts and internal builds are
+    skipped. Only the test channel considers release candidates."""
     best: Optional[Dict[str, Any]] = None
     if not isinstance(rels, list):
         return None
@@ -1064,15 +1061,16 @@ def sha256_file(path: pathlib.Path) -> str:
 
 # The update manager's key for Kiln OS. Fluidd looks entries up by their
 # "name" (hasUpdate, the Update button), so key and name must be the same.
-KILN_OS = "Kiln OS"
+BRASA_OS = "Brasa OS"
+BRASA_REPO = "dmonteirosouza/brasa-os"
 
 
 class KilnDeploy(BaseDeploy):
-    """The "Kiln OS" entry: Kiln OS releases (tags vX.Y.Z)."""
+    """The Brasa OS update entry for versioned firmware releases."""
 
     def __init__(self, config: ConfigHelper, src: Source,
                  channel: Callable[[], Any]) -> None:
-        super().__init__(config, KILN_OS, KILN_OS)
+        super().__init__(config, BRASA_OS, BRASA_OS)
         self.src = src
         # async: the update channel ("stable" or "test")
         self.get_channel = channel
@@ -1087,6 +1085,7 @@ class KilnDeploy(BaseDeploy):
         self.sums_url = ""
         self.notes = ""
         self.warnings: List[str] = []
+        self.panel_update: Dict[str, str] = {"state": "idle"}
 
     async def initialize(self) -> Dict[str, Any]:
         storage = await super().initialize()
@@ -1127,21 +1126,15 @@ class KilnDeploy(BaseDeploy):
         self.warnings = []
         try:
             self.channel = await self.get_channel()
-            if self.channel == "test":
-                # Everything but drafts; the newest Kiln OS version wins
-                # (v1.0.0-rc2 < v1.0.0: the final after its candidates)
-                rel = pick_release(
-                    await self.src.api("releases?limit=50&per_page=50"),
-                    "test")
-                if rel is None:
-                    raise self.server.error("no Kiln OS release found")
-            else:
-                # "latest": no drafts and no pre-releases (release
-                # candidates, the daily packages)
-                rel = await self.src.api("releases/latest")
-            assert isinstance(rel, dict)
+            releases = await self.src.api("releases?limit=50&per_page=50")
+            if not isinstance(releases, list):
+                raise self.server.error("invalid Brasa OS release list")
+            rel = pick_release(releases, self.channel)
+            if rel is None:
+                self.forget_release()
+                return
             tag = str(rel.get("tag_name", ""))
-            zip_name = f"kiln-os-{tag}-update.zip"
+            zip_name = f"brasa-os-{tag}-update.zip"
             assets = {a.get("name"): a for a in rel.get("assets", [])}
             if zip_name not in assets or "SHA256SUMS" not in assets:
                 raise self.server.error(
@@ -1161,18 +1154,24 @@ class KilnDeploy(BaseDeploy):
         self.log_info(f"local {self.version}, newest {self.remote_version} "
                       f"({self.channel} channel)")
 
-    async def update(self) -> bool:
+    async def update(
+        self, before_handover: Optional[Callable[[], Awaitable[None]]] = None
+    ) -> bool:
         if not self._has_update():
-            self.notify("Kiln OS is up to date")
+            self.notify("No Brasa OS update available")
             return False
+        # A channel change can reset the offer while the download is running.
+        version, name = self.remote_version, self.zip_name
         _, sha = await self.src.fetch_checked(
-            self.zip_url, self.sums_url, self.zip_name, self.zip_size,
+            self.zip_url, self.sums_url, name, self.zip_size,
             self.notify)
+        if before_handover is not None:
+            await before_handover()
         # The agent stages it for the recovery OS (ad5x-update), reboots
         self.notify("Staging the update for the recovery OS...")
-        await self.src.hand_over(self.zip_name, sha, ("rebooting",))
+        await self.src.hand_over(name, sha, ("rebooting",))
         self.notify(
-            f"Kiln OS {self.remote_version} staged. The printer reboots "
+            f"Brasa OS {version} staged. The printer reboots "
             "now, installs it in the recovery OS and starts again (3-6 "
             "minutes).", is_complete=True)
         return True
@@ -1182,7 +1181,7 @@ class KilnDeploy(BaseDeploy):
 
     def get_update_status(self) -> Dict[str, Any]:
         return {
-            "name": KILN_OS,
+            "name": BRASA_OS,
             "configured_type": "kiln_os",
             "version": self.version,
             "remote_version": self.remote_version,
@@ -1190,6 +1189,8 @@ class KilnDeploy(BaseDeploy):
             "remote_url": self.release_url.split("/releases")[0],
             "release_notes": self.notes,
             "channel": self.channel,
+            "update_available": self._has_update(),
+            "panel_update": dict(self.panel_update),
             "is_valid": True,
             "debug_enabled": False,
             "info_tags": [],
@@ -1348,6 +1349,9 @@ class KilnOS:
         self.server.register_endpoint(
             "/machine/kiln_os/channel", RequestType.POST,
             self._handle_channel)
+        self.server.register_endpoint(
+            "/machine/kiln_os/install_update", RequestType.POST,
+            self._handle_install_update)
         # GET and POST: JSON-RPC machine.kiln_os.get_memory and
         # machine.kiln_os.post_memory (Moonraker's names for an endpoint
         # with two request types)
@@ -1378,6 +1382,7 @@ class KilnOS:
             "announcements:dismissed", self._on_announcement_dismissed)
         self.notice_lock = asyncio.Lock()
         self.deploy: Optional[KilnDeploy] = None
+        self.panel_update_task: Optional[asyncio.Task] = None
         # The web interfaces' update entries (update_manager's updaters
         # dict) and the ones parked while their UI isn't served
         self.um: Any = None
@@ -1418,11 +1423,16 @@ class KilnOS:
         server_url = config.get("server")
         repo = config.get("repo")
         token_file = pathlib.Path(
-            config.get("token_file", "/data/ad5x/kiln-os.token"))
+            config.get("token_file", "/data/ad5x/brasa-os.token"))
+        # Older Brasa images inherited the upstream update configuration.
+        # Do not offer an upstream firmware package on those installations.
+        if server_url.rstrip("/") == "https://github.com" and repo == "djvalic/kiln-os":
+            repo = BRASA_REPO
+            token_file = pathlib.Path("/data/ad5x/brasa-os.token")
         um = self.server.load_component(config, "update_manager", None)
         if um is None:
             self.server.add_warning(
-                "[kiln_os]: needs [update_manager]; Kiln OS updates off")
+                "[kiln_os]: needs [update_manager]; Brasa OS updates off")
             return
         # Before update_manager's own init: it initializes (and later
         # refreshes) only the entries left in its dict
@@ -1434,7 +1444,7 @@ class KilnOS:
         src = Source(self.server, server_url, repo, token_file)
         cfg = um.app_config.read_supplemental_dict({"kiln_os": {}})
         self.deploy = KilnDeploy(cfg, src, self.get_channel)
-        um.updaters[KILN_OS] = self.deploy
+        um.updaters[BRASA_OS] = self.deploy
         self.updates = True
         self.apps = []
         for name in ("klipper", "moonraker"):
@@ -1475,6 +1485,99 @@ class KilnOS:
             self.deploy.forget_release()
         logging.info(f"kiln_os: update channel {old} -> {ch}")
         return {"channel": ch, "previous": old}
+
+    async def _require_update_idle(self) -> None:
+        klippy = self.server.lookup_component("klippy_connection")
+        kapis = self.server.lookup_component("klippy_apis")
+        objects = {
+            "print_stats": ["state"], "virtual_sdcard": ["is_active"],
+            "pause_resume": ["is_paused"], "idle_timeout": ["state"],
+            "extruder": ["target"], "heater_bed": ["target"],
+            "ad5x_setup": ["state"], "ifs": ["busy", "operation"],
+            "ad5x_resume": ["interrupted", "preparing", "recovery"],
+        }
+        status = (
+            await kapis.query_objects(objects, None) if klippy.is_ready() else None
+        )
+        if not status or not klippy.is_ready():
+            raise KilnError("print_state_unknown",
+                            "The printer state could not be verified", 409)
+        job = status.get("print_stats", {}).get("state")
+        sd_active = status.get("virtual_sdcard", {}).get("is_active")
+        paused = status.get("pause_resume", {}).get("is_paused")
+        resume = status.get("ad5x_resume", {})
+        if job in ("printing", "paused") or sd_active or paused:
+            raise KilnError("printing", "A print is running or paused", 409)
+        if any(resume.get(key) for key in ("interrupted", "preparing", "recovery")):
+            raise KilnError("resume_pending",
+                            "A print recovery is pending or running", 409)
+        ifs = status.get("ifs", {})
+        if job not in ("standby", "complete", "cancelled", "error") \
+                or sd_active is not False \
+                or status.get("idle_timeout", {}).get("state") not in ("Idle", "Ready") \
+                or status.get("ad5x_setup", {}).get("state") in ("running", "waiting_user") \
+                or ifs.get("busy") or ifs.get("operation") \
+                or any(status.get(heater, {}).get("target") != 0
+                       for heater in ("extruder", "heater_bed")):
+            raise KilnError("printer_busy", "Wait for the printer to be idle", 409)
+
+    def _require_offered_update(self, deploy: KilnDeploy,
+                                version: str, channel: str) -> None:
+        if deploy.warnings or not deploy._has_update() \
+                or (deploy.remote_version, deploy.channel) != (version, channel):
+            raise KilnError("update_changed",
+                            "The offered Brasa OS update has changed", 409)
+
+    async def _handle_install_update(self, web_request: WebRequest
+                                     ) -> Dict[str, str]:
+        version = web_request.get_str("version", "")
+        channel = web_request.get_str("channel", "")
+        if not OS_TAG.fullmatch(version) or channel not in CHANNELS:
+            raise bad_parameter("Confirm the offered version and channel")
+        deploy, um = self.deploy, self.um
+        if deploy is None or deploy.src.server_url != "https://github.com" \
+                or deploy.src.repo != BRASA_REPO:
+            raise KilnError("not_available", "Brasa OS updates are unavailable", 503)
+        if um.cmd_request_lock.locked() or deploy.panel_update["state"] == "rebooting":
+            raise KilnError("update_busy", "The update manager is busy", 409)
+        # Hold the same lock as Moonraker's updater until the background job
+        # completes so refreshes or web clients cannot replace its download.
+        await um.cmd_request_lock.acquire()
+        try:
+            if self.server.lookup_component("machine").validation_enabled():
+                raise KilnError("starting_up", "The printer is still starting up", 409)
+            await self._require_update_idle()
+            self._require_offered_update(deploy, version, channel)
+            um.cmd_helper.set_update_info(BRASA_OS, id(web_request))
+            deploy.panel_update = {"state": "downloading", "version": version}
+            self.panel_update_task = asyncio.create_task(
+                self._run_panel_update(deploy, version, channel))
+        except BaseException:
+            um.cmd_request_lock.release()
+            raise
+        return dict(deploy.panel_update)
+
+    async def _run_panel_update(self, deploy: KilnDeploy,
+                                version: str, channel: str) -> None:
+        async def before_handover() -> None:
+            await self._require_update_idle()
+            self._require_offered_update(deploy, version, channel)
+            deploy.panel_update = {"state": "staging", "version": version}
+
+        try:
+            self._require_offered_update(deploy, version, channel)
+            if not await deploy.update(before_handover):
+                raise KilnError("update_changed", "The update is no longer available", 409)
+            deploy.panel_update = {"state": "rebooting", "version": version}
+        except Exception as error:
+            reason = error.reason if isinstance(error, KilnError) else "update_failed"
+            deploy.panel_update = {"state": "failed", "version": version, "reason": reason}
+            logging.exception("Brasa OS: panel update to %s failed", version)
+            deploy.notify(f"Error updating {BRASA_OS}: {error}", is_complete=True)
+        finally:
+            self.um.cmd_helper.clear_update_info()
+            self.um.cmd_request_lock.release()
+            self.panel_update_task = None
 
     async def _handle_info(self, web_request: WebRequest) -> Dict[str, Any]:
         # The reply is the object itself (Moonraker adds one "result")

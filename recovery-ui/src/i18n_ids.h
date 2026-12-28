@@ -315,6 +315,7 @@ enum rui_str {
 typedef enum {
 	LANG_EN,
 	LANG_RU,
+	LANG_PT,
 	LANG__COUNT
 } rui_lang;
 

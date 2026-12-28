@@ -645,7 +645,7 @@ static bool cur_ip(char *ip, size_t cap, char *ifc, size_t icap)
 /* ------------------------------------------------------------------- home */
 
 static struct {
-	lv_obj_t *ip, *slot, *trace, *last, *chip;
+	lv_obj_t *ip, *slot, *next_boot, *trace, *last, *chip;
 	unsigned seen;
 } hm;
 
@@ -750,8 +750,8 @@ static void home_refresh(void)
 	const char *boots = !have_flag ? tr(RS_BOOT_FLAG_UNREADABLE)
 		: !strcmp(flag, "ota:kernel2") ? tr(RS_NEXT_MAIN)
 		: tr(RS_NEXT_RECOVERY);
-	set_iconed(hm.slot, LV_SYMBOL_DRIVE, "   ", tr(RS_HOME_SLOT),
-		slot_word(main_os_text(slotb, sizeof(slotb))), boots);
+	lv_label_set_text_fmt(hm.slot, tr(RS_HOME_SLOT), slot_word(main_os_text(slotb, sizeof(slotb))));
+	lv_label_set_text(hm.next_boot, boots);
 
 	if (kv("main_trace", buf, sizeof(buf)))
 		set_iconed(hm.trace, LV_SYMBOL_EYE_OPEN, "   ", tr(RS_HOME_TRACE), buf);
@@ -828,11 +828,21 @@ static void page_home(void)
 	lv_obj_set_style_pad_ver(st, 10, 0);
 	lv_obj_set_style_pad_hor(st, 16, 0);
 	hm.ip = label(st, "", F20, C_TEXT);
-	hm.slot = label(st, "", F20, C_TEXT);
+	lv_obj_t *boot_row = box(st, LV_FLEX_FLOW_ROW);
+	lv_obj_set_size(boot_row, lv_pct(100), lv_font_get_line_height(F20));
+	lv_obj_set_style_pad_column(boot_row, 12, 0);
+	lv_obj_set_flex_align(boot_row, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+	lv_obj_set_width(label(boot_row, LV_SYMBOL_DRIVE, F20, C_TEXT), 27);
+	hm.slot = label(boot_row, "", F16, C_TEXT);
+	lv_obj_set_width(hm.slot, 0);
+	lv_obj_set_height(hm.slot, lv_font_get_line_height(F16));
+	lv_obj_set_flex_grow(hm.slot, 1);
+	lv_label_set_long_mode(hm.slot, LV_LABEL_LONG_MODE_DOTS);
+	hm.next_boot = label(boot_row, "", F16, C_MUTED);
 	hm.trace = label(st, "", F20, C_MUTED);
 	hm.last = label(st, "", F20, C_MUTED);
-	lv_obj_t *one[4] = { hm.ip, hm.slot, hm.trace, hm.last };
-	for (int i = 0; i < 4; i++) {	/* one line each, "..." if longer */
+	lv_obj_t *one[] = { hm.ip, hm.trace, hm.last };
+	for (unsigned i = 0; i < sizeof(one) / sizeof(one[0]); i++) {
 		lv_label_set_long_mode(one[i], LV_LABEL_LONG_MODE_DOTS);
 		lv_obj_set_size(one[i], lv_pct(100), lv_font_get_line_height(F20));
 	}

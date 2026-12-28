@@ -1,12 +1,22 @@
 local root=os.getenv('BRASA_ROOT') or 'work/kiln-os/ui/brasa/helix-plugin/brasa'
 package.path=root..'/?.lua;'..package.path
 local handlers,labels,seen,overlays={},{},{},{}
+local rendered={}
 local locale=require('locales.pt')
 local function T(key,...)
  return string.format(assert(locale[key],'Missing alert translation: '..key),...)
 end
 local online,klippy=true,'ready'
 local journal_available=true
+local remote_view={name='screen',service='iframe',enabled=true,stream_url='/screen/',
+                   snapshot_url='/screen/?action=snapshot'}
+local camera={name='Chamber/Bed',service='mjpegstreamer-adaptive',enabled=true,
+              stream_url='/webcam/stream',snapshot_url='/webcam/snapshot'}
+local secondary_camera={name='Camera 2',enabled=true,stream_url='/webcam2/stream'}
+local disabled_camera={name='Disabled',enabled=false,snapshot_url='/webcam/snapshot'}
+local webcam_reply={webcams={remote_view}}
+local info_reply={components={'database','webcam'},failed_components={}}
+local timelapse_reply
 local status={ifs={connected=true},print_stats={state='standby'}}
 local historical={
  {id='heater1',time=1760000000,code='heater',component='nozzle'},
@@ -34,23 +44,29 @@ helix.ui.overlay=function(component,attrs)
 end
 helix.canvas=function()
  return {clear=function()labels={}end,rect=function()end,circle=function()end,line=function()end,
-  text=function(_,_,_,text)labels[#labels+1]=text end,commit=function()end}
+  text=function(_,_,_,text)labels[#labels+1]=text end,
+  commit=function()rendered[#rendered+1]=table.concat(labels,'\n')end}
 end
 helix.timer.every=function()end
 helix.printer.get=function(key)
  if key=='connected' then return online elseif key=='klippy_state' then return klippy end
 end
 local query_count=0
-local diagnosed_ifs={connected=true,loaded_channels={1,3}}
 helix.moonraker.query=function(objects)
  query_count=query_count+1
  assert(objects['filament_switch_sensor toolhead'])
- return {result={status={ifs=diagnosed_ifs,
+ return {result={status={ifs={connected=true,loaded_channels={1,3}},
   extruder={temperature=31.5},heater_bed={temperature=30},
   ['filament_switch_sensor toolhead']={enabled=true,filament_detected=false}}}}
 end
 helix.moonraker.call=function(method,params)
  assert(online,'Do not call Moonraker while offline')
+ if method=='server.webcams.list' then return webcam_reply and {result=webcam_reply} end
+ if method=='server.info' then return info_reply and {result=info_reply} end
+ if method=='machine.timelapse.get_settings' then
+  assert(timelapse_reply~=false,'Do not query settings when the plugin is inactive')
+  return timelapse_reply
+ end
  assert(params.namespace=='brasa-ui')
  if method=='server.database.get_item' then
   if params.key=='alerts' then return {result={value={available=journal_available,events=historical}}} end
@@ -72,6 +88,15 @@ assert(last().attrs.context:find('Bico',1,true) and last().attrs.guide:find('esf
 assert(seen[1]=='heater1' and last().attrs.state=='Lido')
 close()
 assert(has('Lido'))
+for index,event in ipairs({'Falha de temperatura','Falta de filamento detectada',
+                            'Klipper voltou a responder','Impressão concluída'}) do
+ if index>1 then
+  handlers.alerts_item(tostring(index))
+  assert(last().attrs.event==event and last().attrs.state=='Lido')
+  assert(seen[index]==historical[index].id)
+  close()
+ end
+end
 handlers.alerts_page('next')
 handlers.alerts_item('1')
 assert(last().attrs.event=='Problema no IFS' and last().attrs.context:find('Slot 2',1,true))
@@ -81,6 +106,8 @@ assert(last().attrs.ifs_value=='2 slots com filamento')
 assert(last().attrs.klipper_value=='Pronto')
 assert(last().attrs.sensor_value=='Sem filamento no sensor')
 assert(last().attrs.heaters_value:find('31.5 °C',1,true))
+assert(last().attrs.camera_value=='Nenhuma câmera configurada')
+assert(last().attrs.timelapse_value=='Plugin inativo')
 close()
 handlers.alerts_page('previous')
 online=false;handlers.alerts_refresh()
@@ -90,6 +117,7 @@ assert(last().attrs.state=='Ativo' and last().attrs.guide:find('Moonraker',1,tru
 close()
 handlers.alerts_diagnostics()
 assert(query_count==1 and last().attrs.sensor_value=='Sem leitura')
+assert(last().attrs.camera_value=='Sem leitura' and last().attrs.timelapse_value=='Sem leitura')
 close()
 close()
 online=true;locale=require('locales.en')
@@ -105,45 +133,73 @@ assert(has('Klipper stopped') and has('Live · 1 active'))
 close()
 klippy='ready';historical={};status={};handlers.alerts()
 assert(has('No alerts have been recorded.'))
-status.ifs={connected=true,error='load channel 2: filament did not reach the toolhead',error_channel=2}
-handlers.alerts_refresh()
-handlers.alerts_item('1')
-assert(last().attrs.event=='Filament did not reach the toolhead')
-assert(last().attrs.context:find('Slot 2',1,true) and last().attrs.context:find('Loading',1,true))
+assert(has(locale.alerts_empty_detail))
+status={ifs={connected=true,busy=true,operation='swap',phase='feeding'}}
+handlers.alerts_refresh();assert(has('Live · 0 active'),'A normal swap should not trigger a fault')
+status={ifs={connected=false}}
+handlers.alerts_refresh();assert(has('Live · 1 active'),'IFS link loss raises a live incident')
+historical={{id='ifs-fault',time=1760000000,code='ifs',slot=4}}
+status={ifs={connected=true,error='IFS: load channel 4 faulted',error_channel=4}}
+handlers.alerts_refresh();assert(has('Live · 1 active'),'A feeder fault is active even when the IFS is online')
+local raw='IFS: load channel 3: filament did not reach the toolhead'
+status={ifs={connected=true,error=raw,error_channel=3},print_stats={state='error',message=raw}}
+for _,lang in ipairs({'en','pt'}) do
+ locale=require('locales.'..lang)
+ handlers.alerts_refresh()
+ assert(has(locale.alerts_live_one) and has(locale.alert_ifs_load))
+ handlers.alerts_item('1')
+ assert(last().attrs.context:find('Slot 3',1,true) and last().attrs.guide==locale.alert_ifs_load_guide)
+ assert(last().attrs.event~=raw)
+ close()
+end
+locale=require('locales.en')
+status={ifs={connected=true,error='',busy=false}}
+handlers.alerts_refresh();assert(has('Live · 0 active') and has(locale.alert_ifs),'Recovery clears the live incident and keeps its journal entry')
 close()
-locale=require('locales.pt')
-status.ifs={connected=true,error='unload channel 4: filament still in the toolhead',error_channel=4}
-historical={{id='ifs-load',time=1760000000,code='ifs_load',slot=2}}
-handlers.alerts_refresh()
-handlers.alerts_item('1')
-assert(last().attrs.event=='Filamento ficou no cabeçote')
-assert(last().attrs.context:find('Slot 4',1,true) and last().attrs.context:find('Recolhimento',1,true))
-close()
-handlers.alerts_item('2')
-assert(last().attrs.event=='Filamento não chegou ao cabeçote' and last().attrs.state=='Lido')
-close()
-status.ifs={connected=false,error='unload channel 4: filament still in the toolhead',error_channel=4}
-diagnosed_ifs={connected=false}
-handlers.alerts_refresh()
-handlers.alerts_item('1')
-assert(last().attrs.event=='IFS sem comunicação' and not last().attrs.context:find('Slot',1,true))
-close()
-handlers.alerts_diagnostics()
-assert(last().attrs.ifs_value=='IFS sem comunicação')
-close()
-status.ifs={connected=true,loaded_channels={1,2,3,4}}
-handlers.alerts_refresh()
-assert(has('Em tempo real · 0 ativos') and not has('IFS sem comunicação'))
-assert(has('Filamento não chegou ao cabeçote'),'Recovery must preserve historical alerts')
-status.ifs={connected=true,error='load channel 2 timed out (state 7, stall 0)',error_channel=2}
-handlers.alerts_refresh()
-handlers.alerts_item('1')
-assert(last().attrs.event=='Problema no IFS')
-close()
-status={};historical={};locale=require('locales.en')
-close()
-journal_available=false
-require('alerts')(T,function()return status end,function()return 'Test Wi-Fi','192.0.2.1' end)
-handlers.alerts()
-assert(has('History is unavailable. Tap Refresh.'))
+historical={}
+for _,lang in ipairs({'pt','en'}) do
+ locale=require('locales.'..lang)
+ journal_available=true
+ rendered={}
+ require('alerts')(T,function()return status end,function()return 'Test Wi-Fi','192.0.2.1' end)
+ handlers.alerts()
+ assert(rendered[1]:find(locale.alerts_loading,1,true))
+ assert(rendered[1]:find(locale.state_wait_detail,1,true))
+ assert(has(locale.alerts_empty) and has(locale.alerts_empty_detail))
+ assert(not has(T('alerts_page',1,1)))
+ journal_available=false
+ handlers.alerts_refresh()
+ assert(has(locale.alerts_unavailable) and has(locale.history_unavailable_detail))
+ assert(not has(locale.alerts_empty),'A failed refresh after an empty history must report the failure')
+ close()
+end
+local function accessories(webcams,info,timelapse,expected_camera,expected_timelapse,count)
+ webcam_reply,info_reply,timelapse_reply=webcams,info,timelapse
+ handlers.alerts_diagnostics()
+ local attrs=last().attrs
+ assert(attrs.camera_label==T('alerts_camera_label') and attrs.timelapse_label==T('alerts_timelapse_label'))
+ assert(attrs.camera_value==T(expected_camera,count),attrs.camera_value)
+ assert(attrs.timelapse_value==T(expected_timelapse),attrs.timelapse_value)
+ close()
+end
+for _,lang in ipairs({'pt','en'}) do
+ locale=require('locales.'..lang)
+ local inactive={components={'webcam'}}
+ local active={components={'webcam','timelapse'}}
+ local failed={components={'webcam'},failed_components={'timelapse'}}
+ accessories({webcams={remote_view}},inactive,false,'alerts_camera_none','alerts_timelapse_inactive')
+ accessories({webcams={remote_view,disabled_camera}},failed,false,'alerts_camera_disabled','alerts_timelapse_failed')
+ accessories({webcams={remote_view}},active,{enabled=true},'alerts_camera_none','alerts_timelapse_no_camera')
+ accessories({webcams={remote_view,camera}},active,{enabled=false},'alerts_camera_one','alerts_timelapse_disabled')
+ accessories({webcams={remote_view,camera,secondary_camera}},active,
+             {result={enabled=true,camera=camera.name}},'alerts_camera_many','alerts_timelapse_enabled',2)
+ accessories({webcams={remote_view,camera}},active,
+             {enabled=true,camera=remote_view.name},'alerts_camera_one','alerts_timelapse_select')
+ accessories({webcams={camera}},active,{enabled=true,camera=camera.name,
+             snapshoturl='http://printer.lan/screen/?action=snapshot'},'alerts_camera_one','alerts_timelapse_select')
+ accessories({webcams={secondary_camera}},active,
+             {enabled=true,camera=secondary_camera.name},'alerts_camera_one','alerts_timelapse_select')
+ accessories({webcams={camera}},active,nil,'alerts_camera_one','alerts_no_reading')
+ accessories(nil,nil,nil,'alerts_no_reading','alerts_no_reading')
+end
 print('PASS: alert history, read persistence, live state, diagnostics, guidance and offline display')

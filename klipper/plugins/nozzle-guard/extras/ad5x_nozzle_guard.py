@@ -164,13 +164,16 @@ class NozzleGuard:
                                "" if z is None else " at Z %.2f" % z))
         self.reactor.register_callback(lambda e: self._pause(msg))
     def _pause(self, msg):
+        if (not self.armed or not self.enabled or self.pause_resume is None
+                or self._print_state() != "printing"
+                or self._suspend_reason(self.reactor.monotonic())):
+            return
         self.gcode.respond_raw("!! " + msg)
-        if self.pause_resume is not None and not self.pause_resume.is_paused:
-            self.pause_resume.send_pause_command()
-            try:
-                self.gcode.run_script("PAUSE")
-            except Exception:
-                logging.exception("nozzle-guard: PAUSE failed")
+        self.pause_resume.send_pause_command()
+        try:
+            self.gcode.run_script("PAUSE")
+        except Exception:
+            logging.exception("nozzle-guard: PAUSE failed")
     def get_status(self, eventtime):
         return {'enabled': self.enabled, 'armed': self.armed,
                 'watching': self.armed and self.suspended is None,

@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="chamber_light" type="string" default=""/>
+    <prop name="no_data" type="string" default=""/>
+    <prop name="preheat_title" type="string" default=""/>
+    <prop name="preheat_targets" type="string" default=""/>
+    <prop name="preheat_start" type="string" default=""/>
+    <prop name="preheat_stop" type="string" default=""/>
+    <prop name="nozzle" type="string" default=""/>
+    <prop name="bed" type="string" default=""/>
+    <prop name="options" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame" sidebar_selection_top="72">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="16" style_pad_gap="12" flex_flow="column" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <ui_card width="100%" height="66" style_pad_all="14" style_radius="12" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_gap="10" scrollable="false">
+          <icon src="lightbulb_outline" size="sm" variant="secondary" clickable="false"/>
+          <text_body text="$chamber_light" flex_grow="1" clickable="false"/>
+          <text_small text="$no_data" style_text_color="#text_muted" clickable="false">
+            <bind_flag_if_not_eq subject="brasa__chamber_light" flag="hidden" ref_value="-1"/>
+          </text_small>
+          <lv_switch width="60" height="32" ext_click_area="8">
+            <bind_flag_if_eq subject="brasa__chamber_light" flag="hidden" ref_value="-1"/>
+            <bind_state_if_eq subject="brasa__chamber_light" state="checked" ref_value="1"/>
+            <bind_state_if_eq subject="brasa__manual_locked" state="disabled" ref_value="1"/>
+            <event_cb trigger="value_changed" callback="plugin_event" user_data="brasa__chamber_light_toggle"/>
+          </lv_switch>
+        </ui_card>
+        <ui_card width="100%" height="276" style_pad_all="14" style_radius="12" flex_flow="column" style_pad_gap="9" scrollable="false">
+          <lv_obj width="100%" height="27" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" clickable="false" scrollable="false">
+            <icon src="fire" size="sm" variant="warning" clickable="false"/>
+            <text_body text="$preheat_title" clickable="false"/>
+          </lv_obj>
+          <lv_obj width="100%" height="55" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" clickable="false" scrollable="false">
+            <lv_obj flex_grow="1" height="55" style_bg_opa="255" style_bg_color="#elevated_bg" style_radius="9" style_border_width="0" style_pad_all="0" clickable="false" scrollable="false">
+              <icon src="nozzle_outline" x="10" y="8" size="xs" variant="warning" clickable="false"/>
+              <lv_label x="34" y="7" text="$nozzle" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+              <lv_label x="11" y="26" bind_text="brasa__nozzle" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+              <lv_label x="116" y="30" bind_text="brasa__nozzle_target" style_text_font="#font_small" style_text_color="#text_muted" clickable="false"/>
+              <lv_label x="-12" y="0" align="right_mid" bind_text="brasa__nozzle_state" style_text_font="#font_xs" style_text_color="#secondary" clickable="false"/>
+            </lv_obj>
+            <lv_obj flex_grow="1" height="55" style_bg_opa="255" style_bg_color="#elevated_bg" style_radius="9" style_border_width="0" style_pad_all="0" clickable="false" scrollable="false">
+              <icon src="radiator" x="10" y="8" size="xs" variant="secondary" clickable="false"/>
+              <lv_label x="34" y="7" text="$bed" style_text_font="#font_xs" style_text_color="#text_muted" clickable="false"/>
+              <lv_label x="11" y="26" bind_text="brasa__bed" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
+              <lv_label x="116" y="30" bind_text="brasa__bed_target" style_text_font="#font_small" style_text_color="#text_muted" clickable="false"/>
+              <lv_label x="-12" y="0" align="right_mid" bind_text="brasa__bed_state" style_text_font="#font_xs" style_text_color="#secondary" clickable="false"/>
+            </lv_obj>
+          </lv_obj>
+          <text_small text="$preheat_targets" clickable="false"/>
+          <lv_dropdown width="100%" height="48" options="$options" bind_value="brasa__preference_choice" scrollbar_mode="off">
+            <bind_state_if_eq subject="brasa__manual_locked" state="disabled" ref_value="1"/>
+            <lv_dropdown-list style_max_height="248" scrollbar_mode="auto" scroll_dir="ver" scroll_elastic="false"/>
+          </lv_dropdown>
+          <lv_obj width="100%" height="46" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_pad_all="0" style_pad_gap="10" style_bg_opa="0" style_border_width="0" clickable="false" scrollable="false">
+            <lv_obj width="210" height="46" style_pad_all="0" style_radius="10" style_bg_color="#primary" style_bg_opa="255" clickable="true" scrollable="false">
+              <bind_state_if_eq subject="brasa__manual_locked" state="disabled" ref_value="1"/>
+              <style selector="disabled" opa="140"/>
+              <brasa__action_content glyph="fire" label="$preheat_start" label_width="163" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
+              <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__preheat_start"/>
+            </lv_obj>
+            <lv_obj width="245" height="46" style_pad_all="0" style_radius="10" style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
+              <bind_state_if_eq subject="brasa__manual_locked" state="disabled" ref_value="1"/>
+              <style selector="disabled" opa="140"/>
+              <brasa__action_content glyph="thermometer_off" label="$preheat_stop" label_width="198"/>
+              <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__preheat_stop"/>
+            </lv_obj>
+          </lv_obj>
+        </ui_card>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

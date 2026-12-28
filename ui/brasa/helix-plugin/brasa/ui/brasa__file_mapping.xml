@@ -7,7 +7,8 @@
     <prop name="suggested" type="string" default=""/>
     <prop name="selected" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame" sidebar_selection_top="282">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <lv_obj x="0" y="0" width="676" height="230" style_pad_all="0" style_radius="13"
@@ -19,23 +20,23 @@
         <lv_obj width="100%" height="365" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
           <bind_flag_if_eq subject="brasa__job_stage" flag="hidden" ref_value="0"/>
           <plugin_canvas name="brasa__mapping_tools" x="0" y="0" width="676" height="65" clickable="false"/>
-          <lv_obj x="0" y="0" width="162" height="64" style_bg_opa="0" style_border_width="0"
+          <lv_obj x="0" y="0" width="160" height="64" style_bg_opa="0" style_border_width="0"
                 scrollable="false" clickable="true">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_tool:1"/>
           </lv_obj>
-          <lv_obj x="171" y="0" width="162" height="64" style_bg_opa="0" style_border_width="0"
+          <lv_obj x="172" y="0" width="160" height="64" style_bg_opa="0" style_border_width="0"
                 scrollable="false" clickable="true">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_tool:2"/>
           </lv_obj>
-          <lv_obj x="342" y="0" width="162" height="64" style_bg_opa="0" style_border_width="0"
+          <lv_obj x="344" y="0" width="160" height="64" style_bg_opa="0" style_border_width="0"
                 scrollable="false" clickable="true">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_tool:3"/>
           </lv_obj>
-          <lv_obj x="513" y="0" width="162" height="64" style_bg_opa="0" style_border_width="0"
+          <lv_obj x="516" y="0" width="160" height="64" style_bg_opa="0" style_border_width="0"
                 scrollable="false" clickable="true">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_tool:4"/>
           </lv_obj>
-          <lv_obj x="0" y="74" width="676" height="44" style_pad_all="0" style_radius="13"
+          <lv_obj x="0" y="76" width="676" height="44" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
             <lv_obj x="12" y="10" width="22" height="22" style_radius="11" style_pad_all="0"
                     style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
@@ -43,17 +44,17 @@
             </lv_obj>
             <lv_label x="47" y="11" width="605" height="24" bind_text="brasa__job_step" style_text_font="#font_body" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
           </lv_obj>
-          <lv_obj x="0" y="128" width="163" height="171" style_pad_all="0" style_radius="13"
+          <lv_obj x="0" y="132" width="160" height="171" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_slot:1"/>
             <bind_state_if_eq subject="brasa__job_slot1" state="disabled" ref_value="-1"/>
             <style selector="disabled" opa="145"/>
-            <lv_obj x="0" y="0" width="161" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
+            <lv_obj x="0" y="0" width="158" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
                     style_border_color="#primary" style_bg_color="#primary" style_bg_opa="28" clickable="false" scrollable="false">
               <bind_flag_if_lt subject="brasa__job_slot1" flag="hidden" ref_value="1"/>
             </lv_obj>
             <lv_label x="12" y="9" width="120" height="23" text="Slot 1" style_text_font="#font_small" style_text_color="#text"/>
-            <lv_obj x="53" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
+            <lv_obj x="51" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
                     style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
               <bind_style_prop prop="bg_color" subject="brasa__color1"/>
               <lv_obj align="center" width="24" height="24" style_pad_all="0" style_radius="12" style_bg_color="#card_bg"
@@ -61,34 +62,34 @@
                 <icon src="filament_outline" size="xs" align="center" variant="secondary" clickable="false"/>
               </lv_obj>
             </lv_obj>
-            <lv_label x="8" y="98" width="145" height="26" bind_text="brasa__material1" style_text_align="center"
+            <lv_label x="8" y="98" width="142" height="26" bind_text="brasa__material1" style_text_align="center"
                       style_text_font="#font_body" style_text_color="#text" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="123" width="145" height="22" bind_text="brasa__color_name1" style_text_align="center"
+            <lv_label x="8" y="123" width="142" height="22" bind_text="brasa__color_name1" style_text_align="center"
                       style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="146" width="145" height="20" text="$unavailable" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$unavailable" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#text_muted" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot1" flag="hidden" ref_value="-1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$selected" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$selected" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot1" flag="hidden" ref_value="1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$suggested" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$suggested" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot1" flag="hidden" ref_value="2"/>
             </lv_label>
           </lv_obj>
-          <lv_obj x="171" y="128" width="163" height="171" style_pad_all="0" style_radius="13"
+          <lv_obj x="172" y="132" width="160" height="171" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_slot:2"/>
             <bind_state_if_eq subject="brasa__job_slot2" state="disabled" ref_value="-1"/>
             <style selector="disabled" opa="145"/>
-            <lv_obj x="0" y="0" width="161" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
+            <lv_obj x="0" y="0" width="158" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
                     style_border_color="#primary" style_bg_color="#primary" style_bg_opa="28" clickable="false" scrollable="false">
               <bind_flag_if_lt subject="brasa__job_slot2" flag="hidden" ref_value="1"/>
             </lv_obj>
             <lv_label x="12" y="9" width="120" height="23" text="Slot 2" style_text_font="#font_small" style_text_color="#text"/>
-            <lv_obj x="53" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
+            <lv_obj x="51" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
                     style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
               <bind_style_prop prop="bg_color" subject="brasa__color2"/>
               <lv_obj align="center" width="24" height="24" style_pad_all="0" style_radius="12" style_bg_color="#card_bg"
@@ -96,34 +97,34 @@
                 <icon src="filament_outline" size="xs" align="center" variant="secondary" clickable="false"/>
               </lv_obj>
             </lv_obj>
-            <lv_label x="8" y="98" width="145" height="26" bind_text="brasa__material2" style_text_align="center"
+            <lv_label x="8" y="98" width="142" height="26" bind_text="brasa__material2" style_text_align="center"
                       style_text_font="#font_body" style_text_color="#text" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="123" width="145" height="22" bind_text="brasa__color_name2" style_text_align="center"
+            <lv_label x="8" y="123" width="142" height="22" bind_text="brasa__color_name2" style_text_align="center"
                       style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="146" width="145" height="20" text="$unavailable" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$unavailable" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#text_muted" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot2" flag="hidden" ref_value="-1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$selected" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$selected" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot2" flag="hidden" ref_value="1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$suggested" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$suggested" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot2" flag="hidden" ref_value="2"/>
             </lv_label>
           </lv_obj>
-          <lv_obj x="342" y="128" width="163" height="171" style_pad_all="0" style_radius="13"
+          <lv_obj x="344" y="132" width="160" height="171" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_slot:3"/>
             <bind_state_if_eq subject="brasa__job_slot3" state="disabled" ref_value="-1"/>
             <style selector="disabled" opa="145"/>
-            <lv_obj x="0" y="0" width="161" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
+            <lv_obj x="0" y="0" width="158" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
                     style_border_color="#primary" style_bg_color="#primary" style_bg_opa="28" clickable="false" scrollable="false">
               <bind_flag_if_lt subject="brasa__job_slot3" flag="hidden" ref_value="1"/>
             </lv_obj>
             <lv_label x="12" y="9" width="120" height="23" text="Slot 3" style_text_font="#font_small" style_text_color="#text"/>
-            <lv_obj x="53" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
+            <lv_obj x="51" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
                     style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
               <bind_style_prop prop="bg_color" subject="brasa__color3"/>
               <lv_obj align="center" width="24" height="24" style_pad_all="0" style_radius="12" style_bg_color="#card_bg"
@@ -131,34 +132,34 @@
                 <icon src="filament_outline" size="xs" align="center" variant="secondary" clickable="false"/>
               </lv_obj>
             </lv_obj>
-            <lv_label x="8" y="98" width="145" height="26" bind_text="brasa__material3" style_text_align="center"
+            <lv_label x="8" y="98" width="142" height="26" bind_text="brasa__material3" style_text_align="center"
                       style_text_font="#font_body" style_text_color="#text" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="123" width="145" height="22" bind_text="brasa__color_name3" style_text_align="center"
+            <lv_label x="8" y="123" width="142" height="22" bind_text="brasa__color_name3" style_text_align="center"
                       style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="146" width="145" height="20" text="$unavailable" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$unavailable" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#text_muted" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot3" flag="hidden" ref_value="-1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$selected" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$selected" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot3" flag="hidden" ref_value="1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$suggested" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$suggested" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot3" flag="hidden" ref_value="2"/>
             </lv_label>
           </lv_obj>
-          <lv_obj x="513" y="128" width="163" height="171" style_pad_all="0" style_radius="13"
+          <lv_obj x="516" y="132" width="160" height="171" style_pad_all="0" style_radius="13"
                   style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="true" scrollable="false">
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_slot:4"/>
             <bind_state_if_eq subject="brasa__job_slot4" state="disabled" ref_value="-1"/>
             <style selector="disabled" opa="145"/>
-            <lv_obj x="0" y="0" width="161" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
+            <lv_obj x="0" y="0" width="158" height="169" style_pad_all="0" style_radius="12" style_border_width="1"
                     style_border_color="#primary" style_bg_color="#primary" style_bg_opa="28" clickable="false" scrollable="false">
               <bind_flag_if_lt subject="brasa__job_slot4" flag="hidden" ref_value="1"/>
             </lv_obj>
             <lv_label x="12" y="9" width="120" height="23" text="Slot 4" style_text_font="#font_small" style_text_color="#text"/>
-            <lv_obj x="53" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
+            <lv_obj x="51" y="35" width="56" height="56" style_pad_all="0" style_radius="30" style_bg_opa="255"
                     style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
               <bind_style_prop prop="bg_color" subject="brasa__color4"/>
               <lv_obj align="center" width="24" height="24" style_pad_all="0" style_radius="12" style_bg_color="#card_bg"
@@ -166,33 +167,31 @@
                 <icon src="filament_outline" size="xs" align="center" variant="secondary" clickable="false"/>
               </lv_obj>
             </lv_obj>
-            <lv_label x="8" y="98" width="145" height="26" bind_text="brasa__material4" style_text_align="center"
+            <lv_label x="8" y="98" width="142" height="26" bind_text="brasa__material4" style_text_align="center"
                       style_text_font="#font_body" style_text_color="#text" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="123" width="145" height="22" bind_text="brasa__color_name4" style_text_align="center"
+            <lv_label x="8" y="123" width="142" height="22" bind_text="brasa__color_name4" style_text_align="center"
                       style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" clickable="false"/>
-            <lv_label x="8" y="146" width="145" height="20" text="$unavailable" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$unavailable" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#text_muted" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot4" flag="hidden" ref_value="-1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$selected" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$selected" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot4" flag="hidden" ref_value="1"/>
             </lv_label>
-            <lv_label x="8" y="146" width="145" height="20" text="$suggested" style_text_align="center"
+            <lv_label x="8" y="146" width="142" height="20" text="$suggested" style_text_align="center"
                       style_text_font="#font_xs" style_text_color="#secondary" long_mode="dots">
               <bind_flag_if_not_eq subject="brasa__job_slot4" flag="hidden" ref_value="2"/>
             </lv_label>
           </lv_obj>
-          <lv_obj x="419" y="310" width="257" height="50" style_pad_all="0" style_radius="13"
+          <lv_obj x="419" y="315" width="257" height="50" style_pad_all="0" style_radius="13"
                   style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-            <icon src="check_circle" size="sm" x="12" align="left_mid" color="0xFFFFFF" clickable="false"/>
-            <lv_label x="42" y="13" width="211" height="25" text="$print" style_text_font="#font_small" style_text_color="0xFFFFFF" long_mode="clip" scrollable="false" clickable="false"/>
-            <bind_state_if_eq subject="brasa__job_stage" state="disabled" ref_value="1"/>
-            <style selector="disabled" opa="145"/>
+            <brasa__action_content glyph="check_circle" label="$print" label_width="182" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
             <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__file_start"/>
           </lv_obj>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

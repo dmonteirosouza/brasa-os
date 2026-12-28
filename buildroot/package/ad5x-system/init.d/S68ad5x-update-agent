@@ -4,7 +4,7 @@
 # restart services or reboot; it puts the checked file in
 # /data/ad5x/kiln-update and writes "install" (file name, sha256). This
 # root loop picks it up and refuses while a print runs:
-#   kiln-os-*-update.zip     staged with ad5x-update (boot flag on the
+#   brasa-os-*-update.zip    staged with ad5x-update (boot flag on the
 #                            recovery OS), reboot; the recovery installs it
 #   klipper-*.tar.gz,        daily package: unpacked into /data/ad5x/apps/
 #   moonraker-*.tar.gz       NAME (lib/apps.sh), service restarted
@@ -108,6 +108,7 @@ LOG=$LOGD/agent.log
 STAGE=${AD5X_DATA:-/data}/ad5x/kiln-stage
 . ${AD5X_LIB:-/usr/lib/ad5x}/apps.sh
 . ${AD5X_LIB:-/usr/lib/ad5x}/slot.sh
+. ${AD5X_LIB:-/usr/lib/ad5x}/klipper-status.sh
 # Root's password (screen_password_request: the owner's lock on the
 # screen's reset); without the file the reset counts as locked
 if [ -f ${AD5X_LIB:-/usr/lib/ad5x}/rootpw.sh ]; then
@@ -194,12 +195,6 @@ POWER_GRACE=600
 
 # uptime: whole seconds since boot
 uptime_s() { cut -d. -f1 /proc/uptime; }
-
-# Klipper's print_stats state through Moonraker; empty without an answer
-print_state() {
-	wget -q -T 5 -O- 'http://127.0.0.1:7125/printer/objects/query?print_stats=state' \
-		2>/dev/null | sed -n 's/.*"state": *"\([a-z_]*\)".*/\1/p' | head -n 1
-}
 
 printing() { case "$(print_state)" in printing|paused) return 0 ;; esac; return 1; }
 
@@ -891,7 +886,7 @@ install_request() {
 	f=$(printf '%s\n' "$r" | sed -n 1p)
 	sum=$(printf '%s\n' "$r" | sed -n 2p)
 	case "$f" in
-	kiln-os-*-update.zip|klipper-*.tar.gz|moonraker-*.tar.gz) ;;
+	brasa-os-*-update.zip|klipper-*.tar.gz|moonraker-*.tar.gz) ;;
 	*) f= ;;
 	esac
 	if ! good_name "$f" || ! good_sum "$sum"; then
@@ -923,7 +918,7 @@ install_request() {
 		log "staging $f"
 		# --no-wait: a recovery OS write that started just now is refused
 		# (exit code 3), not waited for
-		ad5x-update --no-wait "$pkg" "$sum" >> $LOG 2>&1
+		ad5x-update --no-wait --require-idle "$pkg" "$sum" >> $LOG 2>&1
 		urc=$?
 		unstage "$pkg"
 		case $urc in
@@ -937,9 +932,8 @@ install_request() {
 		3)
 			log "$f refused: the recovery OS is being written"
 			say "refused: the recovery OS is being written into slot A, try again in a few minutes" ;;
-		4)
-			# slot A can't start the recovery OS; ad5x-update's last
-			# line says why (reason no_recovery in Moonraker)
+		4|5)
+			# Recovery unavailable, or the print state changed during staging.
 			why=$(tail -n 1 $LOG | sed 's/^ad5x-update: //')
 			log "$f refused: $why"
 			say "refused: $why" ;;
@@ -973,9 +967,9 @@ start)
 	rm -f $D/agent.log	# the log before PR #52, in klipper's folder: no longer written
 	# The read token for a private update server (root's copy is fine;
 	# Moonraker reads it as klipper)
-	[ -f /data/ad5x/kiln-os.token ] &&
-		chown root:klipper /data/ad5x/kiln-os.token &&
-		chmod 640 /data/ad5x/kiln-os.token
+	[ -f /data/ad5x/brasa-os.token ] &&
+		chown root:klipper /data/ad5x/brasa-os.token &&
+		chmod 640 /data/ad5x/brasa-os.token
 	rm -f $D/install $D/kernel-retry $D/boot-recovery $D/return-stock \
 		$D/service $D/reboot $D/shutdown $D/memory-mode $D/webui $D/ifs-firmware $D/status
 	# The IFS firmware switch's status folder; a switch that was running

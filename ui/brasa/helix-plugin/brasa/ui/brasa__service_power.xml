@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="reboot" type="string" default=""/>
+    <prop name="reboot_detail" type="string" default=""/>
+    <prop name="shutdown" type="string" default=""/>
+    <prop name="shutdown_detail" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <brasa__service_tile left="0" top="0" width="676" label_width="564" height="95" glyph="refresh" tone="secondary"
+                               label="$reboot" detail="$reboot_detail"/>
+          <lv_obj x="0" y="0" width="676" height="95" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_power:reboot"/>
+          </lv_obj>
+          <brasa__service_tile left="0" top="108" width="676" label_width="564" height="95" glyph="power" tone="warning"
+                               label="$shutdown" detail="$shutdown_detail"/>
+          <lv_obj x="0" y="108" width="676" height="95" style_pad_all="0" style_bg_opa="0"
+                  style_border_width="0" clickable="true" scrollable="false">
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_power:shutdown"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

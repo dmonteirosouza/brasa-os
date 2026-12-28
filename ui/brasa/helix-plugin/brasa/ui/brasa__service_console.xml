@@ -1,0 +1,54 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="refresh" type="string" default=""/>
+    <prop name="previous" type="string" default=""/>
+    <prop name="next" type="string" default=""/>
+    <prop name="enter" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+      <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <lv_obj x="16" y="12" width="676" height="402" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+          <lv_obj x="0" y="0" width="676" height="270" style_pad_all="0" style_bg_opa="255"
+                  style_bg_color="#card_bg" style_border_width="1" style_border_color="#border" style_radius="13" scrollable="false">
+            <plugin_canvas name="brasa__service_readout" width="674" height="268" clickable="false"/>
+          </lv_obj>
+          <lv_obj x="0" y="282" width="145" height="46" style_pad_all="0" style_radius="10"
+                  style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                  clickable="true" scrollable="false">
+
+            <brasa__action_content glyph="chevron_left" label="$previous" label_width="98" glyph_color="#text"/>
+            <bind_state_if cond="brasa__setting_toggle eq 0 or brasa__setting_toggle eq 2" state="disabled"/>
+            <style selector="disabled" opa="145"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_console_page:-1"/>
+          </lv_obj>
+          <lv_obj x="155" y="282" width="145" height="46" style_pad_all="0" style_radius="10"
+                  style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                  clickable="true" scrollable="false">
+
+            <brasa__action_content glyph="chevron_right" label="$next" label_width="98" glyph_color="#text"/>
+            <bind_state_if cond="brasa__setting_toggle lt 2" state="disabled"/>
+            <style selector="disabled" opa="145"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_console_page:1"/>
+          </lv_obj>
+          <lv_obj x="312" y="282" width="164" height="46" style_pad_all="0" style_radius="10"
+                  style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                  clickable="true" scrollable="false">
+
+            <brasa__action_content glyph="refresh" label="$refresh" label_width="117" glyph_color="#text"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_console_page:0"/>
+          </lv_obj>
+          <lv_obj x="488" y="282" width="188" height="46" style_pad_all="0" style_radius="10"
+                  style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+                  clickable="true" scrollable="false">
+
+            <brasa__action_content glyph="console" label="$enter" label_width="141" glyph_color="0xFFFFFF" label_color="0xFFFFFF"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__service_console_enter"/>
+          </lv_obj>
+        </lv_obj>
+      </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

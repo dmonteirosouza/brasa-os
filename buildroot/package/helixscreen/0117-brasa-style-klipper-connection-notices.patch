@@ -1,0 +1,169 @@
+Subject: [PATCH] Style and localize Klipper connection notices for Brasa
+
+Use the saved Brasa language and theme for the recovery card and the
+success notice. Keep the existing restart actions and recovery lifecycle.
+
+diff --git a/src/ui/ui_emergency_stop.cpp b/src/ui/ui_emergency_stop.cpp
+index 80be02794471584e293a4904da2e68713b1a5db0..9b01c3339e89aae9eba75b25dd085606f3b100a5 100644
+--- a/src/ui/ui_emergency_stop.cpp
++++ b/src/ui/ui_emergency_stop.cpp
+@@ -11,6 +11,7 @@
+ 
+ #include "abort_manager.h"
+ #include "app_globals.h"
++#include "brasa_ifs_notice.h"
+ #include "core/observer_factory.h"
+ #include "core/static_panel_registry.h"
+ #include "core/timer_guard.h"
+@@ -60,6 +61,18 @@ RecoveryContent get_recovery_content(RecoveryReason reason) {
+         return {"Printer Error", "An unexpected printer error occurred."};
+     }
+ }
++
++void show_klipper_ready_notice(bool reconnected) {
++    using namespace helix::brasa_ifs_notice;
++    const auto locale = language();
++    const char* label = lv_tr("Printer ready");
++    if (locale != Language::Native) {
++        label = reconnected ? text(locale, "Klipper reconnected", "Klipper reconectado")
++                            : text(locale, "Klipper ready", "Klipper pronto");
++    }
++    helix::ui::notifications::show_transient_success(label, 3000);
++}
++
+ const char* recovery_reason_str(RecoveryReason reason) {
+     switch (reason) {
+     case RecoveryReason::SHUTDOWN:
+@@ -369,9 +382,10 @@ void EmergencyStopOverlay::create() {
+                     if (inst.recovery_dialog_) {
+                         spdlog::info("[KlipperRecovery] Klipper is READY, dismissing recovery "
+                                      "dialog");
++                        const bool reconnected =
++                            inst.recovery_reason_ == RecoveryReason::DISCONNECTED;
+                         inst.dismiss_recovery_dialog();
+-                        helix::ui::notifications::show_transient_success(lv_tr("Printer ready"),
+-                                                                         3000);
++                        show_klipper_ready_notice(reconnected);
+                     } else if (expected_restart) {
+                         // The restart completed with the dialog suppressed
+                         // by its initiating flow, so still say so. A transient
+@@ -381,8 +395,7 @@ void EmergencyStopOverlay::create() {
+                         // history. A READY with nothing expected (first
+                         // ready at app start) stays silent - the status
+                         // icon already carries it.
+-                        helix::ui::notifications::show_transient_success(lv_tr("Printer ready"),
+-                                                                         3000);
++                        show_klipper_ready_notice(false);
+                     }
+                 });
+             }
+@@ -557,7 +570,21 @@ void EmergencyStopOverlay::show_recovery_dialog() {
+ 
+     // Use Modal system — backdrop is created programmatically. Cleared when freed,
+     // like confirmation_dialog_, so a manual dismiss never blocks the next one.
+-    recovery_dialog_ = helix::ui::ComponentModal::show_owned("klipper_recovery_dialog");
++    using namespace helix::brasa_ifs_notice;
++    const auto locale = language();
++    const char* brasa_attrs[] = {
++        "card_width", "560",
++        "card_border_width", "1",
++        "card_border_color", "#border",
++        "header_icon", "alert",
++        "restart_label", text(locale, "Restart Klipper", "Reiniciar Klipper"),
++        "restart_variant", "primary",
++        "firmware_label", text(locale, "Restart firmware", "Reiniciar firmware"),
++        "firmware_variant", "ghost",
++        nullptr,
++    };
++    recovery_dialog_ = helix::ui::ComponentModal::show_owned(
++        "klipper_recovery_dialog", locale == Language::Native ? nullptr : brasa_attrs);
+     spdlog::debug("[KlipperRecovery] Dialog created, recovery_dialog_={}",
+                   static_cast<void*>(recovery_dialog_.get()));
+ 
+@@ -888,8 +915,15 @@ bool EmergencyStopOverlay::is_expected_restart() const {
+ }
+ 
+ void EmergencyStopOverlay::update_recovery_dialog_content() {
++    using namespace helix::brasa_ifs_notice;
+     auto content = get_recovery_content(recovery_reason_);
+-    lv_subject_set_string(&recovery_title_subject_, lv_tr(content.title));
++    const auto locale = language();
++    const bool brasa_disconnect =
++        locale != Language::Native && recovery_reason_ == RecoveryReason::DISCONNECTED;
++    const char* title = brasa_disconnect
++                            ? text(locale, "Klipper disconnected", "Klipper desconectado")
++                            : lv_tr(content.title);
++    lv_subject_set_string(&recovery_title_subject_, title);
+     spdlog::debug("[KlipperRecovery] Updated dialog content: reason={}",
+                   recovery_reason_str(recovery_reason_));
+ 
+@@ -937,7 +971,11 @@ void EmergencyStopOverlay::update_recovery_dialog_content() {
+             ? std::nullopt
+             : helix::faultcodes::classify(printer_state_->get_discovery(), "!! " + message);
+     if (message.empty()) {
+-        message = lv_tr(content.message);
++        message = brasa_disconnect
++                      ? text(locale,
++                             "Wait for the connection to return. If it stays offline, restart Klipper.",
++                             "Aguarde a reconexão. Se continuar desconectado, reinicie o Klipper.")
++                      : lv_tr(content.message);
+     } else if (coded && !coded->title.empty()) {
+         // Only a code the firmware's table words: an unworded one's detail is
+         // the firmware's own sentence, already in the reason below.
+diff --git a/ui_xml/klipper_recovery_dialog.xml b/ui_xml/klipper_recovery_dialog.xml
+index 15d18f733d4150983efa74a138fd0cad6334b557..16856077efb5b6660638fe641309f18450cf9461 100644
+--- a/ui_xml/klipper_recovery_dialog.xml
++++ b/ui_xml/klipper_recovery_dialog.xml
+@@ -3,6 +3,16 @@
+ <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+ <!-- NOTE: Backdrop created programmatically by Modal system -->
+ <component>
++  <api>
++    <prop name="card_width" type="string" default="85%"/>
++    <prop name="card_border_width" type="int" default="2"/>
++    <prop name="card_border_color" type="string" default="#warning"/>
++    <prop name="header_icon" type="string" default="alert_octagon"/>
++    <prop name="restart_label" type="string" default="Restart Klipper"/>
++    <prop name="restart_variant" type="string" default="warning"/>
++    <prop name="firmware_label" type="string" default="Firmware Restart"/>
++    <prop name="firmware_variant" type="string" default="primary"/>
++  </api>
+   <!-- Dialog card with warning border (backdrop created programmatically).
+        style_max_height caps the card: Klipper shutdown reasons are arbitrarily long,
+        and without it the card grew past both screen edges and lost its header and
+@@ -10,8 +20,9 @@
+        measured on this card so chrome + cap lands 8px under the shared 85% card
+        cap at every breakpoint (#1277). -->
+   <view name="klipper_recovery_card"
+-        extends="ui_dialog" width="85%" height="content" style_max_height="85%" align="center" flex_flow="column"
+-        style_flex_main_place="start" style_pad_gap="0" style_border_width="2" style_border_color="#warning"
++        extends="ui_dialog" width="$card_width" height="content" style_max_width="85%" style_max_height="85%"
++        align="center" flex_flow="column" style_flex_main_place="start" style_pad_gap="0"
++        style_border_width="$card_border_width" style_border_color="$card_border_color"
+         scrollable="false">
+     <!-- Header: icon, title, error code and close X share one row, which leaves the
+          height for a multi-line message on the smallest panels. -->
+@@ -19,7 +30,7 @@
+             height="content" style_pad_left="#space_lg" style_pad_right="#space_lg" style_pad_top="#space_lg"
+             style_pad_bottom="#space_md" flex_flow="row" style_flex_cross_place="center" style_pad_gap="#space_sm"
+             scrollable="false">
+-      <icon src="alert_octagon" size="md" variant="warning"/>
++      <icon src="$header_icon" size="md" variant="warning"/>
+       <!-- Title (driven by recovery_title subject) -->
+       <text_heading name="recovery_title" bind_text="recovery_title" flex_grow="1"/>
+       <!-- Klipper's JSON error code, e.g. "key1". Meaningless to a user reading the
+@@ -53,10 +64,10 @@
+     <lv_obj name="recovery_restart_actions"
+             width="100%" height="content" style_pad_all="0" style_pad_gap="0" style_bg_opa="0" style_border_width="0"
+             scrollable="false">
+-      <modal_button_row secondary_text="Firmware Restart"
+-                        secondary_variant="primary" secondary_icon="cog_refresh"
+-                        secondary_callback="recovery_firmware_restart_clicked" primary_text="Restart Klipper"
+-                        primary_icon="refresh" primary_variant="warning"
++      <modal_button_row secondary_text="$firmware_label"
++                        secondary_variant="$firmware_variant" secondary_icon="cog_refresh"
++                        secondary_callback="recovery_firmware_restart_clicked" primary_text="$restart_label"
++                        primary_icon="refresh" primary_variant="$restart_variant"
+                         primary_callback="recovery_restart_klipper_clicked"/>
+     </lv_obj>
+   </view>

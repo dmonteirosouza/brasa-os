@@ -137,13 +137,13 @@ define HELIXSCREEN_INSTALL_TARGET_CMDS
 	# so the language bins never load. HelixScreen skips a missing file-name
 	# bin ("no bin, skipped"): Chinese or Japanese file names show boxes
 	rm -rf $(HELIXSCREEN_INSTDIR)/assets/fonts/cjk
-	# Language packs: English and Russian only, the two the picker offers
-	# (patch 0033). translations.xml (all languages in one, about 3 MB) is a
+	# Keep Portuguese for native dialogs opened by Brasa. The upstream
+	# picker offers English and Russian (patch 0033). translations.xml is a
 	# build step's output: HelixScreen loads ui_xml/translations/<lang>.xml
 	# only. The other languages' translations/*.yml stay in the source, so
 	# one can come back by adding it to the picker and keeping its pack here
 	find $(HELIXSCREEN_INSTDIR)/ui_xml/translations -name '*.xml' \
-		! -name en.xml ! -name ru.xml -delete
+		! -name en.xml ! -name pt.xml ! -name ru.xml -delete
 	# The flags of the languages left out (the picker shows en and ru)
 	find $(HELIXSCREEN_INSTDIR)/assets/images/flags -name 'flag_*' \
 		! -name 'flag_en.*' ! -name 'flag_ru.*' -delete

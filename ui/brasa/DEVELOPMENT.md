@@ -5,10 +5,6 @@ runtime. Progress and outstanding work are tracked in [CHECKLIST.md](CHECKLIST.m
 
 The Brasa OS platform is based on [Kiln OS](https://github.com/djvalic/kiln-os).
 
-Use purpose-built test samples and generic names in public documentation,
-screenshots, fixtures and commits. Keep personal print projects and their
-identifying details in private working notes.
-
 ## USB installer and primary interface
 
 The current panel opens Brasa as a HelixScreen overlay. The public image must
@@ -63,16 +59,25 @@ native icon and a text label. Reuse the same symbol for the same meaning, and
 align the icon and its label as a group. A color swatch, thumbnail, or numeric
 step already communicates its purpose on its own.
 
+Use a 12 px gap between equivalent cards and list rows. Keep at least 44 px of
+touch height for actions. Sliders and switches can extend the hit area around
+the track or thumb, with clearance from the next control. Use the shared font
+sizes and semantic colors so secondary labels stay readable in both themes.
+
 ## Implemented
 
 The light and dark palettes apply to Brasa and the native menus. Shared margins
 align the header, status cards and controls. The filename is fixed on Home and wraps in job details. Gallery cards fit titles to two static lines. The native interface remains accessible through
 **Mais → Menus da impressora / More → Printer menus**, including files, notifications, motion, IFS maintenance and settings.
 
-- **Inicial:** real nozzle/bed values and targets, filename, actual embedded PNG
+- **Inicial:** real nozzle/bed values and targets, filename, generated isometric
   thumbnail, progress, elapsed time/layers, approximate remaining time, confirmed
   reprint, pause/resume/cancel and IFS summary. Tap the preview or phase line for
-  the progress panel. A file with no thumbnail shows a fallback icon.
+  the progress panel. The generated preview uses the G-code's extrusion paths and
+  slicer tool colors when present. Its front-left orthographic camera follows
+  [HelixScreen's default G-code camera](https://github.com/prestonbrown/helixscreen/blob/v1.2.0-alpha.1/src/rendering/gcode_camera.cpp),
+  which Kiln OS also uses. The same preview is available in Progress, Completion
+  and History.
 - **Progress:** firmware `display_status.message` (M117) identifies homing,
   heating bed/nozzle, bed stabilization, cleaning, Z check, leveling and purge.
   Heating is refined using actual heater targets/readings. Layer information
@@ -80,6 +85,13 @@ align the header, status cards and controls. The filename is fixed on Home and w
   step and marks completion for observed steps. The Brasa job panel also shows
   the thumbnail, current nozzle temperature, part fan and active IFS slot.
   Pause, resume, light, cancel and tuning are available on that panel.
+  **Pular peça / Skip part** opens the HelixScreen bed map for a running or
+  paused job with at least two slicer-labelled objects. Select the affected part
+  and confirm on the map. The native control offers a brief undo window before
+  sending the exclusion to Klipper; the other parts continue printing.
+  During automatic refill it shows both slots, the current step and recovery
+  guidance if the swap fails. Klipper guards manual resume through the native
+  dialog and the print controls until the IFS has cleared the filament path.
   The back action restores Brasa Home even when the native status panel sits
   between the Brasa progress panel and its home screen.
 - **Ajustes / Tuning:** speed multiplier, extrusion multiplier, pressure advance
@@ -87,8 +99,15 @@ align the header, status cards and controls. The filename is fixed on Home and w
   them. Adjustment commands require an active layer and an idle IFS. Reset
   restores the speed and extrusion multipliers to 100%. Z changes use one of
   four steps and are bounded to ±0.10 mm from the initial offset for the job.
-- **Arquivos / Files** browses the folders on the printer. Each folder has a
-  paged gallery with saved thumbnails, and each file preview shows slicer time,
+- **Arquivos / Files** browses the folders on the printer. The gallery and
+  the file details generate the same shaded isometric view before printing.
+  The gallery shows eight entries at a time and fills in new thumbnails as each
+  one finishes rendering. It prioritizes the visible page and starts caching
+  thumbnails for other pages in the open folder while the printer is idle.
+  G-code and sliced packages use the toolpaths as
+  rounded strands. Unsliced 3MF, STL, and OBJ use the
+  model geometry. Files without readable geometry show a file icon. Each preview
+  shows slicer time,
   layer count and estimated material mass where the file provides them.
   **Imprimir / Print** opens one mapping screen with tabs for each project
   color, spool swatches and matching-color highlights. Tap a selected slot
@@ -119,12 +138,7 @@ align the header, status cards and controls. The filename is fixed on Home and w
   slot readings drive this display, and the saved filament details remain available
   in the editor. The configured color returns when the slot detects filament,
   with a separate single-line label for a present spool without a material type.
-  A status badge shows the IFS stage and affected slot as reported by the driver.
-  During an operation it appears in the controls card, below the notification area.
-  Brasa setup turns off the native editor's automatic opening on insertion for
-  the active printer. Use **Edit** on the selected slot when changing its details.
-  Load checks slot presence before opening the confirmation and again before
-  sending the command. The selected empty slot shows how to prepare it for loading.
+  The IFS screen shows when a slot is being selected or pre-fed after insertion.
 - **Ventoinhas:** requested/applied part cooling, adaptive status/control, and
   an applied-speed ring, a requested-speed slider that sends on release, and
   read-only protected hotend/electronics fans. Existing thermal safeguards remain.
@@ -259,52 +273,20 @@ mode reboots to the installed recovery system. Use **Boot main OS** there to
 return. Both actions check for an idle printer before and after confirmation,
 and Moonraker checks the request again.
 
-Open **More → System → Restart services** to restart the touchscreen, Klipper,
-Moonraker or the printer firmware. Brasa checks the current job, heaters, IFS
-and calibration before confirming a restart. It shows the connection state
-until Klipper is ready again. When Moonraker reports a firmware shutdown or
-error, **Restart firmware** can recover the machine without a power cycle.
-
-The red **STOP** control on Home and Print Progress asks for confirmation,
-then sends the emergency command directly to Moonraker. Brasa shows firmware
-fault and connection states in Portuguese and English. The installed base
-image still supplies an English fault dialog with its own recovery actions.
-
-The Alerts panel distinguishes filament that failed to reach the toolhead,
-filament that remained during retraction, runout, and loss of IFS communication.
-It reports the affected slot when the driver identifies it. Unclassified IFS
-failures keep the generic guidance. The panel uses existing Klipper readings
-and journal events. The toolhead sensor reports filament presence.
-
-The HelixScreen build patch `0113-brasa-localize-spool-reinsertion-notice.patch`
-lets the native same-spool notice follow Brasa's PT or EN preference. It keeps
-the existing **Clear** action and its guards. It takes effect on builds that
-include the native patch.
-
-While the printer is idle, use the verified interface backup to restore 0.21.3.
+An older image that needs a saved compatibility profile can be restored with
+an SWUpdate package made from that printer's backup. Use the saved profile
+name and its matching `manifest.json` from the backup.
 
 ```sh
-sh /data/ad5x/backups/brasa-before-0.21.4/restore-0.21.3.sh
+tools/make_swu.sh -r backup/rootfs.squashfs -V v0.20.4-test.2 \
+  --brasa-profile saved-profile backup/manifest.json -o brasa-rollback.swu
 ```
 
-While the printer is idle, use the previous backup to restore 0.21.2.
-
-```sh
-sh /data/ad5x/backups/brasa-before-0.21.3/restore-0.21.2.sh
-```
-
-While the printer is idle, use the previous backup to restore 0.21.1.
-
-```sh
-sh /data/ad5x/backups/brasa-before-0.21.2/restore-0.21.1.sh
-```
-
-To restore the 0.21.0 panel from 0.21.1, use the verified interface backup while
-the printer is idle.
-
-```sh
-sh /data/ad5x/backups/brasa-before-0.21.1/restore-0.21.0.sh
-```
+The recovery checks the manifest against the profile still on the printer and
+activates a copy before selecting the restored system. This also handles saved
+profile names containing dots that the older boot script rejects. Use a regular
+`.swu` built with the same tool to reinstall the current image on an existing
+recovery OS. Its install script clears the temporary activation.
 
 To restore the 0.20.5 panel from 0.21.0, use the verified interface backup while
 the printer is idle.
@@ -530,6 +512,8 @@ BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_ui.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_files.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_print_view.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_system.lua
+BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_system.lua pt
+python3 ui/brasa/tests/test_firmware_update.py
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_history.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_bed_mesh.lua
 BRASA_ROOT=ui/brasa/helix-plugin/brasa lua ui/brasa/tests/test_maintenance.lua

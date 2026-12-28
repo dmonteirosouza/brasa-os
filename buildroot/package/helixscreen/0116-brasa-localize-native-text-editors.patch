@@ -1,0 +1,81 @@
+Subject: [PATCH] Use the Brasa language in native text editors
+
+Set the text editor captions from the Brasa preference when the Brasa
+plugin invokes the native keyboard. Preserve the native editor defaults
+and the Lua call signature for other callers.
+
+diff --git a/include/ui_text_entry_modal.h b/include/ui_text_entry_modal.h
+index a9bde018a815a4dff9b29fdaaee415352cc2f8f0..5405eb39584b4f6ca29be32f991dd3c4c111667f 100644
+--- a/include/ui_text_entry_modal.h
++++ b/include/ui_text_entry_modal.h
+@@ -17,6 +17,7 @@ class TextEntryModal : public Modal {
+         std::string initial;
+         std::string placeholder;
+         std::string accept_text; ///< the OK button's label; "OK" when empty
++        std::string cancel_text; ///< the Cancel button's label; "Cancel" when empty
+         uint32_t max_length = 0; ///< in characters; 0 is unlimited
+         bool password = false;
+         /// Called on OK. An empty result accepts the text; anything else is shown as an
+diff --git a/src/ui/components/ui_text_entry_modal.cpp b/src/ui/components/ui_text_entry_modal.cpp
+index a373092460a7e122650b0fba7cc73a2e947a5fc3..dc4267af714f2c2b13935db54ad18eac0ac66672 100644
+--- a/src/ui/components/ui_text_entry_modal.cpp
++++ b/src/ui/components/ui_text_entry_modal.cpp
+@@ -20,9 +20,12 @@ lv_obj_t* TextEntryModal::show_owned(Config config) {
+     auto modal = std::make_unique<TextEntryModal>(std::move(config));
+     const std::string accept =
+         modal->config_.accept_text.empty() ? std::string(lv_tr("OK")) : modal->config_.accept_text;
++    const std::string cancel =
++        modal->config_.cancel_text.empty() ? std::string(lv_tr("Cancel")) : modal->config_.cancel_text;
+     const char* attrs[] = {"title",       modal->config_.title.c_str(),
+                            "placeholder", modal->config_.placeholder.c_str(),
+                            "accept_text", accept.c_str(),
++                           "cancel_text", cancel.c_str(),
+                            nullptr};
+     if (!modal->show(lv_screen_active(), attrs))
+         return nullptr;
+diff --git a/src/ui/plugin/lua_bind_ui.cpp b/src/ui/plugin/lua_bind_ui.cpp
+index 2f6e54e1880611ef0e73e13c5f9b2084582d81bd..1ab33ea79b51ebf40e08a59475688b9abeef0e09 100644
+--- a/src/ui/plugin/lua_bind_ui.cpp
++++ b/src/ui/plugin/lua_bind_ui.cpp
+@@ -9,6 +9,7 @@
+ #include "ui_toast_manager.h"
+ #include "ui_widget_ref.h"
+ 
++#include "brasa_ifs_notice.h"
+ #include "core/subject.h"
+ #include "helix/ui/text_metrics.h"
+ #include "lua_bindings.h"
+@@ -648,6 +649,13 @@ int ui_edit_text(lua_State* L) {
+                      c.placeholder = placeholder;
+                      c.max_length = max_length;
+                      c.password = password;
++                     if (plugin_id == "brasa") {
++                         const auto locale = brasa_ifs_notice::language();
++                         if (locale != brasa_ifs_notice::Language::Native) {
++                             c.accept_text = brasa_ifs_notice::text(locale, "Confirm", "Confirmar");
++                             c.cancel_text = brasa_ifs_notice::text(locale, "Cancel", "Cancelar");
++                         }
++                     }
+                      c.validate = [refs, push_text](const std::string& s) {
+                          return refs->judge(push_text(s));
+                      };
+diff --git a/ui_xml/text_entry_modal.xml b/ui_xml/text_entry_modal.xml
+index 40b52fd40aebac0b0839c8c020d4e4952ffe3b8a..14559654b3914d0269e3ee9f08858af98fa24df8 100644
+--- a/ui_xml/text_entry_modal.xml
++++ b/ui_xml/text_entry_modal.xml
+@@ -8,13 +8,14 @@
+     <prop name="title" type="string" default=""/>
+     <prop name="placeholder" type="string" default=""/>
+     <prop name="accept_text" type="string" default="OK"/>
++    <prop name="cancel_text" type="string" default="Cancel"/>
+   </api>
+   <view name="text_entry_modal" extends="dialog_frame" title="$title" icon="pencil">
+     <dialog_frame-body style_flex_cross_place="center">
+       <text_input name="text_entry_input" width="100%" height="#input_height" placeholder_text="$placeholder"/>
+     </dialog_frame-body>
+     <dialog_frame-footer>
+-      <modal_button_row primary_text="$accept_text" secondary_text="Cancel"/>
++      <modal_button_row primary_text="$accept_text" secondary_text="$cancel_text"/>
+     </dialog_frame-footer>
+   </view>
+ </component>

@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="title" type="string" default=""/>
+    <prop name="caption" type="string" default=""/>
+  </api>
+  <view extends="brasa__frame" sidebar_selection_top="72">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
+    <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+      <lv_obj x="16" y="14" width="676" height="370" style_pad_all="0" style_radius="14" style_bg_color="#card_bg" style_bg_opa="255" style_border_color="#border" style_border_width="1" scrollable="false">
+        <lv_label x="16" y="15" width="468" height="26" bind_text="brasa__layer_file" style_text_font="#font_body" style_text_color="#text" long_mode="dots"/>
+        <lv_label x="492" y="15" width="168" height="26" bind_text="brasa__layer_label" style_text_font="#font_body" style_text_color="#secondary" style_text_align="right" long_mode="dots"/>
+        <lv_obj x="16" y="48" width="644" height="278" style_pad_all="0" style_radius="10" style_bg_color="0x18262B" style_bg_opa="255" style_border_color="#border" style_border_width="1" scrollable="false">
+          <lv_image width="628" height="262" align="center" inner_align="contain" bind_src="brasa__layer_image" clickable="false">
+            <bind_flag_if_not_eq subject="brasa__layer_visible" flag="hidden" ref_value="1"/>
+          </lv_image>
+          <lv_label width="530" align="center" bind_text="brasa__layer_hint" style_text_font="#font_body" style_text_color="0xACC0C6" style_text_align="center" long_mode="wrap">
+            <bind_flag_if_eq subject="brasa__layer_visible" flag="hidden" ref_value="1"/>
+          </lv_label>
+        </lv_obj>
+        <lv_label x="16" y="336" width="644" height="22" text="$caption" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots"/>
+      </lv_obj>
+    </lv_obj>
+    </overlay_panel>
+  </view>
+</component>

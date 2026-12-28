@@ -2,36 +2,37 @@
 <component>
   <api>
     <prop name="title" type="string" default=""/>
-    <prop name="phase_label" type="string" default=""/>
     <prop name="fan_title" type="string" default=""/>
+    <prop name="current_layer" type="string" default=""/>
+    <prop name="skip_piece" type="string" default=""/>
     <prop name="tune" type="string" default=""/>
     <prop name="light" type="string" default=""/>
     <prop name="cancel" type="string" default=""/>
-    <prop name="emergency" type="string" default=""/>
   </api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame" sidebar_selection_top="72">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
       <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
         <lv_obj x="0" y="0" width="379" height="305" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-          <lv_label x="13" y="11" width="350" height="45" bind_text="brasa__filename" style_text_font="#font_body" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="13" y="62" width="130" height="108" style_pad_all="0" style_radius="13"
+          <lv_label x="14" y="14" width="351" height="28" bind_text="brasa__filename" style_text_font="#font_body" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_obj x="14" y="52" width="130" height="98" style_pad_all="0" style_radius="13"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-            <icon src="toy_brick_outline" x="54" y="42" size="sm" variant="secondary" clickable="false"/>
+            <icon src="toy_brick_outline" align="center" size="sm" variant="secondary" clickable="false"/>
             <bind_flag_if_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="1"/>
           </lv_obj>
-          <lv_obj x="13" y="62" width="130" height="108" style_pad_all="0" style_radius="13"
+          <lv_obj x="14" y="52" width="130" height="98" style_pad_all="0" style_radius="13"
                   style_bg_color="0xE5EDF0" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-            <lv_image x="4" y="4" width="120" height="98" inner_align="contain" bind_src="brasa__thumbnail" clickable="false"/>
+            <lv_image width="120" height="88" align="center" inner_align="contain" bind_src="brasa__thumbnail" clickable="false"/>
             <bind_flag_if_not_eq subject="brasa__has_thumbnail" flag="hidden" ref_value="1"/>
           </lv_obj>
-          <lv_label x="157" y="64" width="208" height="42" bind_text="brasa__progress_text" style_text_font="#font_heading" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
-          <lv_label x="157" y="111" width="205" height="43" bind_text="brasa__stage" style_text_font="#font_small" style_text_color="#secondary" long_mode="wrap" scrollable="false" clickable="false"/>
-          <lv_label x="157" y="153" width="205" height="21" bind_text="brasa__job_material" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
-          <lv_bar x="13" y="178" width="352" height="6" min_value="0" max_value="100" bind_value="brasa__progress" style_radius="4" clickable="false"/>
-          <lv_label x="13" y="190" width="208" height="22" bind_text="brasa__job_time" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_label x="232" y="190" width="133" height="22" bind_text="brasa__job_layers" style_text_font="#font_small" style_text_color="#text_muted" style_text_align="right" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="13" y="215" width="225" height="42" style_pad_all="0" style_radius="8"
+          <lv_label x="158" y="54" width="207" height="36" bind_text="brasa__progress_text" style_text_font="#font_heading" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_label x="158" y="92" width="207" height="40" bind_text="brasa__stage" style_text_font="#font_small" style_text_color="#secondary" long_mode="wrap" scrollable="false" clickable="false"/>
+          <lv_label x="158" y="133" width="207" height="17" bind_text="brasa__job_material" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <lv_bar x="14" y="160" width="351" height="6" min_value="0" max_value="100" bind_value="brasa__progress" style_radius="4" clickable="false"/>
+          <lv_label x="14" y="173" width="351" height="21" bind_text="brasa__job_remaining" style_text_font="#font_small" style_text_color="#secondary" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="14" y="196" width="351" height="20" bind_text="brasa__job_time" style_text_font="#font_small" style_text_color="#text_muted" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_obj x="14" y="221" width="225" height="42" style_pad_all="0" style_radius="8"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
             <lv_obj x="112" y="9" width="1" height="24" style_pad_all="0" style_radius="0"
                     style_bg_color="#border" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false"/>
@@ -52,7 +53,7 @@
               <lv_label y="18" width="content" align="top_mid" bind_text="brasa__bed" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
             </lv_obj>
           </lv_obj>
-          <lv_obj x="249" y="215" width="116" height="42" style_pad_all="0" style_radius="8"
+          <lv_obj x="249" y="221" width="116" height="42" style_pad_all="0" style_radius="8"
                   style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="false">
             <lv_obj y="2" width="content" height="16" align="top_mid" style_pad_all="0" style_pad_gap="5"
                     style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
@@ -61,48 +62,81 @@
             </lv_obj>
             <lv_label y="18" width="content" align="top_mid" bind_text="brasa__fan_applied" style_text_font="#font_body" style_text_color="#text" clickable="false"/>
           </lv_obj>
-          <plugin_canvas name="brasa__print_metrics" x="13" y="268" width="167" height="24" clickable="false"/>
-          <lv_obj x="181" y="264" width="41" height="30" style_radius="8" style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0" style_border_width="1" style_border_color="#border" scrollable="false" clickable="false"><lv_obj x="6" y="8" width="12" height="12" style_radius="6" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="false" scrollable="false"><bind_style_prop prop="bg_color" subject="brasa__color1"/></lv_obj><lv_obj width="41" height="30" style_bg_opa="0" style_radius="8" style_border_width="2" style_border_color="#primary" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="1"/></lv_obj><lv_label x="23" y="5" width="17" height="20" text="1" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/></lv_obj>
-          <lv_obj x="228" y="264" width="41" height="30" style_radius="8" style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0" style_border_width="1" style_border_color="#border" scrollable="false" clickable="false"><lv_obj x="6" y="8" width="12" height="12" style_radius="6" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="false" scrollable="false"><bind_style_prop prop="bg_color" subject="brasa__color2"/></lv_obj><lv_obj width="41" height="30" style_bg_opa="0" style_radius="8" style_border_width="2" style_border_color="#primary" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="2"/></lv_obj><lv_label x="23" y="5" width="17" height="20" text="2" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/></lv_obj>
-          <lv_obj x="275" y="264" width="41" height="30" style_radius="8" style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0" style_border_width="1" style_border_color="#border" scrollable="false" clickable="false"><lv_obj x="6" y="8" width="12" height="12" style_radius="6" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="false" scrollable="false"><bind_style_prop prop="bg_color" subject="brasa__color3"/></lv_obj><lv_obj width="41" height="30" style_bg_opa="0" style_radius="8" style_border_width="2" style_border_color="#primary" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="3"/></lv_obj><lv_label x="23" y="5" width="17" height="20" text="3" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/></lv_obj>
-          <lv_obj x="322" y="264" width="41" height="30" style_radius="8" style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0" style_border_width="1" style_border_color="#border" scrollable="false" clickable="false"><lv_obj x="6" y="8" width="12" height="12" style_radius="6" style_bg_opa="255" style_border_width="1" style_border_color="#border" clickable="false" scrollable="false"><bind_style_prop prop="bg_color" subject="brasa__color4"/></lv_obj><lv_obj width="41" height="30" style_bg_opa="0" style_radius="8" style_border_width="2" style_border_color="#primary" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="4"/></lv_obj><lv_label x="23" y="5" width="17" height="20" text="4" style_text_font="#font_xs" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/></lv_obj>
+          <plugin_canvas name="brasa__print_metrics" x="14" y="274" width="160" height="18" clickable="false"/>
+          <lv_obj x="183" y="271" width="41" height="22" style_radius="7"
+                  style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0"
+                  style_border_width="1" style_border_color="#border" scrollable="false" clickable="false">
+            <lv_obj x="6" y="4" width="12" height="12" style_radius="6" style_bg_opa="255"
+                    style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
+              <bind_style_prop prop="bg_color" subject="brasa__color1"/>
+            </lv_obj>
+            <lv_obj width="100%" height="100%" style_bg_opa="0" style_radius="7" style_border_width="2"
+                    style_border_color="#primary" scrollable="false" clickable="false">
+              <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="1"/>
+            </lv_obj>
+            <lv_label x="23" align="left_mid" width="15" text="1" style_text_font="#font_xs"
+                      style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <lv_obj x="230" y="271" width="41" height="22" style_radius="7"
+                  style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0"
+                  style_border_width="1" style_border_color="#border" scrollable="false" clickable="false">
+            <lv_obj x="6" y="4" width="12" height="12" style_radius="6" style_bg_opa="255"
+                    style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
+              <bind_style_prop prop="bg_color" subject="brasa__color2"/>
+            </lv_obj>
+            <lv_obj width="100%" height="100%" style_bg_opa="0" style_radius="7" style_border_width="2"
+                    style_border_color="#primary" scrollable="false" clickable="false">
+              <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="2"/>
+            </lv_obj>
+            <lv_label x="23" align="left_mid" width="15" text="2" style_text_font="#font_xs"
+                      style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <lv_obj x="277" y="271" width="41" height="22" style_radius="7"
+                  style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0"
+                  style_border_width="1" style_border_color="#border" scrollable="false" clickable="false">
+            <lv_obj x="6" y="4" width="12" height="12" style_radius="6" style_bg_opa="255"
+                    style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
+              <bind_style_prop prop="bg_color" subject="brasa__color3"/>
+            </lv_obj>
+            <lv_obj width="100%" height="100%" style_bg_opa="0" style_radius="7" style_border_width="2"
+                    style_border_color="#primary" scrollable="false" clickable="false">
+              <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="3"/>
+            </lv_obj>
+            <lv_label x="23" align="left_mid" width="15" text="3" style_text_font="#font_xs"
+                      style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          </lv_obj>
+          <lv_obj x="324" y="271" width="41" height="22" style_radius="7"
+                  style_bg_color="#screen_bg" style_bg_opa="255" style_pad_all="0"
+                  style_border_width="1" style_border_color="#border" scrollable="false" clickable="false">
+            <lv_obj x="6" y="4" width="12" height="12" style_radius="6" style_bg_opa="255"
+                    style_border_width="1" style_border_color="#border" clickable="false" scrollable="false">
+              <bind_style_prop prop="bg_color" subject="brasa__color4"/>
+            </lv_obj>
+            <lv_obj width="100%" height="100%" style_bg_opa="0" style_radius="7" style_border_width="2"
+                    style_border_color="#primary" scrollable="false" clickable="false">
+              <bind_flag_if_not_eq subject="brasa__loaded_slot" flag="hidden" ref_value="4"/>
+            </lv_obj>
+            <lv_label x="23" align="left_mid" width="15" text="4" style_text_font="#font_xs"
+                      style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          </lv_obj>
         </lv_obj>
         <lv_obj x="393" y="0" width="283" height="305" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false">
-          <icon src="clock" x="13" y="13" size="sm" variant="secondary" clickable="false"/>
-          <lv_label x="43" y="14" width="221" height="24" text="$phase_label" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="40" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="1"/></lv_obj>
-          <icon src="home_outline" x="16" y="44" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="42" width="223" height="22" bind_text="brasa__step1" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="65" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if cond="brasa__phase_index ne 2 and brasa__phase_index ne 10" flag="hidden"/></lv_obj>
-          <icon src="radiator" x="16" y="69" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="67" width="223" height="22" bind_text="brasa__step2" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="90" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if cond="brasa__phase_index ne 3 and brasa__phase_index ne 10" flag="hidden"/></lv_obj>
-          <icon src="nozzle_outline" x="16" y="94" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="92" width="223" height="22" bind_text="brasa__step3" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="115" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="4"/></lv_obj>
-          <icon src="clock" x="16" y="119" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="117" width="223" height="22" bind_text="brasa__step4" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="140" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="5"/></lv_obj>
-          <icon src="wrench" x="16" y="144" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="142" width="223" height="22" bind_text="brasa__step5" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="165" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="6"/></lv_obj>
-          <icon src="nozzle" x="16" y="169" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="167" width="223" height="22" bind_text="brasa__step6" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="190" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="7"/></lv_obj>
-          <icon src="layers" x="16" y="194" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="192" width="223" height="22" bind_text="brasa__step7" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="215" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="8"/></lv_obj>
-          <icon src="download" x="16" y="219" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="217" width="223" height="22" bind_text="brasa__step8" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
-          <lv_obj x="10" y="240" width="261" height="24" style_bg_opa="255" style_bg_color="#elevated_bg" style_border_width="0" style_radius="6" scrollable="false" clickable="false"><bind_flag_if_not_eq subject="brasa__phase_index" flag="hidden" ref_value="9"/></lv_obj>
-          <icon src="print" x="16" y="244" size="xs" variant="secondary" clickable="false"/>
-          <lv_label x="41" y="242" width="223" height="22" bind_text="brasa__step9" style_text_font="#font_small" style_text_color="#text" long_mode="dots" scrollable="false" clickable="false"/>
+          <lv_label x="14" y="14" width="255" height="22" bind_text="brasa__job_phases" style_text_font="#font_small" style_text_color="#text" long_mode="clip" scrollable="false" clickable="false"/>
+          <plugin_canvas name="brasa__print_timeline" x="14" y="38" width="255" height="216" clickable="false"/>
+          <lv_obj x="14" y="255" width="255" height="44" style_pad_all="0" style_radius="8"
+                  style_bg_color="#elevated_bg" style_bg_opa="255" style_border_color="#border" style_border_width="1" clickable="true" scrollable="false">
+            <bind_flag_if_eq subject="brasa__printing" flag="hidden" ref_value="0"/>
+            <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__show_current_layer"/>
+            <brasa__action_content glyph="layers" label="$current_layer" label_width="198"/>
+          </lv_obj>
         </lv_obj>
-        <lv_obj x="0" y="319" width="150" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj x="0" y="319" width="676" height="50" style_pad_all="0" style_pad_gap="9"
+                style_bg_opa="0" style_border_width="0" flex_flow="row" scrollable="false" clickable="false">
+        <lv_obj width="0" flex_grow="1" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#primary" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
+          <lv_obj width="100%" height="100%" style_pad_hor="6" style_pad_ver="6" style_pad_gap="5"
+                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" style_flex_track_place="center" style_flex_main_place="center" scrollable="false" clickable="false">
             <icon src="pause" size="xs" color="0xFFFFFF" clickable="false">
               <bind_flag_if_not_eq subject="brasa__printing" flag="hidden" ref_value="1"/>
             </icon>
@@ -112,51 +146,40 @@
             <icon src="print" size="xs" color="0xFFFFFF" clickable="false">
               <bind_flag_if_not_eq subject="brasa__printing" flag="hidden" ref_value="0"/>
             </icon>
-            <lv_label width="content" bind_text="brasa__job_action" style_text_font="#font_small" style_text_color="0xFFFFFF" scrollable="false" clickable="false"/>
+            <lv_label width="content" style_max_width="94" bind_text="brasa__job_action" long_mode="dots"
+                      style_text_align="center" style_text_font="#font_small" style_text_color="0xFFFFFF"
+                      scrollable="false" clickable="false"/>
           </lv_obj>
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__job"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__job:progress"/>
           <bind_state_if_eq subject="brasa__job_disabled" state="disabled" ref_value="1"/>
           <style selector="disabled" opa="145"/>
         </lv_obj>
-        <lv_obj x="160" y="319" width="120" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj width="0" flex_grow="1" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="tune" size="xs" variant="secondary" clickable="false"/>
-            <lv_label width="content" text="$tune" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
-          </lv_obj>
+          <bind_flag_if_eq subject="brasa__can_skip" flag="hidden" ref_value="0"/>
+          <brasa__action_content glyph="debug_step_over" label="$skip_piece" label_width="84"/>
+          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__skip_piece"/>
+        </lv_obj>
+        <lv_obj width="0" flex_grow="1" height="50" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
+          <brasa__action_content glyph="tune" label="$tune" label_width="84"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__tune"/>
         </lv_obj>
-        <lv_obj x="290" y="319" width="81" height="50" style_pad_all="0" style_radius="13"
+        <lv_obj width="0" flex_grow="1" height="50" style_pad_all="0" style_radius="13"
                 style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="lightbulb_outline" size="xs" variant="secondary" clickable="false"/>
-            <lv_label width="content" text="$light" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
-          </lv_obj>
+          <brasa__action_content glyph="lightbulb_outline" label="$light" label_width="84"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__print_light"/>
         </lv_obj>
-        <lv_obj x="381" y="319" width="122" height="50" style_pad_all="0" style_radius="13"
-                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border" scrollable="false" clickable="true">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="stop" size="xs" color="#danger" clickable="false"/>
-            <lv_label width="content" text="$cancel" style_text_font="#font_small" style_text_color="#text" scrollable="false" clickable="false"/>
-          </lv_obj>
+        <lv_obj width="0" flex_grow="1" height="50" style_pad_all="0" style_radius="13"
+                style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#danger" scrollable="false" clickable="true">
+          <brasa__action_content glyph="stop" label="$cancel" label_width="84" glyph_color="#danger" label_color="#danger"/>
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__cancel"/>
-          <bind_state_if_eq subject="brasa__printing" state="disabled" ref_value="0"/>
+          <bind_state_if_eq subject="brasa__can_stop" state="disabled" ref_value="0"/>
           <style selector="disabled" opa="145"/>
         </lv_obj>
-        <lv_obj x="513" y="319" width="163" height="50" style_pad_all="0" style_radius="13"
-                style_bg_color="#danger" style_bg_opa="255" style_border_width="0" scrollable="false" clickable="true">
-          <lv_obj width="content" height="content" align="center" style_pad_all="0" style_pad_gap="7"
-                  style_bg_opa="0" style_border_width="0" flex_flow="row" style_flex_cross_place="center" scrollable="false" clickable="false">
-            <icon src="alert_octagon" size="xs" color="0xFFFFFF" clickable="false"/>
-            <lv_label width="content" text="$emergency" style_text_font="#font_small" style_text_color="0xFFFFFF" scrollable="false" clickable="false"/>
-          </lv_obj>
-          <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__system_emergency"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

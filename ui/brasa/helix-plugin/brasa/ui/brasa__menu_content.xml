@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="glyph" type="string" default="info"/>
+    <prop name="tone" type="string" default="secondary"/>
+    <prop name="label" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+    <prop name="label_width" type="int" default="222"/>
+    <prop name="detail_height" type="int" default="36"/>
+  </api>
+  <view extends="lv_obj" width="100%" height="100%" style_pad_all="0" style_bg_opa="0"
+        style_border_width="0" clickable="false" scrollable="false">
+    <lv_obj width="42" height="42" align="left_mid" x="12" style_pad_all="0" style_radius="11"
+            style_bg_color="#elevated_bg" style_bg_opa="255" style_border_width="0"
+            clickable="false" scrollable="false">
+      <icon src="$glyph" size="sm" variant="$tone" align="center" clickable="false"/>
+    </lv_obj>
+    <lv_obj width="$label_width" height="content" align="left_mid" x="65" flex_flow="column"
+            style_pad_all="0" style_pad_gap="3" style_bg_opa="0" style_border_width="0"
+            clickable="false" scrollable="false">
+      <lv_label width="100%" height="content" text="$label" style_text_font="#font_body"
+                style_text_color="#text" long_mode="clip" clickable="false"/>
+      <lv_label width="100%" height="content" style_max_height="$detail_height" text="$detail"
+                style_text_font="#font_xs" style_text_color="#text_muted" long_mode="dots" clickable="false"/>
+    </lv_obj>
+    <icon src="chevron_right" size="sm" variant="secondary" align="right_mid" x="-13" clickable="false"/>
+  </view>
+</component>

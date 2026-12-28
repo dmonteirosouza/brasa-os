@@ -1,9 +1,9 @@
 Subject: [PATCH] Use Brasa language for the spool reinsertion notice
 
-Keep the native notice, its clear action and the existing slot and print guards.
+Localize the notice, its clear action and its success response with the Brasa preference.
 
 diff --git a/src/ui/filament/ui_ams_detail.cpp b/src/ui/filament/ui_ams_detail.cpp
-index e4b8e58..5fd7a0c 100644
+index e4b8e58..4c1dc3e 100644
 --- a/src/ui/filament/ui_ams_detail.cpp
 +++ b/src/ui/filament/ui_ams_detail.cpp
 @@ -27,6 +27,7 @@
@@ -14,7 +14,43 @@ index e4b8e58..5fd7a0c 100644
  #include "display_numbering.h"
  #include "filament_op_dispatch.h"      // kExternalSpoolSlot: the bypass sentinel
  #include "filament_op_slot_resolver.h" // clear_spool_blocked_by_print: the print guard
-@@ -1810,13 +1811,29 @@ void offer_clear_after_unverified_insert(int slot) {
+@@ -1448,6 +1449,17 @@ void ams_detail_pre_show_env_indicator(AmsDetailWidgets& w, int unit_index) {
+ namespace helix {
+ namespace ui {
+
++namespace {
++
++std::string brasa_language() {
++    const auto* config = Config::get_instance();
++    return config->exists("/plugins/enabled/brasa")
++               ? config->get<std::string>("/plugins/settings/brasa/language", "pt")
++               : std::string{};
++}
++
++} // namespace
++
+ BufferBoxState ams_detail_buffer_box(const AmsSystemInfo& info, int unit_index) {
+     BufferBoxState box;
+     // A unit's buffer describes one unit: the one asked for, else the one the
+@@ -1573,8 +1585,15 @@ bool clear_slot_spool(int slot) {
+         backend->clear_slot_override(slot);
+     }
+     if (error.success()) {
+-        NOTIFY_INFO(lv_tr("{} spool cleared"),
+-                    helix::ui::active_tool_lane_label(backend->lane_noun(), slot));
++        const auto language = brasa_language();
++        const auto lane = active_tool_lane_label(backend->lane_noun(), slot);
++        if (language == "pt") {
++            NOTIFY_INFO("Cadastro do slot {} limpo", slot + 1);
++        } else if (language == "en") {
++            NOTIFY_INFO("{} spool cleared", lane);
++        } else {
++            NOTIFY_INFO(lv_tr("{} spool cleared"), lane);
++        }
+     } else {
+         notify_ams_error(error, lv_tr("Clear failed"));
+     }
+@@ -1810,13 +1829,25 @@ void offer_clear_after_unverified_insert(int slot) {
          return;
      }
      offers[slot] = {snapshot, now};
@@ -22,11 +58,7 @@ index e4b8e58..5fd7a0c 100644
 -        fmt::format(lv_tr("Same spool in {}? Tap Clear if it is a new one."),
 -                    active_tool_lane_label(backend->lane_noun(), slot));
 +    // The Brasa front end manages its preferred language independently.
-+    const auto* config = Config::get_instance();
-+    const auto language =
-+        config->exists("/plugins/enabled/brasa")
-+            ? config->get<std::string>("/plugins/settings/brasa/language", "pt")
-+            : std::string{};
++    const auto language = brasa_language();
 +    const auto lane = active_tool_lane_label(backend->lane_noun(), slot);
 +    std::string message;
 +    const char* clear_label;

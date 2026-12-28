@@ -359,12 +359,14 @@ fi
 
 # the files
 RECOVERY=$(fetch "${RECOVERY:-$DIR/recovery.squashfs}") || exit 1
+[ -f "$RECOVERY" ] || refuse "missing recovery image: ${RECOVERY##*/}"
 if [ -z "$MAIN" ]; then
 	set -- "$DIR"/ad5x-main-*.zip
 	[ $# -eq 1 ] && [ -f "$1" ] || refuse "need exactly one ad5x-main-*.zip in $DIR (or --main)"
 	MAIN=$1
 fi
 MAIN=$(fetch "$MAIN") || exit 1
+[ -f "$MAIN" ] || refuse "missing main OS package: ${MAIN##*/}"
 [ -n "$SUMS" ] || { [ -f "$DIR/SHA256SUMS" ] && SUMS=$DIR/SHA256SUMS; }
 if [ -n "$SUMS" ]; then
 	SUMS=$(fetch "$SUMS") || exit 1
@@ -405,6 +407,8 @@ have=$(free_kb "$U")
 log "space: $U has $((have / 1024)) MiB free, needs about $((need / 1024)) MiB"
 
 if [ -n "$check" ]; then
+	actual=$(unzip -p "$MAIN" rootfs.squashfs | sha256sum | cut -d' ' -f1)
+	[ "$actual" = "$MSHA" ] || refuse "main OS in the zip is damaged (internal SHA256 differs)"
 	log "CHECK OK: would save stock to $STOCK, copy the vendor files to $VENDOR, write the $WHAT OS into slot $IDLE ($DSTROOT + stock kernel to $DSTKERN), set the boot flag to '$FLAG'"
 	exit 0
 fi

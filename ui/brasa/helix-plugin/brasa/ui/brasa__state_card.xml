@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<component>
+  <api>
+    <prop name="glyph" type="string" default="info"/>
+    <prop name="tone" type="string" default="secondary"/>
+    <prop name="headline" type="string" default=""/>
+    <prop name="detail" type="string" default=""/>
+  </api>
+  <view extends="lv_obj" width="100%" height="100%" style_pad_all="16" style_radius="13"
+        style_bg_color="#card_bg" style_bg_opa="255" style_border_width="1" style_border_color="#border"
+        clickable="false" scrollable="false">
+    <lv_obj width="43" height="43" style_pad_all="0" style_radius="11" style_border_width="0"
+            style_bg_color="#elevated_bg" style_bg_opa="255" clickable="false" scrollable="false">
+      <icon src="$glyph" size="sm" variant="$tone" align="center" clickable="false"/>
+    </lv_obj>
+    <lv_obj x="55" width="90%" height="content" style_pad_all="0" style_pad_gap="3" flex_flow="column"
+            style_bg_opa="0" style_border_width="0" clickable="false" scrollable="false">
+      <lv_label width="100%" text="$headline" style_text_font="#font_body" style_text_color="#text"
+                long_mode="wrap" clickable="false"/>
+      <lv_label width="100%" text="$detail" style_text_font="#font_small" style_text_color="#text_muted"
+                long_mode="wrap" clickable="false"/>
+    </lv_obj>
+  </view>
+</component>

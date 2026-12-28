@@ -89,7 +89,7 @@ if [ -n "$FROM" ]; then
 		[ -f "$f" ] || continue
 		have "$(basename "$f")" || upload "$f"
 	done
-	echo "publish_sources: $up new source archive(s) from $FROM; $DIST/kiln-os-$TAG-licenses.tar.gz as staged"
+	echo "publish_sources: $up new source archive(s) from $FROM; $DIST/brasa-os-$TAG-licenses.tar.gz as staged"
 	exit 0
 fi
 LIST=$work/list	# PACKAGE VERSION LICENCE -> archive, for README.txt
@@ -231,7 +231,7 @@ fi
 printf '%s\t%s\t%s\t%s\n' buildroot "$bv" GPL-2.0 "$a" >> "$LIST"
 
 # --- the licences archive for the release ----------------------------------------
-L=$work/kiln-os-$TAG-licenses
+L=$work/brasa-os-$TAG-licenses
 mkdir -p "$L"
 for o in output:main output-recovery:recovery; do
 	li=buildroot/${o%%:*}/legal-info n=${o##*:}
@@ -253,5 +253,5 @@ done
 	echo "PACKAGE | VERSION | LICENCE | SOURCE"
 	sort -u "$LIST" | awk -F'\t' '{ print $1 " | " $2 " | " $3 " | " $4 }'
 } > "$L/README.txt"
-"${TARX[@]}" -czf "$DIST/kiln-os-$TAG-licenses.tar.gz" -C "$work" "kiln-os-$TAG-licenses"
-echo "publish_sources: $(sort -u "$LIST" | wc -l) packages, $up new source archive(s); $DIST/kiln-os-$TAG-licenses.tar.gz"
+"${TARX[@]}" -czf "$DIST/brasa-os-$TAG-licenses.tar.gz" -C "$work" "brasa-os-$TAG-licenses"
+echo "publish_sources: $(sort -u "$LIST" | wc -l) packages, $up new source archive(s); $DIST/brasa-os-$TAG-licenses.tar.gz"

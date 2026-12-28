@@ -7,6 +7,8 @@ local current_theme='dark'
 local printer_name='AD5X 2'
 local rename
 local network={wifi=true,ssid='Test Wi-Fi'}
+local hardware_state={}
+local return_from_calibration,calibration_action
 local function flush()
  while #timers>0 do table.remove(timers,1)() end
 end
@@ -28,15 +30,19 @@ helix={
  },
 }
 local function create()
- return require('setup')(function(key)
-  return assert((prefs.language=='pt' and pt or en)[key],key)
+ return require('setup')(function(key,...)
+  return assert((prefs.language=='pt' and pt or en)[key],key):format(...)
  end,function()return current_theme end,function(mode)
   assert(prefs.setup_step=='wifi','Save Wi-Fi step before a theme reload')
   current_theme=mode
  end,function()return network end,function(callback)
   opened_wifi=callback
   return true
- end,function()end,{get=function()return printer_name end,edit=function(saved)rename=saved end})
+ end,function()end,{get=function()return printer_name end,edit=function(saved)rename=saved end},
+ {read=function()return hardware_state end,open=function(callback,action)
+  return_from_calibration,calibration_action=callback,action
+  return true
+ end})
 end
 local resume=create()
 resume()
@@ -68,13 +74,27 @@ opened_wifi();flush()
 assert(view.heading==en.setup_wifi_heading and view.left_detail==en.ethernet)
 events.setup_next();flush()
 assert(view.heading==en.setup_name_heading and view.left_detail=='AD5X 2' and view.hide_right=='true')
-assert(prefs.setup_step=='name' and view.action_icon=='check_circle')
+assert(prefs.setup_step=='name' and view.action_icon=='chevron_right')
 events.setup_choice('left')
 printer_name='AD5X Studio';rename();flush()
 assert(view.left_detail=='AD5X Studio')
 events.setup_later()
 create()()
 assert(view.heading==en.setup_name_heading and view.left_detail=='AD5X Studio')
+events.setup_next();flush()
+assert(prefs.setup_step=='checks' and view.action_icon=='check_circle')
+assert(view.left_detail==en.setup_checks_pending and view.right_detail==en.setup_cal_pending)
+events.setup_choice('left');flush()
+assert(not view and calibration_action=='selfcheck' and prefs.setup_step=='checks')
+hardware_state={selfcheck='8 of 8 checks OK',ifs=true,pending_save=true}
+return_from_calibration('user');flush()
+assert(view.left_detail=='8 of 8 checks · IFS connected' and view.left_mark=='check_circle')
+assert(view.right_detail==en.setup_cal_pending_save)
+events.setup_choice('right');flush()
+assert(not view and not calibration_action)
+hardware_state={selfcheck='8 of 8 checks OK',ifs=true,calibrated=true}
+return_from_calibration('sidebar');flush();assert(not view)
+create()();assert(view.right_detail==en.setup_cal_saved)
 events.setup_next()
 assert(not view and prefs.setup_step=='done' and toast==en.setup_finished)
 create()()
@@ -86,6 +106,8 @@ network={}
 events.setup_next();flush()
 assert(view.left_detail==en.network_offline and view.left_mark=='alert_circle' and view.note==en.setup_wifi_offline_note)
 events.setup_next();flush()
+events.setup_next();flush()
+assert(view.heading==en.setup_checks_heading)
 events.setup_next()
 assert(prefs.setup_step=='done','Setup can finish with no Wi-Fi')
 print('PASS: bilingual setup, draft persistence, theme reload, Wi-Fi return and offline finish')

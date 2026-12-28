@@ -1,52 +1,51 @@
 <?xml version="1.0"?>
 <component>
   <api><prop name="title" type="string" default=""/></api>
-  <view extends="overlay_panel" bg_color="#screen_bg" title="$title">
+  <view extends="brasa__frame">
+    <overlay_panel width="728" height="480" style_radius="0" bg_color="#screen_bg" title="$title">
     <lv_obj width="100%" flex_grow="1" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
-      <lv_obj x="16" y="14" width="676" height="374" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
-        <plugin_canvas name="brasa__wifi" width="676" height="374" clickable="false"/>
-        <icon x="13" y="12" src="wifi" size="sm" variant="secondary" clickable="false"/>
+      <lv_obj x="16" y="14" width="676" height="389" style_pad_all="0" style_bg_opa="0" style_border_width="0" scrollable="false">
+        <plugin_canvas name="brasa__wifi" width="676" height="389" clickable="false"/>
         <icon x="386" y="12" src="info" size="sm" variant="secondary" clickable="false"/>
         <icon x="525" y="12" src="refresh" size="sm" variant="secondary" clickable="false"/>
-        <icon x="13" y="341" src="chevron_left" size="xs" variant="muted" clickable="false"/>
-        <icon x="644" y="341" src="chevron_right" size="xs" variant="muted" clickable="false"/>
-        <lv_obj x="374" y="0" width="125" height="43" style_bg_opa="0"
+        <lv_obj x="374" y="0" width="125" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__network"/>
         </lv_obj>
-        <lv_obj x="511" y="0" width="165" height="43" style_bg_opa="0"
+        <lv_obj x="511" y="0" width="165" height="43" ext_click_area="2" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_scan"/>
         </lv_obj>
-        <lv_obj x="0" y="54" width="676" height="46" style_bg_opa="0"
+        <lv_obj x="0" y="55" width="676" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_select:1"/>
         </lv_obj>
-        <lv_obj x="0" y="107" width="676" height="46" style_bg_opa="0"
+        <lv_obj x="0" y="113" width="676" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_select:2"/>
         </lv_obj>
-        <lv_obj x="0" y="160" width="676" height="46" style_bg_opa="0"
+        <lv_obj x="0" y="171" width="676" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_select:3"/>
         </lv_obj>
-        <lv_obj x="0" y="213" width="676" height="46" style_bg_opa="0"
+        <lv_obj x="0" y="229" width="676" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_select:4"/>
         </lv_obj>
-        <lv_obj x="0" y="266" width="676" height="46" style_bg_opa="0"
+        <lv_obj x="0" y="287" width="676" height="46" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_select:5"/>
         </lv_obj>
-        <lv_obj x="0" y="329" width="153" height="42" style_bg_opa="0"
+        <lv_obj x="0" y="345" width="153" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_page:previous"/>
         </lv_obj>
-        <lv_obj x="523" y="329" width="153" height="42" style_bg_opa="0"
+        <lv_obj x="523" y="345" width="153" height="44" style_bg_opa="0"
                 style_border_width="0" scrollable="false" clickable="true">
           <event_cb trigger="clicked" callback="plugin_event" user_data="brasa__wifi_page:next"/>
         </lv_obj>
       </lv_obj>
     </lv_obj>
+    </overlay_panel>
   </view>
 </component>

@@ -1,19 +1,21 @@
 -- SPDX-License-Identifier: GPL-3.0-or-later
+local submenus=require('submenus')
 local model=require('model')
 local plan=require('calibration_plan')
+local timeline=require('timeline')
 local states={idle='cal_idle',running='cal_running',waiting_user='cal_waiting',
  done='cal_done',failed='cal_failed',aborted='cal_aborted',paused='cal_flow_pause',
  next='cal_flow_next',unconfirmed='cal_flow_unconfirmed',stopping='cal_stopping'}
 local colors={done='success',running='secondary',waiting='warning',failed='danger',aborted='warning'}
-local row_status={todo='cal_todo',optional='cal_optional',done='cal_done',running='cal_running',
- waiting='cal_waiting_short',failed='cal_failed',aborted='cal_aborted'}
-local thermal_steps={pid=true,mesh=true,zoffset=true}
+local thermal_steps={selfcheck=true,pid=true,mesh=true,zoffset=true,soak=true}
 
-return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
+return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style,preference_choice)
  local menu,details,flow,observation,next_timer,accepted,repeat_pending
- local menu_key,detail_key
+ local soak_target,soak_temperatures
+ local menu_key,detail_key,timeline_key
  local menu_canvas=helix.canvas('calibration')
  local run_canvas=helix.canvas('cal_run')
+ local draw_stages=timeline.renderer(helix.canvas('cal_timeline'),T)
  local label,tile,badge,button=style.label,style.tile,style.badge,style.button
  local update,advance
 
@@ -45,22 +47,15 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
  local function fit(canvas,x,y,value,width,font,color)
   label(canvas,x,y,model.title_lines(value,width,1,font),font,color)
  end
- local function marker(canvas,x,y,state)
-  local color=colors[state] or 'text_muted'
-  if state=='done' then
-   canvas:line(x-5,y,x-1,y+4,{color=color,width=2})
-   canvas:line(x-1,y+4,x+6,y-4,{color=color,width=2})
-  else
-   canvas:circle(x,y,5,{border=color,border_width=2})
-   if colors[state] then canvas:circle(x,y,2,{fill=color}) end
-  end
- end
-
- local function available()
+ local function available(require_heaters_off)
   if not menu or activity.busy or not guard(false) then return false end
   local status=read_status()
   if not status.ad5x_setup or not clear_to_work(status) then
    helix.ui.toast(T('motion_busy'),'warning')
+   return false
+  end
+  if require_heaters_off and ((status.extruder or {}).target~=0 or (status.heater_bed or {}).target~=0) then
+   helix.ui.toast(T('system_busy'),'warning')
    return false
   end
   return true
@@ -82,10 +77,16 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
  local function open_details()
   if details then return end
   detail_key=nil
-  details=helix.ui.overlay('brasa__cal_run',{title=T('cal_timeline'),on_close=function()
+  timeline_key=nil
+  details=submenus.show('brasa__cal_run',{title=T('cal_timeline'),on_close=function()
    details=nil
    stop_automatic()
   end})
+ end
+ local function can_stop_setup(setup)
+  if not plan.active(setup) then return false end
+  if setup.step~='soak' then return true end
+  return #(setup.soak_temperatures or {})>0 and setup.action~='saving' and setup.action~='stopping'
  end
  local function start_member()
   flow.state,flow.before,flow.started='running',setup_now().step_started,nil
@@ -174,8 +175,9 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   label(c,17,280,caption(state),'small',colors[state] or 'text_muted')
   label(c,643-helix.ui.text_width(T('cal_view_steps'),'small'),265,T('cal_view_steps'),'small',
         has_step and 'secondary' or 'text_muted')
+  button(c,0,323,235,46,T('cal_selfcheck'),false,enabled,22)
   if setup.pending_save and enabled then
-   button(c,220,323,235,46,T('cal_save'),true,true)
+   button(c,441,323,235,46,T('cal_save'),true,true)
   end
   c:commit()
  end
@@ -188,6 +190,7 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   if flow and flow.state=='unconfirmed' then return T('cal_request_failed') end
   if setup.state=='failed' then return (setup.message or ''):gsub('[%c]',' ') end
   if setup.state=='aborted' then return T('cal_aborted') end
+  if setup.step=='soak' and setup.action=='stopping' then return T('cal_stopping') end
   if plan.sample_on_bed(setup) then
    return T((sample_number(setup) or 0)>1 and 'cal_remove_samples' or 'cal_remove_sample')
   end
@@ -241,10 +244,15 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   end
   local status_state=state
   if plan.active(current) and (state=='running' or state=='waiting_user') then
-   status_state=current.action=='printing_patch' and 'running' or current.state
+   status_state=current.action=='printing_patch' and 'running'
+     or current.step=='soak' and current.action=='stopping' and 'stopping' or current.state
   end
   local run_caption=caption(status_state)
   local subtitle=detail_text(current,shown)
+  if shown=='soak' and type(current.action_arg)=='number' and current.action_arg>=60
+      and (plan.active(current) or current.state=='done') then
+   subtitle=('%d °C · %s'):format(current.action_arg,subtitle)
+  end
   local confirmation_key=accept_key(current)
   local reviewing=plan.review_sample(current)
   local confirming=confirmation_key and accepted==confirmation_key
@@ -286,29 +294,32 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   if pct>0 then c:rect(14,bar_y,648*pct/100,6,{fill=accent,radius=3}) end
 
   local x=0
+  local rows={}
   if flow then
-   x=238
-   tile(c,0,list_y,226,310-list_y)
+   x=262
+   tile(c,0,list_y,250,310-list_y)
    label(c,15,list_y+10,T('cal_run_sequence'),'body')
    for i,kind in ipairs(plan.sequence) do
     local y=list_y+42+(i-1)*32
     local phase=i<=flow.completed and 'done' or i==flow.index and (colors[state] and state or 'todo') or 'todo'
-    marker(c,22,y+9,phase)
-    fit(c,39,y,T(plan.names[kind]),172,'small',colors[phase] or 'text_muted')
+    rows[#rows+1]={label=kind=='shaper' and 'stage_vibration' or plan.names[kind],
+                   state=phase,x=8,y=y-2,width=234,compact=true}
    end
   end
   tile(c,x,list_y,676-x,310-list_y)
   label(c,x+16,list_y+10,T(flow and plan.names[shown] or 'cal_run_sequence'),'body')
   for i,phase in ipairs(steps) do
    local y=list_y+37+(i-1)*23
-   local color=colors[phase.state] or 'text_muted'
-   marker(c,x+23,y+9,phase.state)
-   local status=T(row_status[phase.state])
-   local status_x=660-helix.ui.text_width(status,'xs')
    local phase_key=phase.key=='cal_phase_remove_patch' and (sample_number(current) or 0)>1
                    and 'cal_phase_remove_patches' or phase.key
-   fit(c,x+41,y,T(phase_key),status_x-x-50,'small',phase.state=='done' and 'text' or color)
-   label(c,status_x,y+2,status,'xs',color)
+   rows[#rows+1]={label=phase_key,state=phase.state,x=x+11,y=y-2,width=654-x}
+  end
+  local stage_key={x,list_y,T('cal_todo')}
+  for _,r in ipairs(rows) do stage_key[#stage_key+1]=T(r.label)..'|'..r.state end
+  stage_key=table.concat(stage_key,'|')
+  if stage_key~=timeline_key then
+   timeline_key=stage_key
+   draw_stages(rows)
   end
 
   if current.step=='zoffset' and (current.state=='waiting_user' or plan.clear_bed_prompt(current)) then
@@ -333,9 +344,13 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   elseif setup.pending_save and clear_to_work(read_status()) and state~='next' and state~='running' and state~='unconfirmed' then
    button(c,212,323,286,46,T('cal_save'),true,true)
   end
-  if plan.active(current) or flow and (flow.state=='next' or flow.state=='paused') then
-   button(c,508,323,168,46,T('cal_abort'),false,ready(),16)
-   c:rect(526,341,10,10,{fill='danger',radius=2})
+  if can_stop_setup(current) or flow and (flow.state=='next' or flow.state=='paused') then
+   local stop=T(current.step=='soak' and 'bed_soak_stop' or 'cal_abort')
+   local font=helix.ui.text_width(stop,'small')<=130 and 'small' or 'xs'
+   local icon_x=508+(168-18-helix.ui.text_width(stop,font))/2
+   tile(c,508,323,168,46)
+   c:rect(icon_x,341,10,10,{fill='danger',radius=2})
+   label(c,icon_x+18,font=='xs' and 338 or 336,stop,font,ready() and 'text' or 'text_muted')
   end
   c:commit()
  end
@@ -356,29 +371,33 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   draw_menu(setup)
   draw_details(setup)
  end
- helix.ui.on('calibration',function()
-  if menu or activity.busy then return end
+ local function open_menu(on_close)
+  if menu or activity.busy then return false end
   menu_key=nil
-  menu=helix.ui.overlay('brasa__calibration',{title=T('cal_title'),on_close=function()
+  menu=submenus.show('brasa__calibration',{title=T('cal_title'),on_close=function(reason)
    menu=nil
    stop_automatic()
+   if on_close then on_close(reason) end
   end})
   update()
- end)
+  return menu~=nil
+ end
+ helix.ui.on('calibration',function()open_menu()end)
  helix.ui.on('cal_review',function()
   if not menu or not (flow or plan.names[setup_now().step]) then return end
   open_details()
   update()
  end)
  local function request_start(kind)
-  if (kind~='full' and not plan.names[kind]) or not available() then return end
+  local selfcheck=kind=='selfcheck'
+  if kind=='soak' or (kind~='full' and not plan.names[kind]) or not available(selfcheck) then return end
   if flow and (flow.state=='paused' or flow.state=='next') then return end
   if kind=='finish' and not setup_now().pending_save then return end
   local title=kind=='full' and 'cal_full' or plan.names[kind]
   local message=kind=='full' and 'cal_full_confirm' or kind=='finish' and 'cal_save_confirm'
                 or kind=='zoffset' and 'cal_z_confirm' or 'cal_run_confirm'
   confirm(T(title),T(message),{confirm_text=T('confirm'),on_confirm=function()
-   if not available() or kind=='finish' and not setup_now().pending_save then return end
+   if not available(selfcheck) or kind=='finish' and not setup_now().pending_save then return end
    stop_automatic()
    if kind=='full' then
     flow={state='running',index=1,completed=0,auto=true}
@@ -396,13 +415,78 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
   end})
  end
  helix.ui.on('cal_start',request_start)
+ local function soak_allowed(temperature)
+  if not guard(false,true) then return false end
+  local live=read_status()
+  if not clear_to_work(live) then helix.ui.toast(T('motion_busy'),'warning');return false end
+  local supported=false
+  for _,value in ipairs(setup_now().soak_temperatures or {}) do
+   if value==temperature then supported=true;break end
+  end
+  if not supported then helix.ui.toast(T('bed_soak_measure_unavailable'),'warning');return false end
+  local bed,nozzle=live.heater_bed or {},live.extruder or {}
+  if bed.target~=0 or nozzle.target~=0 then
+   helix.ui.toast(T('bed_soak_cold_targets'),'warning');return false
+  end
+  if not (type(bed.temperature)=='number' and bed.temperature<40) then
+   helix.ui.toast(T('bed_soak_cold_bed'),'warning');return false
+  end
+  return true
+ end
+ helix.ui.on('bed_soak_measure',function()
+  if not preference_choice or soak_target or activity.busy or not guard(false) then return end
+  local setup=setup_now()
+  if setup.step=='soak' and plan.active(setup) then
+   open_details();update();return
+  end
+  if flow and (flow.state=='paused' or flow.state=='next') then
+   helix.ui.toast(T('motion_busy'),'warning');return
+  end
+  soak_temperatures={}
+  local options={}
+  for _,value in ipairs(setup.soak_temperatures or {}) do
+   if type(value)=='number' and value%1==0 and value>=60 and value<=110 then
+    soak_temperatures[#soak_temperatures+1]=value
+    options[#options+1]=('%d °C'):format(value)
+   end
+  end
+  if #options==0 then helix.ui.toast(T('bed_soak_measure_unavailable'),'warning');return end
+  preference_choice:set(0)
+  soak_target=submenus.show('brasa__bed_soak_target',{
+   title=T('bed_soak_measure'),temperature=T('bed_temp'),options=table.concat(options,'\n'),
+   start=T('bed_soak_measure_start'),hint=T('bed_soak_measure_hint'),
+   on_close=function()soak_target=nil end,
+  })
+ end)
+ helix.ui.on('bed_soak_start',function()
+  if not soak_target or activity.busy then return end
+  local owner=soak_target
+  local temperature=soak_temperatures[preference_choice:get()+1]
+  if not temperature or not soak_allowed(temperature) or soak_target~=owner then return end
+  confirm(T('bed_soak_measure'),T('bed_soak_measure_confirm',temperature),{
+   confirm_text=T('bed_soak_measure_start'),on_confirm=function()
+    if soak_target~=owner or activity.busy or not soak_allowed(temperature) or soak_target~=owner then return end
+    owner:close()
+    flow=nil
+    open_details()
+    if details and rpc({step='soak',action='start',bed=temperature}) then guard(false) end
+    update()
+   end,
+  })
+ end)
  helix.ui.on('cal_abort',function()
   if not details or activity.busy or not ready() or not guard(false) then return end
   stop_automatic()
   local setup=setup_now()
-  local active=belongs(setup) and plan.active(setup)
+  local active=belongs(setup) and can_stop_setup(setup)
   if flow then flow.state=active and 'stopping' or 'aborted' end
-  if active then rpc({action='abort'}) end
+  if active then
+   local params={action='abort'}
+   if setup.step=='soak' then
+    params.step,params.expected_start='soak',setup.step_started
+   end
+   if rpc(params) and setup.step=='soak' then guard(false) end
+  end
   update()
  end)
  helix.ui.on('cal_left',function(arg)
@@ -442,5 +526,12 @@ return function(T,ready,guard,read_status,clear_to_work,activity,confirm,style)
    request_start('finish')
   end
  end)
- return update
+ return update,function(on_close,start)
+  if not open_menu(on_close) then return false end
+  local owner=menu
+  if start=='selfcheck' then
+   helix.timer.after(150,function()if menu==owner then request_start(start) end end)
+  end
+  return true
+ end
 end

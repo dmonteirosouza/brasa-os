@@ -1,0 +1,113 @@
+Subject: [PATCH] Keep requested print cancellation out of the fault path
+
+Unwind PRINT_START on request. Give the queued CANCEL_PRINT sole responsibility for closing the file and recording the cancellation, even if the virtual SD worker has stopped.
+
+diff --git a/klippy/gcode.py b/klippy/gcode.py
+--- a/klippy/gcode.py
++++ b/klippy/gcode.py
+@@ -8,6 +8,10 @@
+ class CommandError(Exception):
+     pass
+
++class PrintCancelled(CommandError):
++    """Unwind a command while an operator's CANCEL_PRINT is queued."""
++    pass
++
+ # Custom "tuple" class for coordinates - add easy access to x, y, z components
+ class Coord(tuple):
+     __slots__ = ()
+@@ -221,6 +225,9 @@
+             handler = self.gcode_handlers.get(cmd, self.cmd_default)
+             try:
+                 handler(gcmd)
++            except PrintCancelled:
++                if not need_ack:
++                    raise
+             except self.error as e:
+                 self._respond_error(str(e))
+                 self.printer.send_event("gcode:command_error")
+diff --git a/klippy/extras/virtual_sdcard.py b/klippy/extras/virtual_sdcard.py
+--- a/klippy/extras/virtual_sdcard.py
++++ b/klippy/extras/virtual_sdcard.py
+@@ -4,6 +4,7 @@
+ #
+ # This file may be distributed under the terms of the GNU GPLv3 license.
+ import os, sys, logging, io
++from gcode import PrintCancelled
+
+ VALID_GCODE_EXTS = ['gcode', 'g', 'gco']
+
+@@ -20,6 +21,7 @@
+         sd = config.get('path')
+         self.sdcard_dirname = os.path.normpath(os.path.expanduser(sd))
+         self.current_file = None
++        self.cancel_pending = False
+         self.file_position = self.file_size = 0
+         # Print Stat Tracking
+         self.print_stats = self.printer.load_object(config, 'print_stats')
+@@ -134,9 +136,12 @@
+     def do_cancel(self):
+         if self.current_file is not None:
+             self.do_pause()
+-            self.current_file.close()
++            current_file = self.current_file
+             self.current_file = None
+-            self.print_stats.note_cancel()
++            if current_file is not None:
++                current_file.close()
++                self.print_stats.note_cancel()
++        self.cancel_pending = False
+         self.file_position = self.file_size = 0
+     # G-Code commands
+     def cmd_error(self, gcmd):
+@@ -147,6 +152,7 @@
+             self.current_file.close()
+             self.current_file = None
+         self.file_position = self.file_size = 0
++        self.cancel_pending = False
+         self.print_stats.reset()
+         self.printer.send_event("virtual_sdcard:reset_file")
+     cmd_SDCARD_RESET_FILE_help = "Clears a loaded SD File. Stops the print "\
+@@ -251,6 +257,7 @@
+         partial_input = ""
+         lines = []
+         error_message = None
++        cancel_pending = False
+         while not self.must_pause_work:
+             if not lines:
+                 # Read more data
+@@ -286,6 +293,12 @@
+             self.next_file_position = next_file_position
+             try:
+                 self.gcode.run_script(line)
++            except PrintCancelled:
++                # Leave the file for the queued CANCEL_PRINT. The work timer
++                # can already be gone when the cancel takes the G-code lock.
++                self.cancel_pending = self.current_file is not None
++                cancel_pending = True
++                break
+             except self.gcode.error as e:
+                 error_message = str(e)
+                 try:
+@@ -311,6 +324,8 @@
+         logging.info("Exiting SD card print (position %d)", self.file_position)
+         self.work_timer = None
+         self.cmd_from_sd = False
++        if cancel_pending:
++            return self.reactor.NEVER
+         if error_message is not None:
+             self.print_stats.note_error(error_message)
+         elif self.current_file is not None:
+diff --git a/klippy/extras/pause_resume.py b/klippy/extras/pause_resume.py
+--- a/klippy/extras/pause_resume.py
++++ b/klippy/extras/pause_resume.py
+@@ -90,7 +90,8 @@
+         self.is_paused = self.pause_command_sent = False
+     cmd_CANCEL_PRINT_help = ("Cancel the current print")
+     def cmd_CANCEL_PRINT(self, gcmd):
+-        if self.is_sd_active() or self.sd_paused:
++        pending = self.v_sd is not None and self.v_sd.cancel_pending
++        if self.is_sd_active() or self.sd_paused or pending:
+             self.v_sd.do_cancel()
+         else:
+             gcmd.respond_info("action:cancel")

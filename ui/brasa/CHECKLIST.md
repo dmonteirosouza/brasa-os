@@ -588,7 +588,16 @@ A instalação física por pendrive fica para o fim do desenvolvimento, depois d
 - [x] Conferir em bancada a Inicial da recuperação em PT, EN e RU. Reservar espaço para a próxima partida ao lado do sistema instalado, com destino principal, recuperação e estado indisponível simulados.
 - [ ] Incorporar as revisões à próxima imagem candidata e ao pacote do plugin. Conferir na AD5X 2 as áreas de toque, o contraste e a leitura no painel físico e abrir a aba revisada no Orca original.
 
-## Primeira versão pública
+## Beta pública v0.22.1-beta.1
+
+- [x] Conferir o painel Brasa 0.21.7 com a revisão de tempo limite do IFS e a imagem de recuperação 18bdfec67487e1c2.
+- [x] Validar em bancada os ZIPs de instalação e atualização, os SHA-256, a conferência contra a imagem de fábrica e os seis cenários do instalador.
+- [x] Simular a atualização, a recusa de conteúdo adulterado, a detecção de falha de gravação, o retorno com perfil de compatibilidade e a reinstalação.
+- [ ] Repetir a instalação limpa desta beta por pendrive em uma impressora e conferir a partida e a configuração inicial.
+- [ ] Testar a atualização com o ZIP publicado em uma impressora e conferir a rede e a calibração.
+
+## Primeira versão estável
+
 
 - [x] Publicar guias curtos em português e inglês. Conferir que o pacote de teste inclui os dois textos.
 - [x] Conferir em disco os ZIPs e os SHA-256 da candidata completa v0.22.0-test.3.

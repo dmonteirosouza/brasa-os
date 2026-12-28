@@ -18,7 +18,7 @@ Você vai precisar de uma **Flashforge Adventurer 5X**, um computador que abra a
 
 Se o instalador não abrir, confira o formato FAT32, a posição dos arquivos e se há apenas um pendrive conectado. Em caso de erro, guarde o arquivo `ad5x-install.log` do pendrive.
 
-As validações restantes estão no [checklist do Brasa OS](../../ui/brasa/CHECKLIST.md#primeira-versão-pública).
+As validações restantes estão no [checklist do Brasa OS](../../ui/brasa/CHECKLIST.md#beta-pública-v0221-beta1).
 
 ## Atualizar uma impressora que já usa o Brasa OS
 

@@ -18,7 +18,7 @@ You will need a **Flashforge Adventurer 5X**, a computer that can open ZIP files
 
 If the installer does not open, check the FAT32 format, the location of the files and that only one USB drive is plugged in. If an error appears, keep `ad5x-install.log` from the drive.
 
-See the [Brasa OS checklist](../../ui/brasa/CHECKLIST.md#primeira-versão-pública) for remaining tests.
+See the [Brasa OS checklist](../../ui/brasa/CHECKLIST.md#beta-pública-v0221-beta1) for remaining tests.
 
 ## Update a printer already running Brasa OS
 
